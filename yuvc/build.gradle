@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    compileSdk 34
+    namespace 'com.yujing.uvc'
+    defaultConfig {
+        minSdk 21
+        targetSdk 34
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        consumerProguardFiles "consumer-rules.pro"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+dependencies {
+    //当打包AAR文件中包含aar,provided
+    compileOnly fileTree(dir: "libs", include: ["*.aar"])
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'com.google.android.material:material:1.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    //    implementation project(':libuvccamera')
+    //    implementation project(':usbCameraCommon')
+    //    implementation(name: 'common-2.15.3', ext: 'aar') {
+    //        exclude module: 'support-v4'
+    //    }
+}
+//打包jar;doc;sources，请在Terminal中运行：gradlew makeJar，如果失败，先执行：gradlew assembleDebug --rerun-tasks
+def lib_name = 'yuvc'
+def lib_version = '1.0.5'
+def jarName = lib_name + "-" + lib_version
+tasks.register('makeJar', Copy) {
+    group = 'jar'
+    //删除存在的
+    delete 'build/libs/' + jarName + ".jar"
+    //设置拷贝的文件
+    from("build/intermediates/aar_main_jar/release/syncReleaseLibJars")
+    //打进jar包后的文件目录,将classes.jar放入build/libs/目录下
+    into('build/libs/')
+    //要打包的jar文件
+    include('classes.jar')
+    //重命名
+    rename('classes.jar', jarName + ".jar")
+    println('jar输出目录:build/libs/'+jarName + ".jar")
+}
+//生成源码
+tasks.register('generateSourcesJar', Jar) {
+    group = 'jar'
+    //源码路径：android.sourceSets.main.java.getSrcDirs() kotlin: android.sourceSets.main.java.sourceFiles
+    def path = android.sourceSets.main.java.getSrcDirs()
+    println("源码目录："+path)
+    from (path)
+    archiveClassifier = 'sources'
+    archiveBaseName = jarName
+    println("源码打包："+archiveFile.get())
+}
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = "UTF-8"
+}
+//加入到build，执行build时先执行generateSourcesJar
+artifacts {
+    archives generateSourcesJar
+}
+//执行makeJar时先执行build
+makeJar.dependsOn(build)

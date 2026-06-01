@@ -1,0 +1,114 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    compileSdk 34
+    namespace 'com.yujing.yuvc'
+    defaultConfig {
+        applicationId "com.yujing.yuvc"
+        minSdk 21
+        targetSdk 34
+        versionCode 4
+        versionName "1.0.4"
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk {
+            moduleName "app"
+            abiFilters "armeabi-v7a"
+        }
+    }
+    //签名
+    signingConfigs {
+        debug {
+            storeFile file("doc/yujingtest.jks")
+            storePassword "123456"
+            keyAlias "test"
+            keyPassword "123456"
+        }
+        release {
+            storeFile file("doc/yujingtest.jks")
+            storePassword "123456"
+            keyAlias "test"
+            keyPassword "123456"
+        }
+    }
+    buildTypes {
+        debug {
+            //包名后缀
+            //applicationIdSuffix ".debug"
+            // 显示Log
+            buildConfigField "boolean", "LOG_DEBUG", "true"
+            //版本名后缀
+            //def data = new Date().format("YYMMdd", TimeZone.getTimeZone("GMT+08:00"))
+            //versionNameSuffix ".${data}"
+            //混淆
+            minifyEnabled false
+            //Zipalign优化
+            zipAlignEnabled false
+            // 移除无用的resource文件
+            shrinkResources false
+            //签名配置
+            signingConfig signingConfigs.debug
+        }
+        release {
+            // 不显示Log
+            buildConfigField "boolean", "LOG_DEBUG", "false"
+            //混淆
+            minifyEnabled false
+            //Zipalign优化
+            zipAlignEnabled false
+            // 移除无用的resource文件
+            shrinkResources false
+            //签名配置
+            signingConfig signingConfigs.release
+            //前一部分代表系统默认的android程序的混淆文件，该文件已经包含了基本的混淆声明，后一个文件是自己的定义混淆文件
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    //打包
+    android.applicationVariants.configureEach { variant ->
+        //def appName = variant.productFlavors[0].name //获取渠道名称
+        def appName = "MyUVC" //rootProject.name
+        def createDate = new Date().format("YYYYMMdd", TimeZone.getTimeZone("GMT+08:00"))
+        def createTime = new Date().format("HHmmss", TimeZone.getTimeZone("GMT+08:00"))
+        variant.outputs.configureEach {
+            it.outputFileName = "${appName}_v${versionName}_${versionCode}_${createDate}_${createTime}_${variant.buildType.name}.apk"
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        dataBinding = true
+        buildConfig = true
+    }
+//    
+//    repositories {
+//        flatDir {
+//            dirs 'libs'
+//        }
+//    }
+    lintOptions {
+        abortOnError false
+    }
+}
+dependencies {
+    implementation fileTree(dir: "libs", include: ["*.aar","*.jar"])
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
+    testImplementation 'junit:junit:4.13.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+    androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
+    //对应的是com.android.support:recyclerview-v7:28.0.2
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation project(':yuvc')
+    //my yutils
+    implementation 'com.kotlinx:yutils:2.3.0'
+    implementation 'com.kotlinx:yhttp:1.1.4'
+    //gson <!-- https://mvnrepository.com/artifact/com.google.code.gson/gson -->
+    implementation 'com.google.code.gson:gson:2.13.2'
+}
