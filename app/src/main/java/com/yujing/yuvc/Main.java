@@ -1,7 +1,9 @@
 package com.yujing.yuvc;
 
+import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -9,6 +11,7 @@ import com.yujing.utils.YPermissions;
 
 public class Main extends AppCompatActivity {
 
+    @SuppressLint("MissingInflatedId")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -18,5 +21,6 @@ public class Main extends AppCompatActivity {
         findViewById(R.id.bt3).setOnClickListener(v -> startActivity(new Intent(Main.this, MainActivityAutoOne.class)));
         //退出
         findViewById(R.id.bt_exit).setOnClickListener(v -> finish());
+        findViewById(R.id.ll_logo).setOnClickListener(v -> Toast.makeText(this, "版本：1.0.6   作者：余静", Toast.LENGTH_SHORT).show());
     }
 }
