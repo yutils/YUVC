@@ -16,9 +16,9 @@ import com.yujing.uvc.BitmapListener;
 import com.yujing.uvc.Utils;
 import com.yujing.uvc.YUVC;
 import com.yujing.uvc.YUVCListener;
-import com.yujing.yuvc.databinding.ActivityMain3Binding;
+import com.yujing.yuvc.databinding.ActivityMain1Binding;
 
-public class MainActivityAutoOne extends JBaseActivity<ActivityMain3Binding> {
+public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
     YUVC yuvc;
     UVCCameraTextureView[] surfaceView;
     Button[] btTakePictures;
@@ -26,7 +26,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain3Binding> {
     Button[] btStops;
 
     public MainActivityAutoOne() {
-        super(R.layout.activity_main3);
+        super(R.layout.activity_main1);
     }
 
     @Override

@@ -9,14 +9,14 @@ import com.yujing.utils.YDelay;
 import com.yujing.utils.YToast;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.YUVC;
-import com.yujing.yuvc.databinding.ActivityMain4Binding;
+import com.yujing.yuvc.databinding.ActivityMain2Binding;
 
 
-public class MainActivityAutoTwo extends JBaseActivity<ActivityMain4Binding> {
+public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
     YUVC yuvc = null;
 
     public MainActivityAutoTwo() {
-        super(R.layout.activity_main4);
+        super(R.layout.activity_main2);
     }
 
     @Override

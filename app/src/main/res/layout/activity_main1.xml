@@ -195,19 +195,19 @@
                 android:id="@+id/tv1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/RED" />
+                android:textColor="#ffff0000" />
 
             <TextView
                 android:id="@+id/tv2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/GREEN" />
+                android:textColor="#ff00ff00" />
 
             <TextView
                 android:id="@+id/tv3"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/GREEN" />
+                android:textColor="#ff00ff00" />
         </LinearLayout>
     </RelativeLayout>
 </layout>
