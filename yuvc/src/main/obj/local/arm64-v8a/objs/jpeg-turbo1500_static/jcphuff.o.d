@@ -1,0 +1,23 @@
+D:/Projects/AndroidStudioProjects/lib/YUVC/yuvc/src/main/obj/local/arm64-v8a/objs/jpeg-turbo1500_static/jcphuff.o: \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jcphuff.c \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jinclude.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\include\jconfig.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jpeglib.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jmorecfg.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jpegint.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jerror.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jchuff.h
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jinclude.h:
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\include\jconfig.h:
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jpeglib.h:
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jmorecfg.h:
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jpegint.h:
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jerror.h:
+
+D:\Projects\AndroidStudioProjects\lib\YUVC\yuvc\src\main\jni\libjpeg-turbo-1.5.0\jchuff.h:
