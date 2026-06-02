@@ -21,7 +21,6 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
     @Override
     protected void init() {
         yuvc = new YUVC(this);
-        binding.tv1.setText("摄像头列表");
 
         binding.btNew.setOnClickListener(v -> {
             yuvc.onStop();
@@ -48,9 +47,10 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
             binding.btStop2.setOnClickListener(v -> yuvc.onStop(id2));
         }
 
+        binding.tv1.setText("摄像头列表\n");
         for (int i = 0; i < yuvc.getUsbDevice().size(); i++) {
             UsbDevice item = yuvc.getUsbDevice().get(i);
-            binding.tv2.setText(binding.tv2.getText().toString() + "摄像头：" + (i + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + "\n");
+            binding.tv1.setText(binding.tv1.getText().toString() + "摄像头：" + (i + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + (i < yuvc.getUsbDevice().size() - 1 ? "\n" : ""));
         }
 
         yuvc.autoRestart();

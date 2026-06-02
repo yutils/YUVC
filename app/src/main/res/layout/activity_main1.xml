@@ -391,32 +391,36 @@
 
         </LinearLayout>
 
-        <LinearLayout
+        <ScrollView
             android:layout_width="match_parent"
-            android:layout_height="80dp"
+            android:layout_height="90dp"
             android:background="@color/bg_card"
-            android:orientation="horizontal"
-            android:paddingTop="2dp"
             android:paddingStart="10dp"
-            android:layout_gravity="center"
+            android:paddingTop="2dp"
             android:paddingEnd="10dp">
 
-            <TextView
-                android:id="@+id/tv1"
-                android:textSize="12sp"
-                android:textColor="#ffffff"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/tv2"
-                android:textSize="12sp"
-                android:textColor="#A0A0B8"
-                android:layout_width="0dp"
-                android:layout_weight="1"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tv1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="#ffffff"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tv2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="#A0A0B8"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </ScrollView>
 
     </LinearLayout>
 </layout>

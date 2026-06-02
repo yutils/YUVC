@@ -52,7 +52,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
             final int finalI = i;
             UsbDevice item = yuvc.getUsbDevice().get(finalI);
 
-            binding.tv1.setText(binding.tv1.getText().toString() + "摄像头：" + (finalI + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + "\n");
+            binding.tv1.setText(binding.tv1.getText().toString() + "摄像头：" + (finalI + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + (i < yuvc.getUsbDevice().size() - 1 ? "\n" : ""));
             if (finalI <= 4) {
                 //视频宽高
                 int width = 1280, height = 720;
@@ -74,7 +74,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
                             StringBuilder s = new StringBuilder("摄像头类型\n");
                             for (int j = 0; j < grays.length; j++) {
                                 Boolean b = grays[j];
-                                s.append(j + 1).append("号摄像头：").append((b == null) ? "未知" : (b ? "黑白" : "彩色")).append("\n");
+                                s.append(j + 1).append("号摄像头：").append((b == null) ? "未知" : (b ? "黑白" : "彩色")).append((j < grays.length - 1 ? "\n" : ""));
                             }
                             binding.tv2.setText(s.toString());
                         });
