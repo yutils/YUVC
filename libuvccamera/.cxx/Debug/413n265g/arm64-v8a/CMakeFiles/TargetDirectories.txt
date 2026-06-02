@@ -1,7 +1,0 @@
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/uvc.dir
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/edit_cache.dir
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/rebuild_cache.dir
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/list_install_components.dir
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/install.dir
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/install/local.dir
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/.cxx/Debug/413n265g/arm64-v8a/CMakeFiles/install/strip.dir
