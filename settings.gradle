@@ -15,6 +15,7 @@ dependencyResolutionManagement {
 }
 include ':yuvc'
 include ':app'
+include ':common'
 include ':libuvccamera'
 include ':usbCameraCommon'
 rootProject.name='UVC摄像头'

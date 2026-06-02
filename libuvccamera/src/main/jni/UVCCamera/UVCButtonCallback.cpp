@@ -21,6 +21,13 @@ UVCButtonCallback::UVCButtonCallback(uvc_device_handle_t *devh)
 UVCButtonCallback::~UVCButtonCallback() {
 
 	ENTER();
+	if (mButtonCallbackObj) {
+		JNIEnv *env = getEnv();
+		if (env) {
+			env->DeleteGlobalRef(mButtonCallbackObj);
+		}
+		mButtonCallbackObj = NULL;
+	}
 	pthread_mutex_destroy(&button_mutex);
 	EXIT();
 }

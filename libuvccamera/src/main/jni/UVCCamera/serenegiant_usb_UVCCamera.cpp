@@ -178,7 +178,7 @@ static jint nativeSetStatusCallback(JNIEnv *env, jobject thiz,
 	ENTER();
 	UVCCamera *camera = reinterpret_cast<UVCCamera *>(id_camera);
 	if (LIKELY(camera)) {
-		jobject status_callback_obj = env->NewGlobalRef(jIStatusCallback);
+		jobject status_callback_obj = jIStatusCallback ? env->NewGlobalRef(jIStatusCallback) : NULL;
 		result = camera->setStatusCallback(env, status_callback_obj);
 	}
 	RETURN(result, jint);
@@ -191,7 +191,7 @@ static jint nativeSetButtonCallback(JNIEnv *env, jobject thiz,
 	ENTER();
 	UVCCamera *camera = reinterpret_cast<UVCCamera *>(id_camera);
 	if (LIKELY(camera)) {
-		jobject button_callback_obj = env->NewGlobalRef(jIButtonCallback);
+		jobject button_callback_obj = jIButtonCallback ? env->NewGlobalRef(jIButtonCallback) : NULL;
 		result = camera->setButtonCallback(env, button_callback_obj);
 	}
 	RETURN(result, jint);
@@ -270,7 +270,7 @@ static jint nativeSetFrameCallback(JNIEnv *env, jobject thiz,
 	ENTER();
 	UVCCamera *camera = reinterpret_cast<UVCCamera *>(id_camera);
 	if (LIKELY(camera)) {
-		jobject frame_callback_obj = env->NewGlobalRef(jIFrameCallback);
+		jobject frame_callback_obj = jIFrameCallback ? env->NewGlobalRef(jIFrameCallback) : NULL;
 		result = camera->setFrameCallback(env, frame_callback_obj, pixel_format);
 	}
 	RETURN(result, jint);

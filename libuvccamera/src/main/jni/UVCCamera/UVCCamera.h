@@ -123,6 +123,7 @@ class UVCCamera {
 	control_value_t mExposureMode;
 	control_value_t mExposurePriority;
 	control_value_t mExposureAbs;
+	control_value_t mExposureRel;
 	control_value_t mAutoFocus;
 	control_value_t mAutoWhiteBlance;
 	control_value_t mAutoWhiteBlanceCompo;

@@ -33,11 +33,14 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
-    //    implementation project(':libuvccamera')
-    //    implementation project(':usbCameraCommon')
-    //    implementation(name: 'common-2.15.3', ext: 'aar') {
-    //        exclude module: 'support-v4'
-    //    }
+    implementation project(':libuvccamera')
+    implementation project(':usbCameraCommon')
+    implementation project(':common'){
+//        exclude module: 'support-v4'
+    }
+//    implementation(name: 'common-2.15.3', ext: 'aar') {
+//        exclude module: 'support-v4'
+//    }
 }
 //打包jar;doc;sources，请在Terminal中运行：gradlew makeJar，如果失败，先执行：gradlew assembleDebug --rerun-tasks
 def lib_name = 'yuvc'
@@ -55,18 +58,18 @@ tasks.register('makeJar', Copy) {
     include('classes.jar')
     //重命名
     rename('classes.jar', jarName + ".jar")
-    println('jar输出目录:build/libs/'+jarName + ".jar")
+    println('jar输出目录:build/libs/' + jarName + ".jar")
 }
 //生成源码
 tasks.register('generateSourcesJar', Jar) {
     group = 'jar'
     //源码路径：android.sourceSets.main.java.getSrcDirs() kotlin: android.sourceSets.main.java.sourceFiles
     def path = android.sourceSets.main.java.getSrcDirs()
-    println("源码目录："+path)
-    from (path)
+    println("源码目录：" + path)
+    from(path)
     archiveClassifier = 'sources'
     archiveBaseName = jarName
-    println("源码打包："+archiveFile.get())
+    println("源码打包：" + archiveFile.get())
 }
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"

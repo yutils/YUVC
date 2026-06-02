@@ -21,6 +21,13 @@ UVCStatusCallback::UVCStatusCallback(uvc_device_handle_t *devh)
 UVCStatusCallback::~UVCStatusCallback() {
 
 	ENTER();
+	if (mStatusCallbackObj) {
+		JNIEnv *env = getEnv();
+		if (env) {
+			env->DeleteGlobalRef(mStatusCallbackObj);
+		}
+		mStatusCallbackObj = NULL;
+	}
 	pthread_mutex_destroy(&status_mutex);
 	EXIT();
 }

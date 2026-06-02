@@ -229,7 +229,15 @@ class YUVC(private val activity: Activity?) {
 
     //关闭并移除摄像头
     fun remove(pId: Int) {
-        onStop(pId)
+        for (item in assemblies) {
+            if (pId == item.pId) {
+                if (item.mHandler != null) {
+                    item.mHandler!!.close()
+                    item.mHandler!!.release()
+                    item.mHandler = null
+                }
+            }
+        }
         var obj: Assembly? = null
         for (item in assemblies) if (pId == item.pId) obj = item
         assemblies.remove(obj)
@@ -237,13 +245,18 @@ class YUVC(private val activity: Activity?) {
 
     //关闭并移除全部摄像头
     fun removeAll() {
-        for (item in assemblies) onStop(item.pId)
+        for (item in assemblies) {
+            if (item.mHandler != null) {
+                item.mHandler!!.close()
+                item.mHandler!!.release()
+                item.mHandler = null
+            }
+        }
         assemblies.clear()
     }
 
     val usbDevice: MutableList<UsbDevice?>
-        //获取摄像头列表
-        get() = getUsbDevice(mUSBMonitor!!)
+        get() = if (mUSBMonitor != null) getUsbDevice(mUSBMonitor!!) else mutableListOf()
 
     //获取摄像头列表
     fun getUsbDevice(mUSBMonitor: USBMonitor): MutableList<UsbDevice?> {
@@ -252,6 +265,11 @@ class YUVC(private val activity: Activity?) {
     }
 
     private fun initCamera(assembly: Assembly) {
+        if (assembly.mHandler != null) {
+            assembly.mHandler!!.close()
+            assembly.mHandler!!.release()
+            assembly.mHandler = null
+        }
         assembly.mUVCCameraView.aspectRatio = (assembly.width / assembly.height.toFloat()).toDouble()
         assembly.mHandler = UVCCameraHandler.createHandler(activity, assembly.mUVCCameraView, 1, assembly.width, assembly.height, UVCCamera.FRAME_FORMAT_MJPEG, 0.5f) { frame: ByteBuffer? ->
             val inputBuffer = ByteBuffer.allocate(frame!!.capacity())
@@ -335,9 +353,14 @@ class YUVC(private val activity: Activity?) {
     fun onDestroy() {
         try {
             for (item in assemblies) {
-                if (item.mHandler != null) item.mHandler = null
+                if (item.mHandler != null) {
+                    item.mHandler!!.close()
+                    item.mHandler!!.release()
+                    item.mHandler = null
+                }
                 if (item.mUVCCameraView != null) item.mUVCCameraView = null
             }
+            assemblies.clear()
             if (mUSBMonitor != null) {
                 mUSBMonitor!!.destroy()
                 mUSBMonitor = null
@@ -383,8 +406,10 @@ class YUVC(private val activity: Activity?) {
                         Log.e(TAG, "close.■■■■■■■■■■■■■■■■■■■■■■■mHandlerR=null■■■■■■■■■■■■■■■■■■■■■■■■■■■")
                         return
                     }
-                    CoroutineScope(Dispatchers.IO).launch {
-                        if (item.mHandler != null) item.mHandler.close()
+                    try {
+                        item.mHandler.close()
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "断开摄像头失败" + t.message)
                     }
                 }
             }

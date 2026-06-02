@@ -83,6 +83,13 @@ UVCPreview::UVCPreview(uvc_device_handle_t *devh)
 UVCPreview::~UVCPreview() {
 
 	ENTER();
+	if (mFrameCallbackObj) {
+		JNIEnv *env = getEnv();
+		if (env) {
+			env->DeleteGlobalRef(mFrameCallbackObj);
+		}
+		mFrameCallbackObj = NULL;
+	}
 	if (mPreviewWindow)
 		ANativeWindow_release(mPreviewWindow);
 	mPreviewWindow = NULL;
@@ -436,7 +443,10 @@ uvc_frame_t *UVCPreview::waitPreviewFrame() {
 	pthread_mutex_lock(&preview_mutex);
 	{
 		if (!previewFrames.size()) {
-			pthread_cond_wait(&preview_sync, &preview_mutex);
+			struct timespec ts;
+			clock_gettime(CLOCK_REALTIME, &ts);
+			ts.tv_sec += 1;
+			pthread_cond_timedwait(&preview_sync, &preview_mutex, &ts);
 		}
 		if (LIKELY(isRunning() && previewFrames.size() > 0)) {
 			frame = previewFrames.remove(0);
