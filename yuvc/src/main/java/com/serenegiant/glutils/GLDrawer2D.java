@@ -32,7 +32,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
 /**
- * 描画領域全面にテクスチャを2D描画する用于のヘルパークラス
+ * 绘制領域全面将纹理2D绘制用于的辅助类
  */
 public class GLDrawer2D implements IDrawer2dES2 {
 //	private static final boolean DEBUG = false; // FIXME set false on release
@@ -55,24 +55,24 @@ public class GLDrawer2D implements IDrawer2dES2 {
     private final float[] mMvpMatrix = new float[16];
 
     /**
-     * コンストラクタ
-     * GLコンテキスト/EGLレンダリングコンテキストが有効な状態で呼ばないとダメ
+     * 构造函数
+     * GL上下文/EGL渲染上下文有效状態以呼否则不行
      *
-     * @param isOES 外部テクスチャ(GL_TEXTURE_EXTERNAL_OES)を使う場合はtrue。
-     *              通常の2Dテキスチャならfalse
+     * @param isOES 外部纹理(GL_TEXTURE_EXTERNAL_OES)使用場合true。
+     *              通常的2D纹理的话false
      */
     public GLDrawer2D(final boolean isOES) {
         this(VERTICES, TEXCOORD, isOES);
     }
 
     /**
-     * コンストラクタ
-     * GLコンテキスト/EGLレンダリングコンテキストが有効な状態で呼ばないとダメ
+     * 构造函数
+     * GL上下文/EGL渲染上下文有效状态以调用否则不行
      *
-     * @param vertices 頂点座標, floatを8個 = (x,y) x 4ペア
-     * @param texcoord テクスチャ座標, floatを8個 = (s,t) x 4ペア
-     * @param isOES    外部テクスチャ(GL_TEXTURE_EXTERNAL_OES)を使う場合はtrue。
-     *                 通常の2Dテキスチャならfalse
+     * @param vertices 顶点坐标, float8個 = (x,y) x 4对
+     * @param texcoord 纹理坐标, float8個 = (s,t) x 4对
+     * @param isOES    外部纹理(GL_TEXTURE_EXTERNAL_OES)使用場合true。
+     *                 通常的2D纹理的话false
      */
     public GLDrawer2D(final float[] vertices,
                       final float[] texcoord, final boolean isOES) {
@@ -97,13 +97,13 @@ public class GLDrawer2D implements IDrawer2dES2 {
         } else {
             hProgram = GLHelper.loadShader(VERTEX_SHADER, FRAGMENT_SHADER_SIMPLE);
         }
-        // モデルビュー変換行列を初期化
+        // 模型视图变换矩阵初始化
         Matrix.setIdentityM(mMvpMatrix, 0);
         init();
     }
 
     /**
-     * 破棄处理。GLコンテキスト/EGLレンダリングコンテキスト内で呼び出さないとダメ
+     * 销毁处理。GL上下文/EGL渲染上下文内以调用否则不行
      */
     @Override
     public void release() {
@@ -114,7 +114,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * 外部テクスチャを使うかどうか
+     * 外部纹理使是否
      *
      */
     public boolean isOES() {
@@ -122,7 +122,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * モデルビュー変換行列を取得(内部配列を直接返すので変更時は要注意)
+     * 模型视图变换矩阵获取(内部配列直接返回的以変更时要注意)
      *
      */
     @Override
@@ -131,9 +131,9 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * モデルビュー変換行列に行列を割り当てる
+     * 模型视图变换矩阵在行列分配
      *
-     * @param matrix 領域チェックしていないのでoffsetから16個以上必須
+     * @param matrix 領域检查因未设置offset从16個以上必須
      */
     @Override
     public IDrawer2D setMvpMatrix(final float[] matrix, final int offset) {
@@ -142,9 +142,9 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * モデルビュー変換行列のコピーを取得
+     * 模型视图变换矩阵的副本获取
      *
-     * @param matrix 領域チェックしていないのでoffsetから16個以上必須
+     * @param matrix 領域检查因未设置offset从16個以上必須
      */
     @Override
     public void getMvpMatrix(final float[] matrix, final int offset) {
@@ -152,12 +152,12 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * 指定したテクスチャを指定したテクスチャ変換行列を使って描画領域全面に描画する用于のヘルパー方法
-     * このクラスインスタンスのモデルビュー変換行列が設定されていればそれも適用された状態で描画する
+     * 指定的纹理指定的纹理变换矩阵使っ绘制区域整个在绘制用于的辅助方法
+     * 本类实例的模型视图变换矩阵設定若已设置也適用已状态以绘制
      *
      * @param texId      texture ID
-     * @param tex_matrix テクスチャ変換行列、nullならば以前に適用したものが再利用される。
-     *                   領域チェックしていないのでoffsetから16個以上確保しておくこと
+     * @param tex_matrix 纹理变换矩阵、null则若以前在適用已再利用会。
+     *                   区域检查因未设置offset从16個以上確保预先
      */
     @Override
     public synchronized void draw(final int texId,
@@ -167,10 +167,10 @@ public class GLDrawer2D implements IDrawer2dES2 {
         if (hProgram < 0) return;
         GLES20.glUseProgram(hProgram);
         if (tex_matrix != null) {
-            // テクスチャ変換行列が指定されている時
+            // 纹理变换矩阵指定已時
             GLES20.glUniformMatrix4fv(muTexMatrixLoc, 1, false, tex_matrix, offset);
         }
-        // モデルビュー変換行列をセット
+        // 模型视图变换矩阵设置
         GLES20.glUniformMatrix4fv(muMVPMatrixLoc, 1, false, mMvpMatrix, 0);
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(mTexTarget, texId);
@@ -180,8 +180,8 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * Textureオブジェクトを描画する用于のヘルパー方法
-     * Textureオブジェクトで管理しているテクスチャ名とテクスチャ座標変換行列を使って描画する
+     * Texture对象绘制用于的辅助方法
+     * Texture对象管理正在纹理名称与纹理坐标变换矩阵使っ绘制
      *
      */
     @Override
@@ -190,7 +190,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * TextureOffscreenオブジェクトを描画する用于のヘルパー方法
+     * TextureOffscreen对象绘制用于的辅助方法
      *
      */
     @Override
@@ -199,8 +199,8 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * テクスチャ名生成のヘルパー方法
-     * GLHelper#initTexを呼び出すだけ
+     * 纹理名称生成的辅助方法
+     * GLHelper#initTex调用だ
      *
      * @return texture ID
      */
@@ -209,8 +209,8 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * テクスチャ名破棄のヘルパー方法
-     * GLHelper.deleteTexを呼び出すだけ
+     * 纹理名称销毁的辅助方法
+     * GLHelper.deleteTex调用だ
      *
      */
     public void deleteTex(final int hTex) {
@@ -218,12 +218,12 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * 頂点シェーダー・フラグメントシェーダーを変更する
-     * GLコンテキスト/EGLレンダリングコンテキスト内で呼び出さないとダメ
-     * glUseProgramが呼ばれた状態で返る
+     * 顶点着色器、片段着色器変更
+     * GL上下文/EGL渲染上下文内以调用否则不行
+     * glUseProgram调用若た状态以返
      *
-     * @param vs 頂点シェーダー文字列
-     * @param fs フラグメントシェーダー文字列
+     * @param vs 顶点着色器字符串
+     * @param fs 片段着色器字符串
      */
     public synchronized void updateShader(final String vs, final String fs) {
         release();
@@ -232,18 +232,18 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * フラグメントシェーダーを変更する
-     * GLコンテキスト/EGLレンダリングコンテキスト内で呼び出さないとダメ
-     * glUseProgramが呼ばれた状態で返る
+     * 片段着色器変更
+     * GL上下文/EGL渲染上下文内以调用否则不行
+     * glUseProgram调用若た状态以返
      *
-     * @param fs フラグメントシェーダー文字列
+     * @param fs 片段着色器字符串
      */
     public void updateShader(final String fs) {
         updateShader(VERTEX_SHADER, fs);
     }
 
     /**
-     * 頂点シェーダー・フラグメントシェーダーをデフォルトに戻す
+     * 顶点着色器、将片段着色器设为默认戻
      */
     public void resetShader() {
         release();
@@ -256,8 +256,8 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * アトリビュート変数のロケーションを取得
-     * glUseProgramが呼ばれた状態で返る
+     * 属性变量的位置获取
+     * glUseProgram调用若た状态以返
      *
      */
     @Override
@@ -267,8 +267,8 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * ユニフォーム変数のロケーションを取得
-     * glUseProgramが呼ばれた状態で返る
+     * 统一变量的位置获取
+     * glUseProgram调用若た状态以返
      *
      */
     @Override
@@ -278,7 +278,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * glUseProgramが呼ばれた状態で返る
+     * glUseProgram调用若た状态以返
      */
     @Override
     public void glUseProgram() {
@@ -286,8 +286,8 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * シェーダープログラム変更時の初期化处理
-     * glUseProgramが呼ばれた状態で返る
+     * 着色器程序変更时的初始化处理
+     * glUseProgram调用若た状态以返
      */
     private void init() {
         GLES20.glUseProgram(hProgram);

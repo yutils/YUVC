@@ -22,8 +22,8 @@
   ~  may have a different license, see the respective files.
   -->
 <resources>
-    <string name="select">USB Webカメラを選択してください</string>
-    <string name="camera">カメラ</string>
-    <string name="refresh">更新</string>
-    <string name="no_device">USBカメラが見つかりません</string>
+    <string name="select">选择USB摄像头</string>
+    <string name="camera">Camera</string>
+    <string name="refresh">刷新</string>
+    <string name="no_device">没有找到USB摄像头</string>
 </resources>

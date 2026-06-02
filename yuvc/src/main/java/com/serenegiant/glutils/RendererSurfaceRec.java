@@ -24,14 +24,14 @@ import android.opengl.Matrix;
 import com.serenegiant.utils.Time;
 
 /**
- * 同じ内容のクラスだったからEffectRendererHolder/RendererHolderのインナークラスを外に出した
+ * 同じ内容的类因是EffectRendererHolder/RendererHolder的的内部类外在出时
  */
 class RendererSurfaceRec {
 
     /**
-     * ファクトリー方法
+     * 工厂方法
      *
-     * @param maxFps 0以下なら最大描画フレームレート制限なし, あまり正確じゃない
+     * @param maxFps 0以下则最大绘制帧率制限, あまり正確不是
      */
     static RendererSurfaceRec newInstance(final EGLBase egl,
                                           final Object surface, final int maxFps) {
@@ -42,18 +42,18 @@ class RendererSurfaceRec {
     }
 
     /**
-     * 元々の分配描画用Surface
+     * 元各分配描画用Surface
      */
     private Object mSurface;
     /**
-     * 分配描画用Surfaceを元に生成したOpenGL|ESで描画する為のEglSurface
+     * 分配绘制用Surface元在生成时OpenGL|ES以绘制為的EglSurface
      */
     private EGLBase.IEglSurface mTargetSurface;
     final float[] mMvpMatrix = new float[16];
     protected volatile boolean mEnable = true;
 
     /**
-     * コンストラクタ, ファクトリー方法の使用を強制する用于private
+     * 构造函数, 工厂方法的使用强制用于private
      *
      */
     private RendererSurfaceRec(final EGLBase egl, final Object surface) {
@@ -63,7 +63,7 @@ class RendererSurfaceRec {
     }
 
     /**
-     * 生成したEglSurfaceを破棄する
+     * 生成时EglSurface销毁
      */
     public void release() {
         if (mTargetSurface != null) {
@@ -74,7 +74,7 @@ class RendererSurfaceRec {
     }
 
     /**
-     * Surfaceが有効かどうかを取得する
+     * Surface有效是否获取
      *
      */
     public boolean isValid() {
@@ -88,7 +88,7 @@ class RendererSurfaceRec {
     }
 
     /**
-     * Surfaceへの描画が有効かどうかを取得する
+     * Surface向的绘制有效是否获取
      *
      */
     public boolean isEnabled() {
@@ -96,7 +96,7 @@ class RendererSurfaceRec {
     }
 
     /**
-     * Surfaceへの描画を一時的に有効/無効にする
+     * Surface向的绘制一时的在有效/无效在
      *
      */
     public void setEnabled(final boolean enable) {
@@ -110,8 +110,8 @@ class RendererSurfaceRec {
     public void draw(final GLDrawer2D drawer, final int textId, final float[] texMatrix) {
         if (mTargetSurface != null) {
             mTargetSurface.makeCurrent();
-            // 本来は映像が全面に描画されるので#glClearでクリアする必要はないけど
-            // ハングアップする機種があるのでクリアしとく
+            // 本来映像全面在描画因而#glClear以清除必要虽无
+            // 挂起机型因有クリア与
             GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             drawer.setMvpMatrix(mMvpMatrix, 0);
             drawer.draw(textId, texMatrix, 0);
@@ -120,7 +120,7 @@ class RendererSurfaceRec {
     }
 
     /**
-     * 指定した色で全面を塗りつぶす
+     * 指定的色以全面塗填满
      *
      */
     public void clear(final int color) {
@@ -138,9 +138,9 @@ class RendererSurfaceRec {
     }
 
     /**
-     * #drawの代わりにOpenGL|ES2を使って自前で描画する場合は
-     * #makeCurrentでレンダリングコンテキストを切り替えてから
-     * 描画後#swapを呼ぶ
+     * #draw的代替在OpenGL|ES2使っ自前以绘制时
+     * #makeCurrent以渲染上下文切り替之后
+     * 绘制後#swap调用
      */
     public void makeCurrent() throws IllegalStateException {
         check();
@@ -148,9 +148,9 @@ class RendererSurfaceRec {
     }
 
     /**
-     * #drawの代わりにOpenGL|ES2を使って自前で描画する場合は
-     * #makeCurrentでレンダリングコンテキストを切り替えてから
-     * 描画後#swapを呼ぶ
+     * #draw的代替在OpenGL|ES2使っ自前以绘制时
+     * #makeCurrent以渲染上下文切り替之后
+     * 绘制後#swap调用
      */
     public void swap() throws IllegalStateException {
         check();
@@ -162,7 +162,7 @@ class RendererSurfaceRec {
         private final long mIntervalsNs;
 
         /**
-         * コンストラクタ, ファクトリー方法の使用を強制する用于private
+         * 构造函数, 工厂方法的使用强制用于private
          *
          * @param maxFps 正数
          */

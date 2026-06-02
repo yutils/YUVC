@@ -24,24 +24,24 @@ import android.view.Surface;
 public interface IRenderer extends IRendererCommon {
 
     /**
-     * 相关するすべてのリソースを開放する。再利用できない
+     * 相关全部资源释放。再利用不能
      */
     void release();
 
     /**
-     * 描画先のSurfaceをセット
+     * 描画先的Surface设置
      *
      */
     void setSurface(final Surface surface);
 
     /**
-     * 描画先のSurfaceをセット
+     * 描画先的Surface设置
      *
      */
     void setSurface(final SurfaceTexture surface);
 
     /**
-     * Surfaceサイズを変更
+     * Surface尺寸変更
      *
      */
     void resize(final int width, final int height);

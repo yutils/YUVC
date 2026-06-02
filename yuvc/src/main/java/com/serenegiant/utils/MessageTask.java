@@ -82,18 +82,18 @@ public abstract class MessageTask implements Runnable {
 
     private final Object mSync = new Object();
     /**
-     * プール/キューのサイズ, -1なら無制限
+     * 池/队列尺寸, -1则无限制
      */
     private final int mMaxRequest;
-    private final LinkedBlockingQueue<Request> mRequestPool;    // FIXME これはArrayListにした方が速いかも
+    private final LinkedBlockingQueue<Request> mRequestPool;    // FIXME 此ArrayList在时方速いか也
     private final LinkedBlockingDeque<Request> mRequestQueue;
     private volatile boolean mIsRunning, mFinished;
     private Thread mWorkerThread;
 
     /**
-     * コンストラクタ
-     * プール&キューのサイズは無制限
-     * プールは空で生成
+     * 构造函数
+     * 池&队列尺寸无限制
+     * 池空以生成
      */
     public MessageTask() {
         mMaxRequest = -1;
@@ -102,10 +102,10 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * コンストラクタ
-     * プール&キューのサイズは無制限
+     * 构造函数
+     * 池&队列尺寸无限制
      *
-     * @param init_num プールするRequestの初期数を指定
+     * @param init_num 放入池Request的初期数指定
      */
     public MessageTask(final int init_num) {
         mMaxRequest = -1;
@@ -117,11 +117,11 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * コンストラクタ
-     * プール及びキュー可能な最大サイズを指定して初期化
+     * 构造函数
+     * 池及队列最大可能尺寸指定初始化
      *
-     * @param max_request キューの最大サイズを指定
-     * @param init_num    プールするRequestの初期数を指定, max_requestよりも大きければ切り捨てる
+     * @param max_request 队列的最大尺寸指定
+     * @param init_num    放入池Request的初期数指定, max_request比也大若可切り捨
      */
     public MessageTask(final int max_request, final int init_num) {
         mMaxRequest = max_request;
@@ -133,8 +133,8 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * 初期化要求。継承クラスのコンストラクタから呼び出すこと
-     * パラメータはonInitに引き渡される
+     * 初始化要求。継承类的从构造函数调用此与
+     * 参数onInit在传入被
      *
      */
     protected void init(final int arg1, final int arg2, final Object obj) {
@@ -149,31 +149,31 @@ public abstract class MessageTask implements Runnable {
     protected abstract void onInit(final int arg1, final int arg2, final Object obj);
 
     /**
-     * 要求处理ループ開始直前に呼ばれる
+     * 要求处理循环开始直前在调用若
      */
     protected abstract void onStart();
 
     /**
-     * onStopの直前に呼び出される, interruptされた時は呼び出されない
+     * onStop的直前在调用被, interrupt已时调用不会
      */
     protected void onBeforeStop() {
     }
 
     /**
-     * 停止处理, interruptされた時は呼び出されない
+     * 停止处理, interrupt已时调用不会
      */
     protected abstract void onStop();
 
     /**
-     * onStop後に呼び出される。onStopで例外発生しても呼ばれる
+     * onStop後在调用会。onStop以例外発生也调用若
      */
     protected abstract void onRelease();
 
     /**
-     * メッセージ处理ループ中でのエラー発生時の处理
-     * デフフォルトはtrueを返しメッセージ处理ループを終了する
+     * 消息处理循环中以的错误发生时的处理
+     * 默认true返消息处理循环終了
      *
-     * @return trueを返すとメッセージ処理ループを終了する
+     * @return true返回与消息处理循环終了
      */
     protected boolean onError(final Exception e) {
 //		if (DEBUG) Log.w(TAG, e);
@@ -181,13 +181,13 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * 要求メッセージの处理(内部メッセージは来ない)
-     * TaskBreakをthrowすると要求メッセージ处理ループを終了する
+     * 要求消息的处理(内部消息来い)
+     * TaskBreakthrow与要求消息处理循环終了
      */
     protected abstract Object processRequest(final int request, final int arg1, final int arg2, final Object obj) throws TaskBreak;
 
     /**
-     * 要求メッセージを取り出す处理(要求メッセージがなければブロックされる)
+     * 要求消息取り出处理(要求无消息时会阻塞)
      */
     protected Request takeRequest() throws InterruptedException {
         return mRequestQueue.take();
@@ -289,7 +289,7 @@ public abstract class MessageTask implements Runnable {
                         break;
                 }
                 request.request = request.request_for_result = REQUEST_TASK_NON;
-                // プールへ返却する
+                // 到池返却
                 mRequestPool.offer(request);
             } catch (final InterruptedException e) {
                 break;
@@ -320,8 +320,8 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * エラー处理。onErrorを呼び出す。
-     * trueを返すと要求メッセージ处理ループを終了する
+     * 错误处理。onError调用。
+     * true返回与要求消息处理循环終了
      *
      */
     protected boolean callOnError(final Exception e) {
@@ -334,8 +334,8 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * RequestプールからRequestを取得する
-     * プールが空の場合は新規に生成する
+     * Request从池Request获取
+     * 池空情况下新規在生成
      *
      * @param request minus values and zero are reserved
      * @return Request
@@ -426,7 +426,7 @@ public abstract class MessageTask implements Runnable {
     /**
      * offer request to run on worker thread and wait for result
      * caller thread is blocked until the request finished running on worker thread
-     * FIXME この方法はMessageTaskを実行中のスレッド上で呼び出すとデッドロックする
+     * FIXME 此的方法MessageTask执行中的线程上以调用会死锁
      *
      */
     public void offerAndWait(final int request, final int arg1, final int arg2, final Object obj) {
@@ -487,7 +487,7 @@ public abstract class MessageTask implements Runnable {
     /**
      * request terminate worker thread and release all related resources
      *
-     * @param interrupt trueなら実行中のタスクをinterruptする
+     * @param interrupt true则执行中的任务interrupt
      */
     public void release(final boolean interrupt) {
         final boolean b = mIsRunning;
@@ -517,7 +517,7 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * 実行中のタスクが終了後開放する
+     * 执行中的任务終了後释放
      */
     public void releaseSelf() {
         mIsRunning = false;
@@ -528,8 +528,8 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * processRequest内でメッセージループを非常終了させる用于のヘルパー方法
-     * 単にTaskBreakをthrowするだけ
+     * processRequest内运行消息循环非常終了させ用于的辅助方法
+     * 単在TaskBreakthrow仅
      *
      */
     public void userBreak() throws TaskBreak {

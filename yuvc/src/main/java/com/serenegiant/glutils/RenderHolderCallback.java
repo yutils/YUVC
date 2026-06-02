@@ -21,7 +21,7 @@ package com.serenegiant.glutils;
 import android.view.Surface;
 
 /**
- * RenderHolderのコールバックリスナー
+ * RenderHolder的回调监听器
  */
 public interface RenderHolderCallback {
     void onCreate(Surface surface);

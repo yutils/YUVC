@@ -36,14 +36,14 @@ public interface IRendererCommon {
     }
 
     /**
-     * 映像を上下左右反転させるかどうかをセット
+     * 画面上下左右反転是否启用セット
      *
      * @param mirror 0:通常, 1:左右反転, 2:上下反転, 3:上下左右反転
      */
     void setMirror(@MirrorMode final int mirror);
 
     /**
-     * 映像を上下左右反転させるかどうかを取得
+     * 映像上下左右反転是否启用获取
      *
      * @return 0:通常, 1:左右反転, 2:上下反転, 3:上下左右反転
      */

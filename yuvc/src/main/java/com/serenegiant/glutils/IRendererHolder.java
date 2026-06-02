@@ -30,7 +30,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /**
- * 分配描画インターフェース
+ * 分配描画接口
  */
 public interface IRendererHolder extends IRendererCommon {
     int DEFAULT_CAPTURE_COMPRESSION = 80;
@@ -45,13 +45,13 @@ public interface IRendererHolder extends IRendererCommon {
     }
 
     /**
-     * 実行中かどうか
+     * 执行中是否
      *
      */
     boolean isRunning();
 
     /**
-     * 相关するすべてのリソースを開放する。再利用できない
+     * 相关全部资源释放。再利用不能
      */
     void release();
 
@@ -59,35 +59,35 @@ public interface IRendererHolder extends IRendererCommon {
     EGLBase.IContext getContext();
 
     /**
-     * マスター用の映像を受け取る用于のSurfaceを取得
+     * 主用的画面接收用于的Surface获取
      *
      */
     Surface getSurface();
 
     /**
-     * マスター用の映像を受け取る用于のSurfaceTextureを取得
+     * 主用的画面接收用于的SurfaceTexture获取
      *
      */
     SurfaceTexture getSurfaceTexture();
 
     /**
-     * マスター用の映像を受け取る用于のマスターをチェックして無効なら再生成要求する
+     * 主用的画面接收用于的检查主无效则重新生成请求
      */
     void reset();
 
     /**
-     * マスター映像サイズをサイズ変更要求
+     * 主映像尺寸到尺寸変更要求
      *
      */
     void resize(final int width, final int height)
             throws IllegalStateException;
 
     /**
-     * 分配描画用のSurfaceを追加
-     * この方法は指定したSurfaceが追加されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface追加
+     * 此的方法指定的Surface追加是否会
+     * interrupt会阻塞当前线程直到完成。
      *
-     * @param id       普通は#hashCodeを使う
+     * @param id       通常#hashCode使用
      * @param surface, should be one of Surface, SurfaceTexture or SurfaceHolder
      */
     void addSurface(final int id, final Object surface,
@@ -95,80 +95,80 @@ public interface IRendererHolder extends IRendererCommon {
             throws IllegalStateException, IllegalArgumentException;
 
     /**
-     * 分配描画用のSurfaceを追加
-     * この方法は指定したSurfaceが追加されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface追加
+     * 此的方法指定的Surface追加是否会
+     * interrupt会阻塞当前线程直到完成。
      *
-     * @param id       普通は#hashCodeを使う
+     * @param id       通常#hashCode使用
      * @param surface, should be one of Surface, SurfaceTexture or SurfaceHolder
-     * @param maxFps   0以下なら制限しない
+     * @param maxFps   0以下则制限不
      */
     void addSurface(final int id, final Object surface,
                     final boolean isRecordable, final int maxFps)
             throws IllegalStateException, IllegalArgumentException;
 
     /**
-     * 分配描画用のSurfaceを削除
-     * この方法は指定したSurfaceが削除されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface删除
+     * 此的方法指定的Surface削除是否会
+     * interrupt会阻塞当前线程直到完成。
      *
      */
     void removeSurface(final int id);
 
     /**
-     * 分配描画用のSurfaceを全て削除
-     * この方法はSurfaceが削除されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface全部削除
+     * 此的方法Surface削除是否会
+     * interrupt会阻塞当前线程直到完成。
      */
     void removeSurfaceAll();
 
     /**
-     * 分配描画用のSurfaceを指定した色で塗りつぶす
+     * 分配描画用的Surface指定的色以塗填满
      *
      */
     void clearSurface(final int id, final int color);
 
     /**
-     * 分配描画用のSurfaceを指定した色で塗りつぶす
+     * 分配描画用的Surface指定的色以塗填满
      *
      */
     void clearSurfaceAll(final int color);
 
     /**
-     * モデルビュー変換行列をセット
+     * 模型视图变换矩阵设置
      *
-     * @param matrix offset以降に16要素以上
+     * @param matrix offset及以后在16要素以上
      */
     void setMvpMatrix(final int id,
                       final int offset, final float[] matrix);
 
     /**
-     * 分配描画用のSurfaceへの描画が有効かどうかを取得
+     * 分配描画用的Surface向的描画有効是否获取
      *
      */
     boolean isEnabled(final int id);
 
     /**
-     * 分配描画用のSurfaceへの描画の有効・無効を切替
+     * 分配绘制用的Surface用于的绘制的有效、无效切换
      *
      */
     void setEnabled(final int id, final boolean enable);
 
     /**
-     * 強制的に現在の最新のフレームを描画要求する
-     * 分配描画用Surface全てが刷新されるので注意
+     * 强制的在当前的最新的帧绘制请求
+     * 分配绘制用Surface全部刷新因而注意
      */
     void requestFrame();
 
     /**
-     * 追加されている分配描画用のSurfaceの数を取得
+     * 追加已分配描画用的Surface的数获取
      *
      */
     int getCount();
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機しない
+     * 静态图拍摄
+     * 拍摄完成等待不
      *
      */
     @Deprecated
@@ -176,10 +176,10 @@ public interface IRendererHolder extends IRendererCommon {
             throws FileNotFoundException, IllegalStateException;
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機しない
+     * 静态图拍摄
+     * 拍摄完成等待不
      *
-     * @param captureCompression JPEGの圧縮率, pngの時は無視
+     * @param captureCompression JPEG的压缩率, png时無視
      */
     @Deprecated
     void captureStillAsync(final String path,
@@ -187,26 +187,26 @@ public interface IRendererHolder extends IRendererCommon {
             throws FileNotFoundException, IllegalStateException;
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機する
+     * 静态图拍摄
+     * 拍摄完成等待
      *
      */
     void captureStill(final String path)
             throws FileNotFoundException, IllegalStateException;
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機する
+     * 静态图拍摄
+     * 拍摄完成等待
      *
-     * @param captureCompression JPEGの圧縮率, pngの時は無視
+     * @param captureCompression JPEG的压缩率, png时無視
      */
     void captureStill(final String path,
                       @IntRange(from = 1L, to = 99L) final int captureCompression)
             throws FileNotFoundException, IllegalStateException;
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機する
+     * 静态图拍摄
+     * 拍摄完成等待
      *
      */
     void captureStill(final OutputStream out,

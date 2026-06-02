@@ -36,14 +36,14 @@ import com.serenegiant.utils.BuildCheck;
 import java.io.IOException;
 
 /**
- * OpenGL|ES2/3用のヘルパークラス
+ * OpenGL|ES2/3用的辅助类
  */
 public final class GLHelper {
     //	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
     private static final String TAG = "GLHelper";
 
     /**
-     * OpenGL|ESのエラーをチェックしてlogCatに出力する
+     * OpenGL|ES的错误检查logCat在输出
      *
      */
     public static void checkGlError(final String op) {
@@ -59,9 +59,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名を生成, テクスチャユニットはGL_TEXTURE0, クランプ方法はGL_CLAMP_TO_EDGE
+     * 纹理名称生成, 纹理单元GL_TEXTURE0, 钳制方法GL_CLAMP_TO_EDGE
      *
-     * @param filter_param テクスチャの補完方法を指定, min/mag共に同じ値になる, GL_LINEARとかGL_NEAREST
+     * @param filter_param 纹理的采样方法指定, min/mag共在同じ值在, GL_LINEAR与かGL_NEAREST
      */
     public static int initTex(final int texTarget, final int filter_param) {
         return initTex(texTarget, GLES20.GL_TEXTURE0,
@@ -69,12 +69,12 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名を生成(GL_TEXTURE0のみ)
+     * 纹理名称生成(GL_TEXTURE0的)
      *
-     * @param texUnit    テクスチャユニット, GL_TEXTURE0...GL_TEXTURE31
-     * @param min_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
-     * @param mag_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
-     * @param wrap       テクスチャのクランプ方法, GL_CLAMP_TO_EDGE
+     * @param texUnit    纹理单元, GL_TEXTURE0...GL_TEXTURE31
+     * @param min_filter 纹理的插值方法指定, GL_LINEAR与かGL_NEAREST
+     * @param mag_filter 纹理的插值方法指定, GL_LINEAR与かGL_NEAREST
+     * @param wrap       纹理的钳制方法, GL_CLAMP_TO_EDGE
      */
     public static int initTex(final int texTarget, final int texUnit,
                               final int min_filter, final int mag_filter, final int wrap) {
@@ -92,9 +92,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
+     * 纹理名称配列生成(前从順在GL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param n 生成するテキスチャ名の数, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
+     * @param n 生成处理的纹理名的数, 最大以32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int n,
                                   final int texTarget, final int filter_param) {
@@ -104,9 +104,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
+     * 纹理名称配列生成(前从順在GL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param texIds テクスチャ名配列, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
+     * @param texIds 纹理名称配列, 最大以32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int filter_param) {
@@ -116,9 +116,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
+     * 纹理名称配列生成(前从順在GL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param n 生成するテキスチャ名の数, 最大32
+     * @param n 生成处理的纹理名的数, 最大32
      */
     public static int[] initTexes(final int n,
                                   final int texTarget, final int min_filter, final int mag_filter, final int wrap) {
@@ -127,9 +127,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
+     * 纹理名称配列生成(前从順在GL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param texIds テクスチャ名配列, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
+     * @param texIds 纹理名称配列, 最大以32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int min_filter, final int mag_filter, final int wrap) {
@@ -147,9 +147,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(こっちは全部同じテクスチャユニット)
+     * 纹理名称配列生成(这边全部同纹理单元)
      *
-     * @param n 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
+     * @param n 最大以32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int n,
                                   final int texTarget, final int texUnit,
@@ -160,9 +160,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(こっちは全部同じテクスチャユニット)
+     * 纹理名称配列生成(这边全部同纹理单元)
      *
-     * @param texIds 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
+     * @param texIds 最大以32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int texUnit, final int filter_param) {
@@ -172,7 +172,7 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名配列を生成(こっちは全部同じテクスチャユニット)
+     * 纹理名称配列生成(这边全部同纹理单元)
      *
      */
     public static int[] initTexes(final int[] texIds,
@@ -316,17 +316,17 @@ public final class GLHelper {
     public static int loadShader(final String vss, final String fss) {
 //		if (DEBUG) Log.v(TAG, "loadShader:");
         final int[] compiled = new int[1];
-        // 頂点シェーダーをコンパイル
+        // 顶点编译着色器
         final int vs = loadShader(GLES20.GL_VERTEX_SHADER, vss);
         if (vs == 0) {
             return 0;
         }
-        // フラグメントシェーダーをコンパイル
+        // 编译片段着色器
         int fs = loadShader(GLES20.GL_FRAGMENT_SHADER, fss);
         if (fs == 0) {
             return 0;
         }
-        // リンク
+        // 链接
         final int program = GLES20.glCreateProgram();
         checkGlError("glCreateProgram");
         if (program == 0) {

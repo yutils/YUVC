@@ -77,13 +77,13 @@ public final class USBMonitor {
     private List<DeviceFilter> mDeviceFilters = new ArrayList<DeviceFilter>();
 
     /**
-     * コールバックをワーカースレッドで呼び出す用于のハンドラー
+     * 在工作线程中回调调用用于的处理器
      */
     private final Handler mAsyncHandler;
     private volatile boolean destroyed;
 
     /**
-     * USB機器の状態変更時のコールバックリスナー
+     * USB機器的状態変更時的回调监听器
      */
     public interface OnDeviceConnectListener {
         /**
@@ -146,7 +146,7 @@ public final class USBMonitor {
         unregister();
         if (!destroyed) {
             destroyed = true;
-            // モニターしているUSB機器を全てcloseする
+            // 正在监视USB機器全部close
             final Set<UsbDevice> keys = mCtrlBlocks.keySet();
             UsbControlBlock ctrlBlock;
             try {
@@ -197,7 +197,7 @@ public final class USBMonitor {
      * @throws IllegalStateException
      */
     public synchronized void unregister() throws IllegalStateException {
-        // 接続チェック用Runnableを削除
+        // 连接检查用Runnable删除
         mDeviceCounts = 0;
         if (!destroyed) {
             mAsyncHandler.removeCallbacks(mDeviceCheckRunnable);
@@ -233,7 +233,7 @@ public final class USBMonitor {
     }
 
     /**
-     * デバイスフィルターを追加
+     * 设备过滤器追加
      *
      * @param filter
      * @throws IllegalStateException
@@ -244,7 +244,7 @@ public final class USBMonitor {
     }
 
     /**
-     * デバイスフィルターを削除
+     * 设备过滤器删除
      *
      * @param filter
      * @throws IllegalStateException
@@ -406,7 +406,7 @@ public final class USBMonitor {
      * return whether the specific Usb device has permission
      *
      * @param device
-     * @return true: 指定したUsbDeviceにパーミッションがある
+     * @return true: 指定的UsbDevice有权限
      * @throws IllegalStateException
      */
     public final boolean hasPermission(final UsbDevice device) throws IllegalStateException {
@@ -415,7 +415,7 @@ public final class USBMonitor {
     }
 
     /**
-     * 内部で保持しているパーミッション状態を刷新
+     * 内部以保持所拥有的权限状態刷新
      *
      * @param device
      * @param hasPermission
@@ -451,10 +451,10 @@ public final class USBMonitor {
                     processConnect(device);
                 } else {
                     try {
-                        // パーミッションがなければ要求する
+                        // 没有权限请求
                         mUsbManager.requestPermission(device, mPermissionIntent);
                     } catch (final Exception e) {
-                        // Android5.1.xのGALAXY系でandroid.permission.sec.MDM_APP_MGMTという意味不明の例外生成するみたい
+                        // Android5.1.x的GALAXY系以android.permission.sec.MDM_APP_MGMT与い意味不明的例外生成似乎
                         Log.w(TAG, e);
                         processCancel(device);
                         result = true;
@@ -472,17 +472,17 @@ public final class USBMonitor {
     }
 
     /**
-     * 指定したUsbDeviceをopenする
+     * 指定的UsbDeviceopen
      *
      * @param device
      * @return
-     * @throws SecurityException パーミッションがなければSecurityExceptionを投げる
+     * @throws SecurityException 没有权限SecurityException抛出
      */
     public UsbControlBlock openDevice(final UsbDevice device) throws SecurityException {
         if (hasPermission(device)) {
             UsbControlBlock result = mCtrlBlocks.get(device);
             if (result == null) {
-                result = new UsbControlBlock(USBMonitor.this, device);    // この中でopenDeviceする
+                result = new UsbControlBlock(USBMonitor.this, device);    // 此中以openDevice
                 mCtrlBlocks.put(device, result);
             }
             return result;
@@ -630,11 +630,11 @@ public final class USBMonitor {
     }
 
     /**
-     * USB機器毎の設定保存用にデバイスキー名を生成する。
-     * ベンダーID, プロダクトID, デバイスクラス, デバイスサブクラス, デバイスプロトコルから生成
-     * 同種の製品だと同じキー名になるので注意
+     * USB機器毎的設定用于保存在设备密钥名生成。
+     * 供应商ID, 乘积ID, 设备类, 设备子类, 从设备协议生成
+     * 同種的製品だ与同じキー名因而注意
      *
-     * @param device nullなら空文字列を返す
+     * @param device null则空字符串返回
      * @return
      */
     public static final String getDeviceKeyName(final UsbDevice device) {
@@ -642,8 +642,8 @@ public final class USBMonitor {
     }
 
     /**
-     * USB機器毎の設定保存用にデバイスキー名を生成する。
-     * useNewAPI=falseで同種の製品だと同じデバイスキーになるので注意
+     * USB機器毎的設定用于保存在设备密钥名生成。
+     * useNewAPI=false以同種的製品だ与同じ设备密钥因而注意
      *
      * @param device
      * @param useNewAPI
@@ -654,15 +654,15 @@ public final class USBMonitor {
     }
 
     /**
-     * USB機器毎の設定保存用にデバイスキー名を生成する。この機器名をHashMapのキーにする
-     * UsbDeviceが已打开的時のみ有効
-     * ベンダーID, プロダクトID, デバイスクラス, デバイスサブクラス, デバイスプロトコルから生成
-     * serialがnullや空文字でなければserialを含めたデバイスキー名を生成する
-     * useNewAPI=trueでAPIレベルを満たしていればマニュファクチャ名, バージョン, コンフィギュレーションカウントも使う
+     * USB機器毎的設定用于保存在设备密钥名生成执行。此機器名HashMap的作为键
+     * UsbDevice已打开的时的有效
+     * 供应商ID, 乘积ID, 设备类, 设备子类, 从设备协议生成
+     * serialnullや空字符否则serial含めた设备密钥名生成
+     * useNewAPI=true以API级别満た若已制造商名, 版本, 配置计数也使用
      *
-     * @param device    nullなら空文字列を返す
-     * @param serial    UsbDeviceConnection#getSerialで取得したシリアル番号を渡す, nullでuseNewAPI=trueでAPI>=21なら内部で取得
-     * @param useNewAPI API>=21またはAPI>=23のみで使用可能なメソッドも使用する(ただし機器によってはnullが返ってくるので有効かどうかは機器による)
+     * @param device    null则空字符串返回
+     * @param serial    UsbDeviceConnection#getSerial以获取时序列番号渡, null以useNewAPI=true以API>=21则内部以获取
+     * @param useNewAPI API>=21或API>=23的以使用可能方法也使用(ただ機器视情况而定null返会来所以有效是否機器在よ)
      * @return
      */
     @SuppressLint("NewApi")
@@ -702,12 +702,12 @@ public final class USBMonitor {
     }
 
     /**
-     * デバイスキーを整数として取得
-     * getDeviceKeyNameで得られる文字列のhasCodeを取得
-     * ベンダーID, プロダクトID, デバイスクラス, デバイスサブクラス, デバイスプロトコルから生成
-     * 同種の製品だと同じデバイスキーになるので注意
+     * 设备密钥整数作为获取
+     * getDeviceKeyName以得ら字符串的hasCode获取
+     * 供应商ID, 乘积ID, 设备类, 设备子类, 从设备协议生成
+     * 同種的製品だ与同じ设备密钥因而注意
      *
-     * @param device nullなら0を返す
+     * @param device null则0返回
      * @return
      */
     public static final int getDeviceKey(final UsbDevice device) {
@@ -715,9 +715,9 @@ public final class USBMonitor {
     }
 
     /**
-     * デバイスキーを整数として取得
-     * getDeviceKeyNameで得られる文字列のhasCodeを取得
-     * useNewAPI=falseで同種の製品だと同じデバイスキーになるので注意
+     * 设备密钥整数作为获取
+     * getDeviceKeyName以得ら字符串的hasCode获取
+     * useNewAPI=false以同種的製品だ与同じ设备密钥因而注意
      *
      * @param device
      * @param useNewAPI
@@ -728,13 +728,13 @@ public final class USBMonitor {
     }
 
     /**
-     * デバイスキーを整数として取得
-     * getDeviceKeyNameで得られる文字列のhasCodeを取得
-     * serialがnullでuseNewAPI=falseで同種の製品だと同じデバイスキーになるので注意
+     * 设备密钥整数作为获取
+     * getDeviceKeyName以得ら字符串的hasCode获取
+     * serialnull以useNewAPI=false以同種的製品だ与同じ设备密钥因而注意
      *
-     * @param device    nullなら0を返す
-     * @param serial    UsbDeviceConnection#getSerialで取得したシリアル番号を渡す, nullでuseNewAPI=trueでAPI>=21なら内部で取得
-     * @param useNewAPI API>=21またはAPI>=23のみで使用可能なメソッドも使用する(ただし機器によってはnullが返ってくるので有効かどうかは機器による)
+     * @param device    null则0返回
+     * @param serial    UsbDeviceConnection#getSerial以获取时序列番号渡, null以useNewAPI=true以API>=21则内部以获取
+     * @param useNewAPI API>=21或API>=23的以使用可能方法也使用(ただ機器视情况而定null返会来所以有效是否機器在よ)
      * @return
      */
     public static final int getDeviceKey(final UsbDevice device, final String serial, final boolean useNewAPI) {
@@ -855,7 +855,7 @@ public final class USBMonitor {
     private static final int USB_DT_DEVICE_SIZE = 18;
 
     /**
-     * 指定したIDのStringディスクリプタから文字列を取得する。取得できなければnull
+     * 指定的ID的String描述符从文字列获取。获取若不能null
      *
      * @param connection
      * @param id
@@ -875,7 +875,7 @@ public final class USBMonitor {
                 // skip first two bytes(bLength & bDescriptorType), and copy the rest to the string
                 try {
                     result = new String(work, 2, ret - 2, "UTF-16LE");
-                    if (!"Љ".equals(result)) {    // 変なゴミが返ってくる時がある
+                    if (!"Љ".equals(result)) {    // 変垃圾返会来时あ
                         break;
                     } else {
                         result = null;
@@ -889,7 +889,7 @@ public final class USBMonitor {
     }
 
     /**
-     * ベンダー名・製品名・バージョン・シリアルを取得する
+     * 供应商名、製品名、版本序列获取
      *
      * @param device
      * @return
@@ -899,8 +899,8 @@ public final class USBMonitor {
     }
 
     /**
-     * ベンダー名・製品名・バージョン・シリアルを取得する
-     * #updateDeviceInfo(final UsbManager, final UsbDevice, final UsbDeviceInfo)のヘルパー方法
+     * 供应商名、製品名、版本序列获取
+     * #updateDeviceInfo(final UsbManager, final UsbDevice, final UsbDeviceInfo)的辅助方法
      *
      * @param context
      * @param device
@@ -911,7 +911,7 @@ public final class USBMonitor {
     }
 
     /**
-     * ベンダー名・製品名・バージョン・シリアルを取得する
+     * 供应商名、製品名、版本序列获取
      *
      * @param manager
      * @param device
@@ -1052,7 +1052,7 @@ public final class USBMonitor {
             mWeakDevice = new WeakReference<UsbDevice>(device);
             mBusNum = src.mBusNum;
             mDevNum = src.mDevNum;
-            // FIXME USBMonitor.mCtrlBlocksに追加する(今はHashMapなので追加すると置き換わってしまうのでだめ, ListかHashMapにListをぶら下げる?)
+            // FIXME USBMonitor.mCtrlBlocks在添加(今HashMap的以添加与置き換会乱掉所以不行, ListかHashMap在Listぶら下げ?)
         }
 
         /**

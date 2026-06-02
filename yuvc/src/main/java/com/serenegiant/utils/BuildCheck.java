@@ -372,7 +372,7 @@ public final class BuildCheck {
     }
 
     /**
-     * 虫歯の元, API >= 24
+     * 虫歯的元, API >= 24
      *
      */
     public static boolean isN() {
@@ -380,7 +380,7 @@ public final class BuildCheck {
     }
 
     /**
-     * 歯にくっつくやつ, API >= 24
+     * 歯附带的, API >= 24
      *
      */
     public static boolean isNougat() {
@@ -412,7 +412,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おれおれぇー API>=26
+     * （方言，强调） API>=26
      *
      */
     public static boolean isO() {
@@ -420,7 +420,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おれおれぇー API>=26
+     * （方言，强调） API>=26
      *
      */
     public static boolean isOreo() {
@@ -428,7 +428,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おれおれぇー API>=26
+     * （方言，强调） API>=26
      *
      */
     public static boolean isAndroid8() {
@@ -436,7 +436,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おれおれぇー API>=27
+     * （方言，强调） API>=27
      *
      */
     public static boolean isOMR1() {
@@ -444,7 +444,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おれおれぇー MR1 API>=27
+     * （方言，强调） MR1 API>=27
      *
      */
     public static boolean isOreoMR1() {
@@ -452,7 +452,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おっ！ぱい API>=28
+     * （口语） API>=28
      *
      */
     public static boolean isP() {
@@ -460,7 +460,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おっ！ぱい API>=28
+     * （口语） API>=28
      *
      */
     public static boolean isPie() {
@@ -468,7 +468,7 @@ public final class BuildCheck {
     }
 
     /**
-     * おっ！ぱい API>=28
+     * （口语） API>=28
      *
      */
     public static boolean isAndroid9() {

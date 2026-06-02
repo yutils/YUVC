@@ -34,14 +34,14 @@ public class FpsCounter {
     }
 
     /**
-     * フレームをカウント
+     * 计数帧
      */
     public synchronized void count() {
         cnt++;
     }
 
     /**
-     * FPSの値を刷新, 1秒程度毎に呼び出す
+     * FPS的値刷新, 1秒程度每个调用
      *
      */
     public synchronized FpsCounter update() {

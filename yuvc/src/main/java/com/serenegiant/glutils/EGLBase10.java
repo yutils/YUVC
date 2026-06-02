@@ -37,7 +37,7 @@ import javax.microedition.khronos.egl.EGLDisplay;
 import javax.microedition.khronos.egl.EGLSurface;
 
 /**
- * EGLレンダリングコンテキストを生成＆使用する用于のヘルパークラス
+ * EGL渲染上下文生成＆使用用于的辅助类
  */
 /*package*/ class EGLBase10 extends EGLBase {
     //	private static final boolean DEBUG = false;	// FIXME set false on release
@@ -52,7 +52,7 @@ import javax.microedition.khronos.egl.EGLSurface;
     private Context mContext = EGL_NO_CONTEXT;
 
     /**
-     * EGLレンダリングコンテキストのホルダークラス
+     * EGL渲染上下文的持有类
      */
     public static class Context extends IContext {
         public final EGLContext eglContext;
@@ -81,9 +81,9 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * Android4.1.2だとSurfaceを使えない。
-     * SurfaceTexture/SurfaceHolderの場合は内部でSurfaceを生成して使っているにもかかわらず。
-     * SurfaceHolderはインターフェースなのでSurfaceHolderを継承したダミークラスを生成して食わす
+     * Android4.1.2だ与Surface使不能。
+     * SurfaceTexture/SurfaceHolder情况下内部以Surface生成使正在在也无论。
+     * SurfaceHolder是接口SurfaceHolder継承时虚拟类生成吞掉
      */
     public static class MySurfaceHolder implements SurfaceHolder {
         private final Surface surface;
@@ -97,7 +97,7 @@ import javax.microedition.khronos.egl.EGLSurface;
             return surface;
         }
 
-        // ここより下はどないでもええ
+        // 此处比下怎样都行
         @Override
         public void addCallback(final Callback callback) {
         }
@@ -152,14 +152,14 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * EGLレンダリングコンテキストに紐付ける描画オブジェクト
+     * EGL渲染上下文紐付绘制对象
      */
     public static class EglSurface implements IEglSurface {
         private final EGLBase10 mEglBase;
         private EGLSurface mEglSurface = EGL10.EGL_NO_SURFACE;
 
         /**
-         * Surface(Surface/SurfaceTexture/SurfaceHolder)に相关付けられたEglSurface
+         * Surface(Surface/SurfaceTexture/SurfaceHolder)在相关付被EglSurface
          *
          */
         private EglSurface(final EGLBase10 eglBase, final Object surface)
@@ -168,11 +168,11 @@ import javax.microedition.khronos.egl.EGLSurface;
 //			if (DEBUG) Log.v(TAG, "EglSurface:");
             mEglBase = eglBase;
             if ((surface instanceof Surface) && !BuildCheck.isAndroid4_2()) {
-                // Android4.1.2だとSurfaceを使えない。
-                // SurfaceTexture/SurfaceHolderの場合は内部で
-                // Surfaceを生成して使っているにもかかわらず。
-                // SurfaceHolderはインターフェースなのでSurfaceHolderを
-                // 継承したダミークラスを生成して食わす
+                // Android4.1.2だ与Surface使不能。
+                // SurfaceTexture/SurfaceHolder情况下内部以
+                // Surface生成使正在在也无论。
+                // SurfaceHolder是接口SurfaceHolder
+                // 継承时虚拟类生成吞掉
                 mEglSurface = mEglBase.createWindowSurface(
                         new MySurfaceHolder((Surface) surface));
             } else if ((surface instanceof Surface)
@@ -186,7 +186,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         }
 
         /**
-         * 指定した大きさを持つオフスクリーンEglSurface(PBuffer)
+         * 指定的大小具有个离屏EglSurface(PBuffer)
          *
          */
         private EglSurface(final EGLBase10 eglBase, final int width, final int height) {
@@ -200,8 +200,8 @@ import javax.microedition.khronos.egl.EGLSurface;
         }
 
         /**
-         * 指定したEGLSurfaceをカレントの描画Surfaceに設定する
-         * Surface全面に描画できるようにViewportも変更するので必要であればswapの後に変更すること
+         * 指定的EGLSurface当前绘制Surface在設定
+         * Surface全面在绘制能够Viewport也変更所以必要若swap后在変更做
          */
         @Override
         public void makeCurrent() {
@@ -216,7 +216,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         }
 
         /**
-         * 描画を終了してダブルバッファを切り替える
+         * 绘制结束并启用双缓冲切换
          */
         @Override
         public void swap() {
@@ -234,7 +234,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         }
 
         /**
-         * EGLSurfaceが有効かどうかを取得
+         * EGLSurface有効是否获取
          *
          */
         @Override
@@ -258,11 +258,11 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * コンストラクタ
+     * 构造函数
      *
-     * @param sharedContext 共有コンテキストを使用する場合に指定
-     * @param isRecordable  true MediaCodec等の録画用Surfaceを使用する場合に、
-     *                      EGL_RECORDABLE_ANDROIDフラグ付きでコンフィグする
+     * @param sharedContext 共享上下文使用时在指定
+     * @param isRecordable  true MediaCodec等的録画用Surface使用时在、
+     *                      EGL_RECORDABLE_ANDROID带标志以配置
      */
     public EGLBase10(final int maxClientVersion,
                      final Context sharedContext, final boolean withDepthBuffer,
@@ -273,7 +273,7 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * 関連するリソースを破棄する
+     * 相关资源销毁
      */
     @Override
     public void release() {
@@ -283,7 +283,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         if (mEgl == null) return;
         mEgl.eglMakeCurrent(mEglDisplay,
                 EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_CONTEXT);
-//		mEgl.eglReleaseThread();	// XXX これを入れるとハングアップする機種がある
+//		mEgl.eglReleaseThread();	// XXX 此入与挂起机型あ
         mEgl.eglTerminate(mEglDisplay);
         mEglDisplay = null;
         mEglConfig = null;
@@ -291,8 +291,8 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * 指定したSurfaceからEglSurfaceを生成する
-     * 生成したEglSurfaceをmakeCurrentした状態で戻る
+     * 指定的Surface从EglSurface生成
+     * 生成时EglSurfacemakeCurrent时状態以戻
      *
      * @param nativeWindow Surface/SurfaceTexture/SurfaceHolder
      */
@@ -305,10 +305,10 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * 指定した大きさのオフスクリーンEglSurfaceを生成する
-     * 生成したEglSurfaceをmakeCurrentした状態で戻る
+     * 指定的大尺寸的离屏EglSurface生成
+     * 生成时EglSurfacemakeCurrent时状态以戻
      *
-     * @param width PBufferオフスクリーンのサイズ(0以下はだめ)
+     * @param width PBuffer离屏的尺寸(0以下不行)
      */
     @Override
     public EglSurface createOffscreen(final int width, final int height) {
@@ -319,9 +319,9 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * EGLレンダリングコンテキストを取得する
-     * このEGLBaseインスタンスを使って生成したEglSurfaceをmakeCurrentした状態で
-     * eglGetCurrentContextを呼び出すのと一緒
+     * EGL渲染上下文获取
+     * 此的EGLBase实例使っ生成时EglSurfacemakeCurrent时状态以
+     * eglGetCurrentContext调用的与一緒
      *
      */
     @Override
@@ -330,7 +330,7 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * EGLコンフィグを取得する
+     * EGL配置获取
      *
      */
     @Override
@@ -339,7 +339,7 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * EGLレンダリングコンテキストとスレッドの紐付けを解除する
+     * EGL渲染上下文与线程的紐付解除
      */
     @Override
     public void makeDefault() {
@@ -352,19 +352,19 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * eglWaitGLとeglWaitNativeを呼ぶ
+     * eglWaitGL与eglWaitNative调用
      * <p>
-     * eglWaitGL: コマンドキュー内のコマンドをすべて転送する, GLES20.glFinish()と同様の効果
-     * eglWaitNative: GPU側の描画处理が終了するまで実行をブロックする
+     * eglWaitGL: 命令队列内的全部命令転送, GLES20.glFinish()与同様的効果
+     * eglWaitNative: GPU側的绘制处理終了直到执行阻塞
      */
     @Override
     public void sync() {
-        mEgl.eglWaitGL();    // GLES20.glFinish()と同様の効果
+        mEgl.eglWaitGL();    // GLES20.glFinish()与同様的効果
         mEgl.eglWaitNative(EGL10.EGL_CORE_NATIVE_ENGINE, null);
     }
 
     /**
-     * GLESに文字列を問い合わせる
+     * GLES在字符串查询
      *
      */
     @Override
@@ -373,9 +373,9 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * GLESバージョンを取得する
+     * GLES版本获取
      *
-     * @return 1, 2または3
+     * @return 1, 2或3
      */
     @Override
     public int getGlVersion() {
@@ -383,7 +383,7 @@ import javax.microedition.khronos.egl.EGLSurface;
     }
 
     /**
-     * 初期化の下請け
+     * 初始化内部实现
      *
      */
     private void init(final int maxClientVersion,
@@ -398,7 +398,7 @@ import javax.microedition.khronos.egl.EGLSurface;
             if (mEglDisplay == EGL10.EGL_NO_DISPLAY) {
                 throw new RuntimeException("eglGetDisplay failed");
             }
-            // EGLのバージョンを取得
+            // EGL的版本获取
             final int[] version = new int[2];
             if (!mEgl.eglInitialize(mEglDisplay, version)) {
                 mEglDisplay = null;
@@ -407,12 +407,12 @@ import javax.microedition.khronos.egl.EGLSurface;
         }
         EGLConfig config;
         if (maxClientVersion >= 3) {
-            // GLES3で取得できるかどうか試してみる
+            // GLES3以获取是否可行試试试
             config = getConfig(3, withDepthBuffer, stencilBits, isRecordable);
             if (config != null) {
                 final EGLContext context = createContext(sharedContext, config, 3);
                 if ((mEgl.eglGetError()) == EGL10.EGL_SUCCESS) {
-                    // ここは例外生成したくないのでcheckEglErrorの代わりに自前でチェック
+                    // 此处例外生成不想所以checkEglError的代替在自前以检查
                     //Log.d(TAG, "Got GLES 3 config");
                     mEglConfig = new Config(config);
                     mContext = new Context(context);
@@ -420,7 +420,7 @@ import javax.microedition.khronos.egl.EGLSurface;
                 }
             }
         }
-        // GLES3で取得できなかった時はGLES2を試みる
+        // GLES3以获取未能时GLES2試
         if ((maxClientVersion >= 2)
                 && ((mContext == null) || (mContext.eglContext == EGL10.EGL_NO_CONTEXT))) {
 
@@ -578,7 +578,7 @@ import javax.microedition.khronos.egl.EGLSurface;
                 throw new RuntimeException("createWindowSurface failed error=" + error);
             }
             makeCurrent(result);
-            // 画面サイズ・フォーマットの取得
+            // 画面尺寸、格式的获取
         } catch (final Exception e) {
             Log.e(TAG, "eglCreateWindowSurface", e);
             throw new IllegalArgumentException(e);
@@ -653,17 +653,17 @@ import javax.microedition.khronos.egl.EGLSurface;
                 EGL10.EGL_NONE
         };
         int offset = 10;
-        if (stencilBits > 0) {    // ステンシルバッファ(常時未使用)
+        if (stencilBits > 0) {    // 模板缓冲(始终未使用用用用)
             attribList[offset++] = EGL10.EGL_STENCIL_SIZE;
             attribList[offset++] = 8;
         }
-        if (hasDepthBuffer) {    // デプスバッファ
+        if (hasDepthBuffer) {    // 深度缓冲
             attribList[offset++] = EGL10.EGL_DEPTH_SIZE;
             attribList[offset++] = 16;
         }
         if (isRecordable && BuildCheck.isAndroid4_3()) {
-            // MediaCodecの入力用Surfaceの場合
-            // A-1000F(Android4.1.2)はこのフラグをつけるとうまく動かない
+            // MediaCodec的输入用Surface情况下
+            // A-1000F(Android4.1.2)此的设置标志顺利工作い
             attribList[offset++] = EGL_RECORDABLE_ANDROID;
             attribList[offset++] = 1;
         }
@@ -673,7 +673,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         EGLConfig config = internalGetConfig(attribList);
         if ((config == null) && (version == 2)) {
             if (isRecordable) {
-                // EGL_RECORDABLE_ANDROIDをつけると失敗する機種もあるので取り除く
+                // EGL_RECORDABLE_ANDROID若加上失败机型也有所以移除
                 final int n = attribList.length;
                 for (int i = 10; i < n - 1; i += 2) {
                     if (attribList[i] == EGL_RECORDABLE_ANDROID) {

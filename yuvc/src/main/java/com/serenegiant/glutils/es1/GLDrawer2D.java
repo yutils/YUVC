@@ -45,10 +45,10 @@ public class GLDrawer2D implements IDrawer2D {
     private final int mTexTarget;
 
     /**
-     * コンストラクタ
-     * GLコンテキスト/EGLレンダリングコンテキストが有効な状態で呼ばないとダメ
+     * 构造函数
+     * GL上下文/EGL渲染上下文有效状態以呼否则不行
      *
-     * @param isOES 外部テクスチャ(GL_TEXTURE_EXTERNAL_OES)を使う場合はtrue。通常の2Dテキスチャならfalse
+     * @param isOES 外部纹理(GL_TEXTURE_EXTERNAL_OES)使用場合true。通常的2D纹理的话false
      */
     public GLDrawer2D(final boolean isOES) {
         mTexTarget = isOES ? GL_TEXTURE_EXTERNAL_OES : GL_TEXTURE_2D;
@@ -60,7 +60,7 @@ public class GLDrawer2D implements IDrawer2D {
                 .order(ByteOrder.nativeOrder()).asFloatBuffer();
         pTexCoord.put(TEXCOORD);
         pTexCoord.flip();
-        // モデルビュー変換行列を初期化
+        // 模型视图变换矩阵初始化
         Matrix.setIdentityM(mMvpMatrix, 0);
     }
 
@@ -70,7 +70,7 @@ public class GLDrawer2D implements IDrawer2D {
     }
 
     /**
-     * モデルビュー変換行列を取得(内部配列を直接返すので変更時は要注意)
+     * 模型视图变换矩阵获取(内部配列直接返回的以変更时要注意)
      *
      */
     @Override
@@ -79,9 +79,9 @@ public class GLDrawer2D implements IDrawer2D {
     }
 
     /**
-     * モデルビュー変換行列に行列を割り当てる
+     * 模型视图变换矩阵在行列分配
      *
-     * @param matrix 領域チェックしていないのでoffsetから16個以上必須
+     * @param matrix 領域检查因未设置offset从16個以上必須
      */
     @Override
     public IDrawer2D setMvpMatrix(final float[] matrix, final int offset) {
@@ -90,9 +90,9 @@ public class GLDrawer2D implements IDrawer2D {
     }
 
     /**
-     * モデルビュー変換行列のコピーを取得
+     * 模型视图变换矩阵的副本获取
      *
-     * @param matrix 領域チェックしていないのでoffsetから16個以上必須
+     * @param matrix 領域检查因未设置offset从16個以上必須
      */
     @Override
     public void getMvpMatrix(final float[] matrix, final int offset) {
@@ -101,7 +101,7 @@ public class GLDrawer2D implements IDrawer2D {
 
     @Override
     public void draw(final int texId, final float[] tex_matrix, final int offset) {
-        // FIXME Matrixを適用
+        // FIXME Matrix適用
         GLES10.glEnableClientState(GLES10.GL_VERTEX_ARRAY);
         pVertex.position(0);
         GLES10.glVertexPointer(2, GLES10.GL_FLOAT, VERTEX_SZ, pVertex);

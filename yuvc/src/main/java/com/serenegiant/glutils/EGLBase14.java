@@ -37,7 +37,7 @@ import android.view.SurfaceView;
 import com.serenegiant.utils.BuildCheck;
 
 /**
- * EGLレンダリングコンテキストを生成＆使用する用于のヘルパークラス
+ * EGL渲染上下文生成＆使用用于的辅助类
  */
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
         /*package*/ class EGLBase14 extends EGLBase {    // API >= 17
@@ -54,7 +54,7 @@ import com.serenegiant.utils.BuildCheck;
     private int mGlVersion = 2;
 
     /**
-     * EGLレンダリングコンテキストのホルダークラス
+     * EGL渲染上下文的持有类
      */
     public static class Context extends IContext {
         public final EGLContext eglContext;
@@ -86,7 +86,7 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * EGLレンダリングコンテキストに紐付ける描画オブジェクト
+     * EGL渲染上下文紐付绘制对象
      */
     public static class EglSurface implements IEglSurface {
         private final EGLBase14 mEglBase;
@@ -108,7 +108,7 @@ import com.serenegiant.utils.BuildCheck;
         }
 
         /**
-         * 指定した大きさを持つオフスクリーンEglSurface(PBuffer)
+         * 指定的大小具有个离屏EglSurface(PBuffer)
          *
          */
         private EglSurface(final EGLBase14 eglBase,
@@ -175,7 +175,7 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * コンストラクタ
+     * 构造函数
      *
      */
     public EGLBase14(final int maxClientVersion,
@@ -187,7 +187,7 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * 関連するリソースを破棄する
+     * 相关资源销毁
      */
     @Override
     public void release() {
@@ -202,8 +202,8 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * 指定したSurfaceからEglSurfaceを生成する
-     * 生成したEglSurfaceをmakeCurrentした状態で戻る
+     * 指定的Surface从EglSurface生成
+     * 生成时EglSurfacemakeCurrent时状態以戻
      *
      * @param nativeWindow Surface/SurfaceTexture/SurfaceHolder
      */
@@ -216,10 +216,10 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * 指定した大きさのオフスクリーンEglSurfaceを生成する
-     * 生成したEglSurfaceをmakeCurrentした状態で戻る
+     * 指定的大尺寸的离屏EglSurface生成
+     * 生成时EglSurfacemakeCurrent时状态以戻
      *
-     * @param width PBufferオフスクリーンのサイズ(0以下はだめ)
+     * @param width PBuffer离屏的尺寸(0以下不行)
      */
     @Override
     public EglSurface createOffscreen(final int width, final int height) {
@@ -230,7 +230,7 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * GLESに文字列を問い合わせる
+     * GLES在字符串查询
      *
      */
     public String queryString(final int what) {
@@ -238,9 +238,9 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * GLESバージョンを取得する
+     * GLES版本获取
      *
-     * @return 1, 2または3
+     * @return 1, 2或3
      */
     @Override
     public int getGlVersion() {
@@ -248,9 +248,9 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * EGLレンダリングコンテキストを取得する
-     * このEGLBaseインスタンスを使って生成したEglSurfaceをmakeCurrentした状態で
-     * eglGetCurrentContextを呼び出すのと一緒
+     * EGL渲染上下文获取
+     * 此的EGLBase实例使っ生成时EglSurfacemakeCurrent时状态以
+     * eglGetCurrentContext调用的与一緒
      *
      */
     @Override
@@ -259,7 +259,7 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * EGLコンフィグを取得する
+     * EGL配置获取
      *
      */
     @Override
@@ -268,7 +268,7 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * EGLレンダリングコンテキストとスレッドの紐付けを解除する
+     * EGL渲染上下文与线程的紐付解除
      */
     @Override
     public void makeDefault() {
@@ -281,14 +281,14 @@ import com.serenegiant.utils.BuildCheck;
     }
 
     /**
-     * eglWaitGLとeglWaitNativeを呼ぶ
+     * eglWaitGL与eglWaitNative调用
      * <p>
-     * eglWaitGL: コマンドキュー内のコマンドをすべて転送する, GLES20.glFinish()と同様の効果
-     * eglWaitNative: GPU側の描画处理が終了するまで実行をブロックする
+     * eglWaitGL: 命令队列内的全部命令転送, GLES20.glFinish()与同様的効果
+     * eglWaitNative: GPU側的绘制处理終了直到执行阻塞
      */
     @Override
     public void sync() {
-        EGL14.eglWaitGL();    // GLES20.glFinish()と同様の効果
+        EGL14.eglWaitGL();    // GLES20.glFinish()与同様的効果
         EGL14.eglWaitNative(EGL14.EGL_CORE_NATIVE_ENGINE);
     }
 
@@ -304,7 +304,7 @@ import com.serenegiant.utils.BuildCheck;
         if (mEglDisplay == EGL14.EGL_NO_DISPLAY) {
             throw new RuntimeException("eglGetDisplay failed");
         }
-        // EGLのバージョンを取得
+        // EGL的版本获取
         final int[] version = new int[2];
         if (!EGL14.eglInitialize(mEglDisplay, version, 0, version, 1)) {
             mEglDisplay = null;
@@ -315,19 +315,19 @@ import com.serenegiant.utils.BuildCheck;
 
         EGLConfig config;
         if (maxClientVersion >= 3) {
-            // GLES3で取得できるかどうか試してみる
+            // GLES3以获取是否可行試试试
             config = getConfig(3, withDepthBuffer, stencilBits, isRecordable);
             if (config != null) {
                 final EGLContext context = createContext(sharedContext, config, 3);
                 if (EGL14.eglGetError() == EGL14.EGL_SUCCESS) {
-                    // ここは例外生成したくないのでcheckEglErrorの代わりに自前でチェック
+                    // 此处例外生成不想所以checkEglError的代替在自前以检查
                     mEglConfig = new Config(config);
                     mContext = new Context(context);
                     mGlVersion = 3;
                 }
             }
         }
-        // GLES3で取得できなかった時はGLES2を試みる
+        // GLES3以获取未能时GLES2試
         if ((maxClientVersion >= 2)
                 && ((mContext == null) || (mContext.eglContext == EGL14.EGL_NO_CONTEXT))) {
 
@@ -487,7 +487,7 @@ import com.serenegiant.utils.BuildCheck;
                 throw new RuntimeException("createWindowSurface failed error=" + error);
             }
             makeCurrent(result);
-            // 画面サイズ・フォーマットの取得
+            // 画面尺寸、格式的获取
         } catch (final Exception e) {
             Log.e(TAG, "eglCreateWindowSurface", e);
             throw new IllegalArgumentException(e);
@@ -560,15 +560,15 @@ import com.serenegiant.utils.BuildCheck;
                 EGL14.EGL_NONE
         };
         int offset = 10;
-        if (stencilBits > 0) {    // ステンシルバッファ(常時未使用)
+        if (stencilBits > 0) {    // 模板缓冲(始终未使用用用用)
             attribList[offset++] = EGL14.EGL_STENCIL_SIZE;
             attribList[offset++] = stencilBits;
         }
-        if (hasDepthBuffer) {    // デプスバッファ
+        if (hasDepthBuffer) {    // 深度缓冲
             attribList[offset++] = EGL14.EGL_DEPTH_SIZE;
             attribList[offset++] = 16;
         }
-        if (isRecordable && BuildCheck.isAndroid4_3()) {// MediaCodecの入力用Surfaceの場合
+        if (isRecordable && BuildCheck.isAndroid4_3()) {// MediaCodec的输入用Surface情况下
             attribList[offset++] = EGL_RECORDABLE_ANDROID;
             attribList[offset++] = 1;
         }
@@ -578,7 +578,7 @@ import com.serenegiant.utils.BuildCheck;
         EGLConfig config = internalGetConfig(attribList);
         if ((config == null) && (version == 2)) {
             if (isRecordable) {
-                // EGL_RECORDABLE_ANDROIDをつけると失敗する機種もあるので取り除く
+                // EGL_RECORDABLE_ANDROID若加上失败机型也有所以移除
                 final int n = attribList.length;
                 for (int i = 10; i < n - 1; i += 2) {
                     if (attribList[i] == EGL_RECORDABLE_ANDROID) {

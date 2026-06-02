@@ -100,7 +100,7 @@ public final class DeviceFilter {
 	}
 
 	/**
-	 * 指定したxmlリソースからDeviceFilterリストを生成する
+	 * 指定的xml从资源DeviceFilter列表生成
 	 * @param context
 	 * @param deviceFilterXmlId
 	 * @return
@@ -332,8 +332,8 @@ public final class DeviceFilter {
 	} */
 
 	/**
-	 * 指定したクラス・サブクラス・プロトコルがこのDeviceFilterとマッチするかどうかを返す
-	 * mExcludeフラグは別途#isExcludeか自前でチェックすること
+	 * 指定类/子类/协议DeviceFilter与マッチ是否返回
+	 * mExclude标志別途#isExcludeか自前以检查做
 	 * @param clasz
 	 * @param subclass
 	 * @param protocol
@@ -345,8 +345,8 @@ public final class DeviceFilter {
 	}
 
 	/**
-	 * 指定したUsbDeviceがこのDeviceFilterにマッチするかどうかを返す
-	 * mExcludeフラグは別途#isExcludeか自前でチェックすること
+	 * 指定的UsbDevice此的DeviceFilter在マッチ是否返回
+	 * mExclude标志別途#isExcludeか自前以检查做
 	 * @param device
 	 * @return
 	 */
@@ -391,7 +391,7 @@ public final class DeviceFilter {
 	}
 
 	/**
-	 * このDeviceFilterに一致してかつmExcludeがtrueならtrueを返す
+	 * 此的DeviceFilter在一致并且mExcludetrue则true返回
 	 * @param device
 	 * @return
 	 */
@@ -400,7 +400,7 @@ public final class DeviceFilter {
 	}
 
 	/**
-	 * これって要らんかも, equalsでできる気が
+	 * 这个要也许, equals可以気
 	 * @param f
 	 * @return
 	 */

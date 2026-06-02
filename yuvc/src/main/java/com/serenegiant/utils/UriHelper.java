@@ -38,9 +38,9 @@ public final class UriHelper {
     private static final String TAG = UriHelper.class.getSimpleName();
 
     /**
-     * UriからPathへの変換处理
+     * Uri从Path向的変換处理
      *
-     * @return String パスが見つからなければnull
+     * @return String 路径見若无则null
      */
 
     public static String getAbsolutePath(final ContentResolver cr, final Uri uri) {
@@ -107,9 +107,9 @@ public final class UriHelper {
     }
 
     /**
-     * Uriからローカルパスに変換できればpathを返す
-     * secondary storageの場合はパーミッションが無くて
-     * 直接はアクセスできないはずなので単なる表示用の文字列
+     * 若 Uri 可转为本地路径则返回 path
+     * secondary storage情况下权限無
+     * 直接访问不能ず的以単表示用的字符串
      *
      * @param context The context.
      * @param uri     The Uri to query.
@@ -151,7 +151,7 @@ public final class UriHelper {
                                 Environment.DIRECTORY_DOCUMENTS) + "/";
                         return (split.length > 1) ? path + split[1] : path;
                     } else {
-                        // プライマリストレージ以外の時は前から順に探す
+                        // 非主存储时从前向后查找
                         final String primary = Environment.getExternalStorageDirectory().getAbsolutePath();
                         if (DEBUG) Log.i(TAG, "getPath:primary=" + primary);
                         final File[] dirs = context.getExternalFilesDirs(null);
@@ -161,7 +161,7 @@ public final class UriHelper {
                             final File dir = dirs[i];
                             if (DEBUG) Log.i(TAG, "getPath:" + i + ")dir=" + dir);
                             if ((dir != null) && dir.getAbsolutePath().startsWith(primary)) {
-                                // プライマリストレージはスキップ
+                                // 跳过主存储
                                 continue;
                             }
                             final String dir_path = dir != null ? dir.getAbsolutePath() : null;
@@ -184,7 +184,7 @@ public final class UriHelper {
                                     if (found) {
                                         final File path = new File(new File(sb.toString()), split[1]);
                                         if (DEBUG) Log.i(TAG, "getPath:path=" + path);
-                                        // 見つかったパスが読み込み或読み書きできるかどうかは関知しない
+                                        // 見使用的路径读取或読書是否可读不关注
                                         return path.getAbsolutePath();
                                     }
                                 }

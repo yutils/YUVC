@@ -55,7 +55,7 @@ public class RendererHolder extends AbstractRendererHolder {
 //================================================================================
 
     /**
-     * ワーカースレッド上でOpenGL|ESを用いてマスター映像を分配描画する用于のインナークラス
+     * 工作线程上以OpenGL|ES使用主画面分配绘制用于的内部类
      */
     protected static final class MyRendererTask extends RendererTask {
 

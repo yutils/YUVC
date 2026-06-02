@@ -35,14 +35,14 @@ import com.serenegiant.utils.BuildCheck;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
- * OpenGL|ES用のヘルパークラス
+ * OpenGL|ES用的辅助类
  */
 public final class GLHelper {
     //	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
     private static final String TAG = "GLHelper";
 
     /**
-     * OpenGL|ESのエラーをチェックしてlogCatに出力する
+     * OpenGL|ES的错误检查logCat在输出
      *
      */
     public static void checkGlError(final String op) {
@@ -58,7 +58,7 @@ public final class GLHelper {
     }
 
     /**
-     * OpenGL|ESのエラーをチェックしてlogCatに出力する
+     * OpenGL|ES的错误检查logCat在输出
      *
      */
     public static void checkGlError(final GL10 gl, final String op) {
@@ -74,21 +74,21 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名を生成, テクスチャユニットはGL_TEXTURE0, クランプ方法はGL_CLAMP_TO_EDGE
+     * 纹理名称生成, 纹理单元GL_TEXTURE0, 钳制方法GL_CLAMP_TO_EDGE
      *
-     * @param filter_param テクスチャの補完方法を指定, min/mag共に同じ値になる, GL_LINEARとかGL_NEAREST
+     * @param filter_param 纹理的采样方法指定, min/mag共在同じ值在, GL_LINEAR与かGL_NEAREST
      */
     public static int initTex(final int texTarget, final int filter_param) {
         return initTex(texTarget, GLES10.GL_TEXTURE0, filter_param, filter_param, GLES10.GL_CLAMP_TO_EDGE);
     }
 
     /**
-     * テクスチャ名を生成
+     * 纹理名称生成
      *
-     * @param texUnit    テクスチャユニット, GL_TEXTURE0...GL_TEXTURE31
-     * @param min_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
-     * @param mag_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
-     * @param wrap       テクスチャのクランプ方法, GL_CLAMP_TO_EDGE
+     * @param texUnit    纹理单元, GL_TEXTURE0...GL_TEXTURE31
+     * @param min_filter 纹理的插值方法指定, GL_LINEAR与かGL_NEAREST
+     * @param mag_filter 纹理的插值方法指定, GL_LINEAR与かGL_NEAREST
+     * @param wrap       纹理的钳制方法, GL_CLAMP_TO_EDGE
      */
     public static int initTex(final int texTarget, final int texUnit, final int min_filter, final int mag_filter, final int wrap) {
 //		if (DEBUG) Log.v(TAG, "initTex:target=" + texTarget);
@@ -104,9 +104,9 @@ public final class GLHelper {
     }
 
     /**
-     * テクスチャ名を生成(GL_TEXTURE0のみ)
+     * 纹理名称生成(GL_TEXTURE0的)
      *
-     * @param filter_param テクスチャの補間方法を指定 GL_LINEARとかGL_NEAREST
+     * @param filter_param 纹理的插值方法指定 GL_LINEAR与かGL_NEAREST
      */
     public static int initTex(final GL10 gl, final int texTarget, final int filter_param) {
 //		if (DEBUG) Log.v(TAG, "initTex:target=" + texTarget);

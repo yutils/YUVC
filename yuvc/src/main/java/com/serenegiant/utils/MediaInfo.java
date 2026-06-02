@@ -53,7 +53,7 @@ public final class MediaInfo {
 
     private static JSONObject getVideo() throws JSONException {
         final JSONObject result = new JSONObject();
-        // コーデックの一覧を取得
+        // 编解码器列表获取
         final int numCodecs = getCodecCount();
         for (int i = 0; i < numCodecs; i++) {
             final MediaCodecInfo codecInfo = getCodecInfoAt(i);
@@ -70,7 +70,7 @@ public final class MediaInfo {
                     try {
                         capabilities = getCodecCapabilities(codecInfo, types[j]);
                     } finally {
-                        // 元の優先度に戻す
+                        // 元的優先度在戻
                         Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
                     }
                     try {
@@ -109,7 +109,7 @@ public final class MediaInfo {
 
     private static JSONObject getAudio() throws JSONException {
         final JSONObject result = new JSONObject();
-        // コーデックの一覧を取得
+        // 编解码器列表获取
         final int numCodecs = getCodecCount();
         for (int i = 0; i < numCodecs; i++) {
             final MediaCodecInfo codecInfo = getCodecInfoAt(i);
@@ -130,7 +130,7 @@ public final class MediaInfo {
     }
 
     /**
-     * 指定したcolorFormatを表す文字列を取得する
+     * 指定的colorFormat表字符串获取
      *
      */
     public static String getColorFormatName(final int colorFormat) {
@@ -406,13 +406,13 @@ public final class MediaInfo {
         return result;
     }
 
-    // 静的にキャッシュするようにした
+    // 静的缓存到よ在时
     private static final List<MediaCodecInfo> sCodecList = new ArrayList<>();
 
     @SuppressWarnings("deprecation")
     private static void updateCodecs() {
         if (sCodecList.size() == 0) {
-            // コーデックの一覧を取得
+            // 编解码器列表获取
             final int n = MediaCodecList.getCodecCount();
             for (int i = 0; i < n; i++) {
                 sCodecList.add(MediaCodecList.getCodecInfoAt(i));
@@ -435,7 +435,7 @@ public final class MediaInfo {
         return sCodecList.get(ix);
     }
 
-    // getCapabilitiesForTypeがすごく遅い機種があるので静的にキャッシュする
+    // getCapabilitiesForType非常遅い机型因有静的缓存到
     private static final HashMap<String, HashMap<MediaCodecInfo, MediaCodecInfo.CodecCapabilities>>
             sCapabilities = new HashMap<>();
 
@@ -447,13 +447,13 @@ public final class MediaInfo {
         }
         MediaCodecInfo.CodecCapabilities capabilities = caps.get(codecInfo);
         if (capabilities == null) {
-            // XXX 通常の優先度ではSC-06DでMediaCodecInfo#getCapabilitiesForTypeが返ってこないので一時的に昇格
+            // XXX 通常的優先度以SC-06D以MediaCodecInfo#getCapabilitiesForType返不会来所以一時的在昇格
             Thread.currentThread().setPriority(Thread.MAX_PRIORITY);
             try {
                 capabilities = codecInfo.getCapabilitiesForType(mimeType);
                 caps.put(codecInfo, capabilities);
             } finally {
-                // 元の優先度に戻す
+                // 元的優先度在戻
                 Thread.currentThread().setPriority(Thread.NORM_PRIORITY);
             }
         }

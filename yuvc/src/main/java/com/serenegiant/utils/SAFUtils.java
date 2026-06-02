@@ -53,8 +53,8 @@ public class SAFUtils {
 //********************************************************************************
 
     /**
-     * Activity或Fragmentの#onActivityResult方法の处理のうち
-     * Storage Access Framework相关の处理を执行用于のdelegater
+     * 用于在 Activity 或 Fragment 的 #onActivityResult 中处理
+     * Storage Access Framework 相关逻辑的 delegater
      */
     public interface handleOnResultDelegater {
         boolean onResult(final int requestCode, final Uri uri, final Intent data);
@@ -63,8 +63,7 @@ public class SAFUtils {
     }
 
     /**
-     * Activity或Fragmentの#onActivityResult方法の处理をdelegaterで
-     * 处理する用于のヘルパー方法
+     * 通过 delegater 处理 Activity 或 Fragment 的 #onActivityResult 的辅助方法
      *
      * @return true if successfully handled, false otherwise
      */
@@ -94,16 +93,16 @@ public class SAFUtils {
     }
 
     /**
-     * uriを保存する際に使用する共有プレファレンスのキー名を要求コードから生成する
+     * 根据请求码生成保存 uri 时使用的 SharedPreferences 键名
      *
      */
 
     private static String getKey(final int requestCode) {
-        return String.format(Locale.US, "SDUtils-%d", requestCode);    // XXX ここは互換性維持の用于にSDUtilsの名を残す
+        return String.format(Locale.US, "SDUtils-%d", requestCode);    // XXX 为保持兼容性此处保留 SDUtils 名称
     }
 
     /**
-     * uriを共有プレファレンスに保存する
+     * 将 uri 保存到 SharedPreferences
      *
      */
     private static void saveUri(final Context context,
@@ -115,7 +114,7 @@ public class SAFUtils {
     }
 
     /**
-     * 共有プレファレンスの保存しているuriを取得する
+     * 获取 SharedPreferences 中保存的 uri
      *
      */
 
@@ -133,7 +132,7 @@ public class SAFUtils {
     }
 
     /**
-     * 共有プレファレンスに保存しているuriを消去する
+     * 清除 SharedPreferences 中保存的 uri
      *
      */
     private static void clearUri(final Context context, final String key) {
@@ -148,8 +147,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル読み込み用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于读取文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -162,8 +161,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル読み込み用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于读取文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -176,8 +175,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル読み込み用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于读取文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @Deprecated
@@ -191,8 +190,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル読み込み用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于读取文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -205,8 +204,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル読み込み用のUriを要求するヘルパー方法
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于读取文件的 Uri 的辅助方法
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -217,8 +216,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -231,8 +230,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -245,8 +244,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -259,8 +258,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -273,8 +272,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -287,8 +286,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -301,8 +300,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -315,8 +314,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -329,8 +328,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求するヘルパー方法
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 请求用于保存文件的 Uri 的辅助方法
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -344,8 +343,8 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル削除要求
-     * KITKAT以降で個別のファイル毎にパーミッション要求する場合
+     * 文件删除请求
+     * KitKat 及以后需对每个文件单独请求权限时
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -359,7 +358,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへアクセス可能かどうか
+     * requestCode 对应的 Uri 是否可访问
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
@@ -370,12 +369,12 @@ public class SAFUtils {
         if (BuildCheck.isLollipop()) {
             final Uri uri = loadUri(context, getKey(requestCode));
             if (uri != null) {
-                // 恒常的に保持しているUriパーミッションの一覧を取得する
+                // 获取持久持有的 Uri 权限列表
                 final List<UriPermission> list
                         = context.getContentResolver().getPersistedUriPermissions();
                 for (final UriPermission item : list) {
                     if (item.getUri().equals(uri)) {
-                        // requestCodeに対応するUriへのパーミッションを恒常的に保持していた時
+                        // 已持久持有 requestCode 对应 Uri 权限时
                         found = true;
                         break;
                     }
@@ -386,9 +385,9 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を执行
+     * requestCode对应Uri的访问要求执行
      *
-     * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
+     * @return 若已有对应 Uri 则返回，否则请求权限并返回 null
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final Activity activity,
@@ -397,7 +396,7 @@ public class SAFUtils {
         if (BuildCheck.isLollipop()) {
             final Uri uri = getStorageUri(activity, requestCode);
             if (uri == null) {
-                // requestCodeに対応するUriへのパーミッションを保持していない時は要求してnullを返す
+                // requestCode对应Uri的权限保持未时要求null返回
                 activity.startActivityForResult(prepareStorageAccessPermission(), requestCode);
             }
             return uri;
@@ -406,9 +405,9 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を执行
+     * requestCode对应Uri的访问要求执行
      *
-     * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
+     * @return 若已有对应 Uri 则返回，否则请求权限并返回 null
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final FragmentActivity activity,
@@ -417,7 +416,7 @@ public class SAFUtils {
         if (BuildCheck.isLollipop()) {
             final Uri uri = getStorageUri(activity, requestCode);
             if (uri == null) {
-                // requestCodeに対応するUriへのパーミッションを保持していない時は要求してnullを返す
+                // requestCode对应Uri的权限保持未时要求null返回
                 activity.startActivityForResult(prepareStorageAccessPermission(), requestCode);
             }
             return uri;
@@ -426,9 +425,9 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を执行
+     * requestCode对应Uri的访问要求执行
      *
-     * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
+     * @return 若已有对应 Uri 则返回，否则请求权限并返回 null
      */
     @Deprecated
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -437,16 +436,16 @@ public class SAFUtils {
 
         final Uri uri = getStorageUri(fragment.getActivity(), requestCode);
         if (uri == null) {
-            // requestCodeに対応するUriへのパーミッションを保持していない時は要求してnullを返す
+            // requestCode对应Uri的权限保持未时要求null返回
             fragment.startActivityForResult(prepareStorageAccessPermission(), requestCode);
         }
         return uri;
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を执行
+     * requestCode对应Uri的访问要求执行
      *
-     * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
+     * @return 若已有对应 Uri 则返回，否则请求权限并返回 null
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final androidx.fragment.app.Fragment fragment,
@@ -456,7 +455,7 @@ public class SAFUtils {
             final Activity activity = fragment.getActivity();
             final Uri uri = activity != null ? getStorageUri(activity, requestCode) : null;
             if (uri == null) {
-                // requestCodeに対応するUriへのパーミッションを保持していない時は要求してnullを返す
+                // requestCode对应Uri的权限保持未时要求null返回
                 fragment.startActivityForResult(prepareStorageAccessPermission(), requestCode);
             }
             return uri;
@@ -465,7 +464,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriが存在していて恒常的パーミッションがあればそれを返す, なければnullを返す
+     * requestCode对应Uri存在并已恒常的有权限则使用它返回, 否则null返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -477,12 +476,12 @@ public class SAFUtils {
             final Uri uri = loadUri(context, getKey(requestCode));
             if (uri != null) {
                 boolean found = false;
-                // 恒常的に保持しているUriパーミッションの一覧を取得する
+                // 获取持久持有的 Uri 权限列表
                 final List<UriPermission> list
                         = context.getContentResolver().getPersistedUriPermissions();
                 for (final UriPermission item : list) {
                     if (item.getUri().equals(uri)) {
-                        // requestCodeに対応するUriへのパーミッションを恒常的に保持していた時
+                        // 已持久持有 requestCode 对应 Uri 权限时
                         found = true;
                         break;
                     }
@@ -496,7 +495,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestStorageAccessの下請け
+     * requestStorageAccess内部实现
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -505,7 +504,7 @@ public class SAFUtils {
     }
 
     /**
-     * 恒常的にアクセスできるようにパーミッションを要求する
+     * 恒常的访问以能够有权限请求
      *
      */
 
@@ -519,7 +518,7 @@ public class SAFUtils {
     }
 
     /**
-     * 恒常的にアクセスできるようにパーミッションを要求する
+     * 恒常的访问以能够有权限请求
      *
      */
 
@@ -537,7 +536,7 @@ public class SAFUtils {
     }
 
     /**
-     * 恒常的にアクセスできるように取得したパーミッションを開放する
+     * 恒常的访问能够获取时权限释放
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -561,7 +560,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したidに対応するUriが存在する時に対応するDocumentFileを返す
+     * 指定的id对应Uri存在时对应DocumentFile返回
      *
      */
 
@@ -572,11 +571,11 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したidに対応するUriが存在して書き込み可能であればその下にディレクトリを生成して
-     * そのディレクトリを示すDocumentFileオブジェクトを返す
+     * 指定的id对应Uri存在且写入可能若是则下在目录生成
+     * そ的目录表示DocumentFile对象返回
      *
-     * @param dirs スラッシュ(`/`)で区切られたパス文字列
-     * @return 一番下のディレクトリに対応するDocumentFile, Uriが存在しないときや書き込めない時はnull
+     * @param dirs 斜杠(`/`)以分隔らた路径字符串
+     * @return 最下的到目录对应DocumentFile, Uri存在不时或写入めい时null
      */
 
     public static DocumentFile getStorage(final Context context,
@@ -592,11 +591,11 @@ public class SAFUtils {
                         if (!TextUtils.isEmpty(d)) {
                             final DocumentFile t = tree.findFile(d);
                             if ((t != null) && t.isDirectory()) {
-                                // 既に存在している時は何もしない
+                                // 已经存在正在時何也不
                                 tree = t;
                             } else if (t == null) {
                                 if (tree.canWrite()) {
-                                    // 存在しないときはディレクトリを生成
+                                    // 存在不时目录生成
                                     tree = tree.createDirectory(d);
                                 } else {
                                     throw new IOException("can't create directory");
@@ -614,10 +613,10 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したDocumentFileが書き込み可能であればその下にディレクトリを生成して
-     * そのディレクトリを示すDocumentFileオブジェクトを返す
+     * 指定的DocumentFile写入可能若是则下在目录生成
+     * そ的目录表示DocumentFile对象返回
      *
-     * @return 書き込みができなければnull
+     * @return 写入若无法读取null
      */
     public static DocumentFile getStorage(final Context context,
                                           final DocumentFile parent, final String dirs)
@@ -630,11 +629,11 @@ public class SAFUtils {
                 if (!TextUtils.isEmpty(d)) {
                     final DocumentFile t = tree.findFile(d);
                     if ((t != null) && t.isDirectory()) {
-                        // 既に存在している時は何もしない
+                        // 已经存在正在時何也不
                         tree = t;
                     } else if (t == null) {
                         if (tree.canWrite()) {
-                            // 存在しないときはディレクトリを生成
+                            // 存在不时目录生成
                             tree = tree.createDirectory(d);
                         } else {
                             throw new IOException("can't create directory");
@@ -649,9 +648,9 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したディレクトリ配下に存在するファイルの一覧を取得
+     * 指定的目录配下在存在处理的文件列表获取
      *
-     * @param filter nullなら存在するファイルを全て追加
+     * @param filter null则存在处理的文件全部追加
      */
 
     public static Collection<DocumentFile> listFiles(final Context context,
@@ -671,8 +670,8 @@ public class SAFUtils {
     }
 
     /**
-     * 全容量と空き容量を返す
-     * ディレクトリでない場合やアクセス出来ない場合はnullを返す
+     * 总容量与空闲容量返回
+     * 不是目录情况或访问出来い情况null返回
      *
      */
     @SuppressLint("NewApi")
@@ -683,7 +682,7 @@ public class SAFUtils {
         try {
             final String path = UriHelper.getPath(context, dir.getUri());
             if (path != null) {
-                // FIXME もしプライマリーストレージの場合はアクセス権無くても容量取得できるかも
+                // FIXME 如果主存储的場合访问権無也容量获取也许可以
                 final File file = new File(path);
                 if (file.isDirectory() && file.canRead()) {
                     final long total = file.getTotalSpace();
@@ -710,7 +709,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時に対応するファイルを参照する用于のDocumentFileオブジェクトを生成する
+     * 指定的Uri存在时对应处理的文件参照用于的DocumentFile对象生成
      *
      */
 
@@ -722,7 +721,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時に対応するファイルを参照する用于のDocumentFileオブジェクトを生成する
+     * 指定的Uri存在时对应处理的文件参照用于的DocumentFile对象生成
      *
      */
 
@@ -750,8 +749,8 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したDocumentFileの下にファイルを生成する
-     * dirsがnull或空文字列ならDocumentFile#createFileを呼ぶのと同じ
+     * 指定的DocumentFile下在文件生成
+     * dirsnull或空字符串则DocumentFile#createFile调用的与同じ
      *
      */
     public static DocumentFile getStorageFile(final Context context,
@@ -775,7 +774,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
+     * 指定的Uri存在时在そ下在输出用文件生成OutputStream作为返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -787,7 +786,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
+     * 指定的Uri存在时在そ下在输出用文件生成OutputStream作为返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -816,7 +815,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
+     * 指定的Uri存在时在そ下在输出用文件生成OutputStream作为返回
      *
      */
     public static OutputStream getStorageOutputStream(final Context context,
@@ -842,7 +841,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下に入力用ファイルを生成してInputStreamとして返す
+     * 指定的Uri存在时在そ下在输入用文件生成InputStream作为返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -854,7 +853,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下の入力用ファイルをInputStreamとして返す
+     * 指定的Uri存在时在そ下的输入用文件InputStream作为返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -880,7 +879,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
+     * 指定的Uri存在时在そ下在输出用文件生成OutputStream作为返回
      *
      */
     public static InputStream getStorageInputStream(final Context context,
@@ -903,7 +902,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下に入力用ファイルを生成して入出力用のファイルディスクリプタを返す
+     * 指定的Uri存在时在そ下在输入用文件生成入输出用的文件描述符返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -932,7 +931,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したDocumentFileの示すディレクトリが存在していれば入出力用のファイルディスクリプタを返す
+     * 指定的DocumentFile的表示目录存在若已入输出用的文件描述符返回
      *
      */
     public static ParcelFileDescriptor getStorageFileFD(final Context context,
@@ -960,7 +959,7 @@ public class SAFUtils {
 //================================================================================
 
     /**
-     * 指定したidに対応するUriが存在する時にその下にファイルを生成する用于のpathを返す
+     * 指定的id对应Uri存在时在そ下在文件生成用于的path返回
      *
      */
 
@@ -982,7 +981,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したidに対応するUriが存在する時にその下に指定したFileを生成して返す
+     * 指定的id对应Uri存在时在そ下在指定的File生成返回
      *
      */
 
@@ -994,7 +993,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下にファイルを生成する用于のpathを返す
+     * 指定的Uri存在时在そ下在文件生成用于的path返回
      *
      */
 
@@ -1017,7 +1016,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したidに対応するUriが存在する時にその下に生成したファイルのrawファイルディスクリプタを返す
+     * 指定的id对应Uri存在时在そ下在生成时文件的raw文件描述符返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -1029,7 +1028,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したidに対応するUriが存在する時にその下に生成したファイルのrawファイルディスクリプタを返す
+     * 指定的id对应Uri存在时在そ下在生成时文件的raw文件描述符返回
      *
      */
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
@@ -1054,8 +1053,8 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したDocumentFileが指し示すフォルダの下に指定した相対パスのディレクトリ階層を生成する
-     * フォルダが存在していない時に書き込み可能でなければIOExceptionを投げる
+     * 指定的DocumentFile指表示文件夹的下在指定的相対路径的目录階層生成
+     * 文件夹存在未时在写入可能否则IOException抛出
      *
      */
     public static DocumentFile getDocumentFile(Context context,
@@ -1069,11 +1068,11 @@ public class SAFUtils {
                 if (!TextUtils.isEmpty(d)) {
                     final DocumentFile t = tree.findFile(d);
                     if ((t != null) && t.isDirectory()) {
-                        // 既に存在している時は何もしない
+                        // 已经存在正在時何也不
                         tree = t;
                     } else if (t == null) {
                         if (tree.canWrite()) {
-                            // 存在しないときはディレクトリを生成
+                            // 存在不时目录生成
                             tree = tree.createDirectory(d);
                         } else {
                             throw new IOException("can't create directory");
@@ -1088,9 +1087,9 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriがDocumentFileの下に存在するフォルダを指し示していれば
-     * 対応するDocumentFileを取得して返す
-     * フォルダが存在していない時に書き込み可能でなければIOExceptionを投げる
+     * 指定的UriDocumentFile下在存在文件夹指示若已
+     * 对应DocumentFile获取返回
+     * 文件夹存在未时在写入可能否则IOException抛出
      *
      */
     public static DocumentFile getDocumentFile(Context context,

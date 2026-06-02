@@ -26,11 +26,6 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
             yuvc.onStop();
             finish();
         });
-        binding.btExit.setOnClickListener(v -> {
-            yuvc.onStop();
-            finishAffinity();
-        });
-
         if (!yuvc.getUsbDevice().isEmpty()) {
             int id1 = yuvc.getUsbDevice().get(0).getProductId();
             yuvc.add(id1, binding.cameraSurfaceview1, data -> {

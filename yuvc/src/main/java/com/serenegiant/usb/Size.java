@@ -31,13 +31,13 @@ import android.os.Parcelable;
 public class Size implements Parcelable {
 	//
 	/**
-	 * native側のuvc_raw_format_tの値, こっちは主にlibuvc用
+	 * native側的uvc_raw_format_t的値, 这边主在libuvc用
 	 * 9999 is still image
 	 */
 	public int type;
 	/**
-	 * native側のraw_frame_tの値, androusb用,
-	 * libuvcは対応していない
+	 * native側的raw_frame_t的値, androusb用,
+	 * libuvc対応未
 	 */
 	public int frame_type;
 	public int index;
@@ -46,14 +46,14 @@ public class Size implements Parcelable {
 	public int frameIntervalType;
 	public int frameIntervalIndex;
 	public int[] intervals;
-	// ここ以下はframeIntervalTypeとintervalsから#updateFrameRateで計算する
+	// 此处以下frameIntervalType与intervals从#updateFrameRate以計算
 	public float[] fps;
 	private String frameRates;
 
 	/**
-	 * コンストラクタ
-	 * @param _type native側のraw_format_tの値, ただし9999は静止画
-	 * @param _frame_type native側のraw_frame_tの値
+	 * 构造函数
+	 * @param _type native側的raw_format_t的值, ただ9999静态图
+	 * @param _frame_type native側的raw_frame_t的值
 	 * @param _index
 	 * @param _width
 	 * @param _height
@@ -71,9 +71,9 @@ public class Size implements Parcelable {
 	}
 
 	/**
-	 * コンストラクタ
-	 * @param _type native側のraw_format_tの値, ただし9999は静止画
-	 * @param _frame_type native側のraw_frame_tの値
+	 * 构造函数
+	 * @param _type native側的raw_format_t的值, ただ9999静态图
+	 * @param _frame_type native側的raw_frame_t的值
 	 * @param _index
 	 * @param _width
 	 * @param _height
@@ -96,9 +96,9 @@ public class Size implements Parcelable {
 	}
 
 	/**
-	 * コンストラクタ
-	 * @param _type native側のraw_format_tの値, ただし9999は静止画
-	 * @param _frame_type native側のraw_frame_tの値
+	 * 构造函数
+	 * @param _type native側的raw_format_t的值, ただ9999静态图
+	 * @param _frame_type native側的raw_frame_t的值
 	 * @param _index
 	 * @param _width
 	 * @param _height
@@ -124,7 +124,7 @@ public class Size implements Parcelable {
 	}
 
 	/**
-	 * コピーコンストラクタ
+	 * 拷贝构造函数
 	 * @param other
 	 */
 	public Size(final Size other) {
@@ -146,7 +146,7 @@ public class Size implements Parcelable {
 	}
 
 	private Size(final Parcel source) {
-		// 読み取り順はwriteToParcelでの書き込み順と同じでないとダメ
+		// 读取り順writeToParcel以的写入順与同否则不行
 		type = source.readInt();
 		frame_type = source.readInt();
 		index = source.readInt();
@@ -197,7 +197,7 @@ public class Size implements Parcelable {
 	}
 
 	public void setCurrentFrameRate(final float frameRate) {
-		// 一番近いのを選ぶ
+		// 最近い的選ぶ
 		int index = -1;
 		final int n = fps != null ? fps.length : 0;
 		for (int i = 0; i < n; i++) {
@@ -259,7 +259,7 @@ public class Size implements Parcelable {
 					}
 				}
 			} catch (final Exception e) {
-				// ignore, なんでかminとmaxが0になってるんちゃうかな
+				// ignore, 为何min与max0在说不定是这样
 				fps = null;
 			}
 		}

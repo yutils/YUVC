@@ -91,21 +91,21 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                 maxClientVersion, sharedContext, flags);
         new Thread(mRendererTask, RENDERER_THREAD_NAME).start();
         if (!mRendererTask.waitReady()) {
-            // 初期化に失敗した時
+            // 初始化在失败时时
             throw new RuntimeException("failed to start renderer thread");
         }
         startCaptureTask();
     }
 
     //--------------------------------------------------------------------------------
-// IRendererHolderの実装
+// IRendererHolder的実装
     @Override
     public boolean isRunning() {
         return isRunning;
     }
 
     /**
-     * 相关するすべてのリソースを開放する。再利用できない
+     * 相关全部资源释放。再利用不能
      */
     @Override
     public void release() {
@@ -124,7 +124,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター用の映像を受け取る用于のSurfaceを取得
+     * 主用的画面接收用于的Surface获取
      *
      */
     @Override
@@ -133,7 +133,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター用の映像を受け取る用于のSurfaceTextureを取得
+     * 主用的画面接收用于的SurfaceTexture获取
      *
      */
     @Override
@@ -142,7 +142,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター用の映像を受け取る用于のマスターをチェックして無効なら再生成要求する
+     * 主用的画面接收用于的检查主无效则重新生成请求
      */
     @Override
     public void reset() {
@@ -150,7 +150,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター映像サイズをサイズ変更要求
+     * 主映像尺寸到尺寸変更要求
      *
      */
     @Override
@@ -161,7 +161,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * ミラーモードをセット
+     * 设置镜像模式
      *
      */
     @Override
@@ -170,7 +170,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 現在のミラーモードを取得
+     * 現在的镜像模式获取
      *
      */
     @Override
@@ -180,11 +180,11 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceを追加
-     * この方法は指定したSurfaceが追加されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface追加
+     * 此的方法指定的Surface追加是否会
+     * interrupt会阻塞当前线程直到完成。
      *
-     * @param id 普通はSurface#hashCodeを使う
+     * @param id 通常Surface#hashCode使用
      */
     @Override
     public void addSurface(final int id,
@@ -196,11 +196,11 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceを追加
-     * この方法は指定したSurfaceが追加されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface追加
+     * 此的方法指定的Surface追加是否会
+     * interrupt会阻塞当前线程直到完成。
      *
-     * @param id 普通はSurface#hashCodeを使う
+     * @param id 通常Surface#hashCode使用
      */
     @Override
     public void addSurface(final int id,
@@ -212,9 +212,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceを削除要求する。
-     * この方法は指定したSurfaceが削除されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface删除要求。
+     * 此的方法指定的Surface削除是否会
+     * interrupt会阻塞当前线程直到完成。
      *
      */
     @Override
@@ -224,9 +224,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceを全て削除要求する
-     * この方法はSurfaceが削除されるか
-     * interruptされるまでカレントスレッドをブロックする。
+     * 分配绘制用的Surface全部削除请求
+     * 此的方法Surface削除是否会
+     * interrupt会阻塞当前线程直到完成。
      */
     @Override
     public void removeSurfaceAll() {
@@ -235,7 +235,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceを指定した色で塗りつぶす
+     * 分配描画用的Surface指定的色以塗填满
      *
      */
     @Override
@@ -244,7 +244,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceを指定した色で塗りつぶす
+     * 分配描画用的Surface指定的色以塗填满
      *
      */
     public void clearSurfaceAll(final int color) {
@@ -257,7 +257,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceへの描画が有効かどうかを取得
+     * 分配描画用的Surface向的描画有効是否获取
      *
      */
     @Override
@@ -266,7 +266,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 分配描画用のSurfaceへの描画の有効・無効を切替
+     * 分配绘制用的Surface用于的绘制的有效、无效切换
      *
      */
     @Override
@@ -275,8 +275,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 強制的に現在の最新のフレームを描画要求する
-     * 分配描画用Surface全てが刷新されるので注意
+     * 强制的在当前的最新的帧绘制请求
+     * 分配绘制用Surface全部刷新因而注意
      */
     @Override
     public void requestFrame() {
@@ -285,7 +285,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 追加されている分配描画用のSurfaceの数を取得
+     * 追加已分配描画用的Surface的数获取
      *
      */
     @Override
@@ -294,8 +294,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機しない
+     * 静态图拍摄
+     * 拍摄完成等待不
      *
      */
     @Deprecated
@@ -310,8 +310,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機しない
+     * 静态图拍摄
+     * 拍摄完成等待不
      *
      */
     @Deprecated
@@ -328,8 +328,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機する
+     * 静态图拍摄
+     * 拍摄完成等待
      *
      */
     @Override
@@ -343,8 +343,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機する
+     * 静态图拍摄
+     * 拍摄完成等待
      *
      */
     @Override
@@ -359,8 +359,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を撮影する
-     * 撮影完了を待機する
+     * 静态图拍摄
+     * 拍摄完成等待
      *
      */
     @Override
@@ -373,9 +373,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 実際の静止画撮影要求方法
+     * 実際的静态图拍摄要求方法
      *
-     * @param needWait 撮影完了を待機するを待機するかどうか
+     * @param needWait 拍摄完成等待等待是否
      */
     private void captureStill(final OutputStream out,
                               @StillCaptureFormat final int captureFormat,
@@ -394,7 +394,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
             mCaptureCompression = captureCompression;
             mSync.notifyAll();
             if (needWait) {
-                // 撮影完了街をする場合
+                // 撮影完了街时
                 while (isRunning && (mCaptureStream != null)) {
                     try {
                         if (DEBUG) Log.v(TAG, "静止画撮影待ち");
@@ -409,8 +409,8 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * パス文字列の拡張子を調べて静止画圧縮フォーマットを取得する。
-     * jpeg(jpg)/png/webpのいずれでもなければIllegalArgumentExceptionを投げる
+     * 路径字符串的扩展名检查并静态图压缩格式获取。
+     * jpeg(jpg)/png/webp若均不是IllegalArgumentException抛出
      *
      */
     @StillCaptureFormat
@@ -432,7 +432,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画圧縮フォーマットをBitmap.CompressFormatに変換する
+     * 静态图压缩格式Bitmap.CompressFormat在変換
      *
      */
     private static Bitmap.CompressFormat getCaptureFormat(
@@ -467,7 +467,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     protected void notifyCapture() {
 //		if (DEBUG) Log.v(TAG, "notifyCapture:");
         synchronized (mCaptureTask) {
-            // キャプチャタスクに映像が刷新されたことを通知
+            // 到采集任务映像刷新已通知
             mCaptureTask.notify();
         }
     }
@@ -537,7 +537,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * ワーカースレッド開始時の处理(ここはワーカースレッド上)
+         * 工作线程開始時的处理(这里是工作线程上)
          */
         @Override
         protected final void onStart() {
@@ -552,7 +552,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * ワーカースレッド終了時の处理(ここはまだワーカースレッド上)
+         * 工作线程終了時的处理(这里仍是工作线程上)
          */
         @Override
         protected void onStop() {
@@ -621,7 +621,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * マスター映像取得用のSurfaceを取得
+         * 主映像获取用的Surface获取
          *
          */
         public Surface getSurface() {
@@ -631,7 +631,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * マスター映像受け取り用のSurfaceTextureを取得
+         * 主画面接收り用的SurfaceTexture获取
          *
          */
         public SurfaceTexture getSurfaceTexture() {
@@ -641,9 +641,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用のSurfaceを追加
-         * この方法は指定したSurfaceが追加されるか
-         * interruptされるまでカレントスレッドをブロックする。
+         * 分配绘制用的Surface追加
+         * 此的方法指定的Surface追加是否会
+         * interrupt会阻塞当前线程直到完成。
          *
          */
         public void addSurface(final int id, final Object surface)
@@ -653,9 +653,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用のSurfaceを追加
-         * この方法は指定したSurfaceが追加されるか
-         * interruptされるまでカレントスレッドをブロックする。
+         * 分配绘制用的Surface追加
+         * 此的方法指定的Surface追加是否会
+         * interrupt会阻塞当前线程直到完成。
          *
          */
         public void addSurface(final int id,
@@ -681,7 +681,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                             }
                             break;
                         } else {
-                            // キューに追加できなかった時は待機する
+                            // 到队列追加未能时等待
                             try {
                                 mClients.wait(5);
                             } catch (final InterruptedException e) {
@@ -694,9 +694,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用のSurfaceを削除
-         * この方法は指定したSurfaceが削除されるか
-         * interruptされるまでカレントスレッドをブロックする。
+         * 分配绘制用的Surface删除
+         * 此的方法指定的Surface削除是否会
+         * interrupt会阻塞当前线程直到完成。
          *
          */
         public void removeSurface(final int id) {
@@ -711,7 +711,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                             }
                             break;
                         } else {
-                            // キューに追加できなかった時は待機する
+                            // 到队列追加未能时等待
                             try {
                                 mClients.wait(5);
                             } catch (final InterruptedException e) {
@@ -724,9 +724,9 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用のSurfaceを全て削除する
-         * この方法はSurfaceが削除されるか
-         * interruptされるまでカレントスレッドをブロックする。
+         * 分配绘制用的Surface全部删除
+         * 此的方法Surface削除是否会
+         * interrupt会阻塞当前线程直到完成。
          */
         public void removeSurfaceAll() {
             synchronized (mClients) {
@@ -739,7 +739,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                         }
                         break;
                     } else {
-                        // キューに追加できなかった時は待機する
+                        // 到队列追加未能时等待
                         try {
                             mClients.wait(5);
                         } catch (final InterruptedException e) {
@@ -751,7 +751,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 指定したIDの分配描画用のSurfaceを指定した色で塗りつぶす
+         * 指定的ID的分配描画用的Surface指定的色以塗填满
          *
          */
         public void clearSurface(final int id, final int color) {
@@ -787,7 +787,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用のSurfaceの数を取得
+         * 分配描画用的Surface的数获取
          *
          */
         public int getCount() {
@@ -797,7 +797,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * リサイズ
+         * 调整大小
          *
          */
         public void resize(final int width, final int height)
@@ -832,7 +832,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用のマスターSurfaceが有効かどうかをチェックして無効なら再生成する
+         * 分配绘制用的主Surface有效是否检查无效则重新生成
          */
         public void checkMasterSurface() {
             checkFinished();
@@ -853,11 +853,11 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
 //================================================================================
-// ワーカースレッド上での处理
+// 工作线程上以的处理
 //================================================================================
 
         /**
-         * 実際の描画处理
+         * 実際的描画处理
          */
         protected void handleDraw() {
             if ((mMasterSurface == null) || (!mMasterSurface.isValid())) {
@@ -892,7 +892,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         protected abstract void preprocess();
 
         /**
-         * 各Surfaceへ描画する
+         * 各Surface向绘制
          */
         protected void handleDrawClients() {
             synchronized (mClients) {
@@ -904,7 +904,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                         try {
                             onDrawClient(client, mTexId, mTexMatrix);
                         } catch (final Exception e) {
-                            // removeSurfaceが呼ばれなかったかremoveSurfaceを呼ぶ前に破棄されてしまった
+                            // removeSurface调用是否未暴露removeSurface调用前在销毁已变成
                             mClients.removeAt(i);
                             client.release();
                         }
@@ -914,7 +914,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * Surface1つの描画处理
+         * Surface1つ的绘制处理
          *
          */
         protected abstract void onDrawClient(
@@ -922,7 +922,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                 final int texId, final float[] texMatrix);
 
         /**
-         * 指定したIDの分配描画先Surfaceを追加する
+         * 指定的ID的分配绘制先Surface添加
          *
          */
         protected void handleAddSurface(final int id,
@@ -948,7 +948,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 指定したIDの分配描画先Surfaceを破棄する
+         * 指定的ID的分配绘制先Surface销毁
          *
          */
         protected void handleRemoveSurface(final int id) {
@@ -958,7 +958,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                 if (client != null) {
                     mClients.remove(id);
                     if (client.isValid()) {
-                        client.clear(0);    // XXX 黒で塗りつぶし, 色指定できるようにする?
+                        client.clear(0);    // XXX 黒以塗填满, 色指定使其能够?
                     }
                     client.release();
                 }
@@ -968,7 +968,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 念の為に分配描画先のSurfaceを全て破棄する
+         * 念的為在分配绘制先的Surface全部销毁
          */
         protected void handleRemoveAll() {
             //			if (DEBUG) Log.v(TAG, "handleRemoveAll:");
@@ -979,7 +979,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                     client = mClients.valueAt(i);
                     if (client != null) {
                         if (client.isValid()) {
-                            client.clear(0);    // XXX 黒で塗りつぶし, 色指定できるようにする?
+                            client.clear(0);    // XXX 黒以塗填满, 色指定使其能够?
                         }
                         client.release();
                     }
@@ -991,7 +991,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画先のSurfaceが有効かどうかをチェックして無効なものは削除する
+         * 分配绘制先的Surface有效是否检查无效的删除
          */
         protected void checkSurface() {
             //			if (DEBUG) Log.v(TAG, "checkSurface");
@@ -1011,7 +1011,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 指定したIDの分配描画用Surfaceを指定した色で塗りつぶす
+         * 指定的ID的分配描画用Surface指定的色以塗填满
          *
          */
         protected void handleClear(final int id, final int color) {
@@ -1024,7 +1024,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * 分配描画用Surface全てを指定した色で塗りつぶす
+         * 分配绘制用Surface全部指定的色以塗填满
          *
          */
         protected void handleClearAll(final int color) {
@@ -1040,7 +1040,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * モデルビュー変換行列を適用する
+         * 模型视图变换矩阵適用
          *
          */
         protected void handleSetMvp(final int id,
@@ -1057,7 +1057,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * マスターSurfaceを再生成する
+         * 主Surface重新生成
          */
         @SuppressLint("NewApi")
         protected void handleReCreateMasterSurface() {
@@ -1075,7 +1075,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * マスターSurfaceを破棄する
+         * 主Surface销毁
          */
         protected void handleReleaseMasterSurface() {
             if (mMasterSurface != null) {
@@ -1102,7 +1102,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * マスター映像サイズをリサイズ
+         * 主映像调整尺寸
          *
          */
         @SuppressLint("NewApi")
@@ -1116,7 +1116,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * ミラーモードをセット
+         * 设置镜像模式
          *
          */
         protected void handleMirror(final int mirror) {
@@ -1133,7 +1133,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * handleMirrorの下請け
+         * handleMirror内部实现
          *
          */
         protected void setMirror(final RendererSurfaceRec client, final int mirror) {
@@ -1145,7 +1145,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * TextureSurfaceで映像を受け取った際のコールバックリスナー
+         * TextureSurface以画面接收った際的回调监听器
          */
         protected final SurfaceTexture.OnFrameAvailableListener
                 mOnFrameAvailableListener = new SurfaceTexture.OnFrameAvailableListener() {
@@ -1161,7 +1161,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * ワーカースレッド上でOpenGL|ESを用いてマスター映像を分配描画する用于のインナークラス
+     * 工作线程上以OpenGL|ES使用主画面分配绘制用于的内部类
      */
     protected abstract static class RendererTask extends BaseRendererTask {
 
@@ -1212,7 +1212,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を非同期でキャプチャする用于のRunnable
+     * 静止画非同期以采集用于的Runnable
      */
     private final Runnable mCaptureTask = new Runnable() {
         EGLBase eglBase;
@@ -1224,7 +1224,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         public void run() {
 //			if (DEBUG) Log.v(TAG, "captureTask start");
             synchronized (mSync) {
-                // 描画スレッドが実行されるまで待機
+                // 描画线程执行直到待機
                 while (!isRunning && !mRendererTask.isFinished()) {
                     try {
                         mSync.wait(1000);
@@ -1275,13 +1275,13 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                             break;
                         }
                         if (mCaptureStream != null) {
-//							if (DEBUG) Log.i(TAG, "静止画撮影要求を受け取った");
+//							if (DEBUG) Log.i(TAG, "静态图拍摄要求接收った");
                             captureCompression = mCaptureCompression;
                             if ((captureCompression <= 0) || (captureCompression >= 100)) {
                                 captureCompression = 90;
                             }
                         } else {
-                            // 起床されたけどmCaptureStreamがnullだった
+                            // 唤醒但已mCaptureStreamnull曾是た
                             continue;
                         }
                     }
@@ -1356,13 +1356,13 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                             break;
                         }
                         if (mCaptureStream != null) {
-//							if (DEBUG) Log.i(TAG, "静止画撮影要求を受け取った");
+//							if (DEBUG) Log.i(TAG, "静态图拍摄要求接收った");
                             captureCompression = mCaptureCompression;
                             if ((captureCompression <= 0) || (captureCompression >= 100)) {
                                 captureCompression = 90;
                             }
                         } else {
-                            // 起床されたけどmCaptureStreamがnullだった
+                            // 唤醒但已mCaptureStreamnull曾是た
                             continue;
                         }
                     }
@@ -1389,7 +1389,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                         drawer.draw(mRendererTask.mTexId, mRendererTask.mTexMatrix, 0);
                         captureSurface.swap();
                         buf.clear();
-                        // FIXME これはGL|ES3のPBOとglMapBufferRange/glUnmapBufferを使うように変更する
+                        // FIXME 此GL|ES3的PBO与glMapBufferRange/glUnmapBuffer使以便変更
                         GLES30.glReadPixels(0, 0, width, height,
                                 GLES30.GL_RGBA, GLES30.GL_UNSIGNED_BYTE, buf);
 //				        if (DEBUG) Log.v(TAG, "save pixels to file:" + captureFile);
@@ -1463,7 +1463,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 現在のモデルビュー変換行列をxy平面で指定した角度回転させる
+     * 当前的模型视图变换矩阵xy平面以指定的角度旋转させ
      *
      */
     protected static void rotate(final float[] mvp, final int degrees) {
@@ -1473,7 +1473,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * モデルビュー変換行列にxy平面で指定した角度回転させた回転行列をセットする
+     * 模型视图变换矩阵在xy平面以指定的角度旋转させた旋转矩阵设置
      *
      */
     protected static void setRotation(final float[] mvp, final int degrees) {

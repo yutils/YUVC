@@ -81,7 +81,6 @@ public class UVCCamera {
     public static final int CTRL_PRIVACY		= 0x00040000;	// D18: Privacy
     public static final int CTRL_FOCUS_SIMPLE	= 0x00080000;	// D19: Focus, Simple
     public static final int CTRL_WINDOW			= 0x00100000;	// D20: Window
-
     public static final int PU_BRIGHTNESS		= 0x80000001;	// D0: Brightness
     public static final int PU_CONTRAST			= 0x80000002;	// D1: Contrast
     public static final int PU_HUE				= 0x80000004;	// D2: Hue
@@ -125,8 +124,8 @@ public class UVCCamera {
 	}
 
 	private UsbControlBlock mCtrlBlock;
-    protected long mControlSupports;			// 摄像头コントロールでサポートしている機能フラグ
-    protected long mProcSupports;				// プロセッシングユニットでサポートしている機能フラグ
+    protected long mControlSupports;			// 摄像头控制所支具有的機能标志
+    protected long mProcSupports;				// 处理单元所支具有的機能标志
     protected int mCurrentFrameFormat = FRAME_FORMAT_MJPEG;
 	protected int mCurrentWidth = DEFAULT_PREVIEW_WIDTH, mCurrentHeight = DEFAULT_PREVIEW_HEIGHT;
 	protected float mCurrentBandwidthFactor = DEFAULT_BANDWIDTH;
@@ -237,7 +236,7 @@ public class UVCCamera {
     	stopPreview();
     	if (mNativePtr != 0) {
     		nativeRelease(mNativePtr);
-//    		mNativePtr = 0;	// nativeDestroyを呼ぶのでここでクリアしちゃダメ
+//    		mNativePtr = 0;	// nativeDestroy调用因此此处クリア不可
     	}
     	if (mCtrlBlock != null) {
 			mCtrlBlock.close();
@@ -909,12 +908,12 @@ public class UVCCamera {
 	public synchronized void updateCameraParams() {
     	if (mNativePtr != 0) {
     		if ((mControlSupports == 0) || (mProcSupports == 0)) {
-        		// サポートしている機能フラグを取得
+        		// 所支持的機能标志获取
     			if (mControlSupports == 0)
     				mControlSupports = nativeGetCtrlSupports(mNativePtr);
     			if (mProcSupports == 0)
     				mProcSupports = nativeGetProcSupports(mNativePtr);
-    	    	// 設定値を取得
+    	    	// 設定値获取
     	    	if ((mControlSupports != 0) && (mProcSupports != 0)) {
 	    	    	nativeUpdateBrightnessLimit(mNativePtr);
 	    	    	nativeUpdateContrastLimit(mNativePtr);

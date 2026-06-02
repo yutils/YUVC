@@ -19,7 +19,7 @@ package com.serenegiant.widget;
  */
 
 /**
- * アスペクト比を一定に保つView用のインターフェースを定義
+ * 定义用于保持固定宽高比的 View 接口
  */
 public interface IAspectRatioView {
     public void setAspectRatio(double aspectRatio);

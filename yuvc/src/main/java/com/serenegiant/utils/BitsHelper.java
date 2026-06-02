@@ -19,13 +19,13 @@ package com.serenegiant.utils;
  */
 
 /**
- * ビット演算のヘルパークラス
+ * 位运算辅助类
  *
  * @author yujing 3373217@qq.com 2026年06月02日
  */
 public final class BitsHelper {
     /**
-     * 各ビット列の立っているビット数を数える
+     * 统计各位序列中置位 bit 的数量
      *
      */
     public static int countBits(byte v) {
@@ -35,7 +35,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 各ビット列の立っているビット数を数える
+     * 统计各位序列中置位 bit 的数量
      *
      */
     public static int countBits(short v) {
@@ -46,7 +46,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 各ビット列の立っているビット数を数える
+     * 统计各位序列中置位 bit 的数量
      *
      */
     public static int countBits(int v) {
@@ -58,7 +58,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 各ビット列の立っているビット数を数える
+     * 统计各位序列中置位 bit 的数量
      *
      */
     public static int countBits(long v) {
@@ -71,7 +71,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 最大有効ビット数MSB(Most Significant Bit)を取得
+     * 获取最大有效位数 MSB（Most Significant Bit）
      *
      */
     public static int MSB(byte v) {
@@ -83,7 +83,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 最大有効ビット数MSB(Most Significant Bit)を取得
+     * 获取最大有效位数 MSB（Most Significant Bit）
      *
      */
     public static int MSB(short v) {
@@ -96,7 +96,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 最大有効ビット数MSB(Most Significant Bit)を取得
+     * 获取最大有效位数 MSB（Most Significant Bit）
      *
      */
     public static int MSB(int v) {
@@ -110,8 +110,8 @@ public final class BitsHelper {
     }
 
     /**
-     * 最大有効ビット数MSB(Most Significant Bit)を取得</br>
-     * 立っているビットの中での最大ビット位置
+     * 获取最大有效位数 MSB（Most Significant Bit）</br>
+     * 置位 bit 中的最高位位置
      *
      */
     public static int MSB(long v) {
@@ -126,8 +126,8 @@ public final class BitsHelper {
     }
 
     /**
-     * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
-     * 立っているビットの最小ビット位置
+     * 获取最小有效位数 LSB（Least Significant Bit）</br>
+     * 置位 bit 中的最低位位置
      *
      */
     public static int LSB(byte v) {
@@ -139,8 +139,8 @@ public final class BitsHelper {
     }
 
     /**
-     * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
-     * 立っているビットの最小ビット位置
+     * 获取最小有效位数 LSB（Least Significant Bit）</br>
+     * 置位 bit 中的最低位位置
      *
      */
     public static int LSB(short v) {
@@ -153,8 +153,8 @@ public final class BitsHelper {
     }
 
     /**
-     * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
-     * 立っているビットの最小ビット位置
+     * 获取最小有效位数 LSB（Least Significant Bit）</br>
+     * 置位 bit 中的最低位位置
      *
      */
     public static int LSB(int v) {
@@ -168,8 +168,8 @@ public final class BitsHelper {
     }
 
     /**
-     * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
-     * 立っているビットの最小ビット位置
+     * 获取最小有效位数 LSB（Least Significant Bit）</br>
+     * 置位 bit 中的最低位位置
      *
      */
     public static int LSB(long v) {
@@ -184,7 +184,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
+     * 求大于等于指定值的最小 2 的幂
      *
      */
     public static int squareBits(byte v) {
@@ -193,7 +193,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
+     * 求大于等于指定值的最小 2 的幂
      *
      */
     public static int squareBits(short v) {
@@ -202,7 +202,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
+     * 求大于等于指定值的最小 2 的幂
      *
      */
     public static int squareBits(int v) {
@@ -211,7 +211,7 @@ public final class BitsHelper {
     }
 
     /**
-     * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
+     * 求大于等于指定值的最小 2 的幂
      *
      */
     public static int squareBits(long v) {

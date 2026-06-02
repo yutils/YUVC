@@ -2,8 +2,8 @@ package com.serenegiant.glutils;
 
 /**
  * 由 yujing 创建于 2026年06月02日。
- * 共有コンテキストのマスターをを保持する用于だけのクラス
- * Applicationクラス等でシングルトンとして使う
+ * 用于持有共享 OpenGL 主上下文的类
+ * 可在 Application 等处以单例方式使用
  */
 public class GLMasterContext {
     private static final String TAG = GLMasterContext.class.getSimpleName();

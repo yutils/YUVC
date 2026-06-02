@@ -31,7 +31,7 @@ import com.serenegiant.glutils.ITexture;
 import java.io.IOException;
 
 /**
- * OpenGL|ESのテクスチャ操作用のヘルパークラス
+ * OpenGL|ES的纹理操作用的辅助类
  */
 public class GLTexture implements ITexture {
 //	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
@@ -40,13 +40,13 @@ public class GLTexture implements ITexture {
     /* package */final int mTextureTarget;
     /* package */final int mTextureUnit;
     /* package */ int mTextureId;
-    /* package */final float[] mTexMatrix = new float[16];    // テクスチャ変換行列
+    /* package */final float[] mTexMatrix = new float[16];    // 纹理变换矩阵
     /* package */ int mTexWidth, mTexHeight;
     /* package */ int mImageWidth, mImageHeight;
 
     /**
-     * コンストラクタ
-     * テクスチャユニットが常時GL_TEXTURE0なので複数のテクスチャを同時に使えない
+     * 构造函数
+     * 纹理单元始终GL_TEXTURE0的以多个的纹理同时在使えい
      *
      */
     public GLTexture(final int width, final int height, final int filter_param) {
@@ -54,22 +54,22 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * コンストラクタ
+     * 构造函数
      *
-     * @param texTarget    GL_TEXTURE_EXTERNAL_OESはだめ
-     * @param width        テクスチャサイズ
-     * @param height       テクスチャサイズ
-     * @param filter_param テクスチャの補間方法を指定 GL_LINEARとかGL_NEAREST
+     * @param texTarget    GL_TEXTURE_EXTERNAL_OES不行
+     * @param width        纹理尺寸
+     * @param height       纹理尺寸
+     * @param filter_param 纹理的插值方法指定 GL_LINEAR与かGL_NEAREST
      */
     public GLTexture(final int texTarget, final int texUnit,
                      final int width, final int height, final int filter_param) {
 
-//		if (DEBUG) Log.v(TAG, String.format("コンストラクタ(%d,%d)", width, height));
+//		if (DEBUG) Log.v(TAG, String.format("构造函数(%d,%d)", width, height));
         mTextureTarget = texTarget;
         mTextureUnit = texUnit;
-        // テクスチャに使うビットマップは縦横サイズが2の乗数でないとダメ。
-        // 更に、ミップマップするなら正方形でないとダメ
-        // 指定したwidth/heightと同じか大きい2の乗数にする
+        // 纹理使用位图縦横尺寸2的乗数否则不行。
+        // 更在、如果多级纹理正方形以不行
+        // 指定的width/height与同じか更大2的倍数在
         int w = 32;
         for (; w < width; w <<= 1) ;
         int h = 32;
@@ -80,16 +80,16 @@ public class GLTexture implements ITexture {
         }
 //		if (DEBUG) Log.v(TAG, String.format("texSize(%d,%d)", mTexWidth, mTexHeight));
         mTextureId = GLHelper.initTex(mTextureTarget, filter_param);
-        // テクスチャのメモリ領域を確保する
+        // 纹理的内存領域確保
         GLES10.glTexImage2D(mTextureTarget,
-                0,                            // ミップマップレベル0(ミップマップしない)
-                GLES10.GL_RGBA,                // 内部フォーマット
-                mTexWidth, mTexHeight,        // サイズ
+                0,                            // 多级纹理级别0(不多级纹理)
+                GLES10.GL_RGBA,                // 内部格式
+                mTexWidth, mTexHeight,        // 尺寸
                 0,                            // 境界幅
-                GLES10.GL_RGBA,                // 引き渡すデータのフォーマット
-                GLES10.GL_UNSIGNED_BYTE,        // データの型
-                null);                        // ピクセルデータ無し
-        // テクスチャ変換行列を初期化
+                GLES10.GL_RGBA,                // 传入数据的格式
+                GLES10.GL_UNSIGNED_BYTE,        // 数据的型
+                null);                        // 像素数据無
+        // 纹理变换矩阵初始化
         Matrix.setIdentityM(mTexMatrix, 0);
         mTexMatrix[0] = width / (float) mTexWidth;
         mTexMatrix[5] = height / (float) mTexHeight;
@@ -98,13 +98,13 @@ public class GLTexture implements ITexture {
 
     @Override
     protected void finalize() throws Throwable {
-        release();    // GLコンテキスト内じゃない可能性があるのであまり良くないけど
+        release();    // GL上下文内不是可能性因有而不太良但
         super.finalize();
     }
 
     /**
-     * テクスチャを破棄
-     * GLコンテキスト/EGLレンダリングコンテキスト内で呼び出すこと
+     * 纹理销毁
+     * GL上下文/EGL渲染上下文内以调用此与
      */
     @Override
     public void release() {
@@ -116,27 +116,27 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * このインスタンスで管理しているテクスチャを有効にする(バインドする)
+     * 此的实例以管理正在使用的纹理有效在(绑定)
      */
     @Override
     public void bind() {
 //		if (DEBUG) Log.v(TAG, "bind:");
-        GLES10.glActiveTexture(mTextureUnit);    // テクスチャユニットを選択
+        GLES10.glActiveTexture(mTextureUnit);    // 纹理单元選択
         GLES10.glBindTexture(mTextureTarget, mTextureId);
     }
 
     /**
-     * このインスタンスで管理しているテクスチャを無効にする(アンバインドする)
+     * 此的实例以管理正在使用的纹理无效在(解绑)
      */
     @Override
     public void unbind() {
 //		if (DEBUG) Log.v(TAG, "unbind:");
-        GLES10.glActiveTexture(mTextureUnit);    // テクスチャユニットを選択
+        GLES10.glActiveTexture(mTextureUnit);    // 纹理单元選択
         GLES10.glBindTexture(mTextureTarget, 0);
     }
 
     /**
-     * テクスチャターゲットを取得(GL_TEXTURE_2D)
+     * 纹理目标获取(GL_TEXTURE_2D)
      *
      */
     @Override
@@ -145,7 +145,7 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * テクスチャ名を取得
+     * 纹理名称获取
      *
      */
     @Override
@@ -154,7 +154,7 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * テクスチャ座標変換行列を取得(内部配列をそのまま返すので変更時は要注意)
+     * 纹理坐标変換行列获取(内部配列原样返回的以変更时要注意)
      *
      */
     @Override
@@ -163,9 +163,9 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * テクスチャ座標変換行列のコピーを取得
+     * 纹理坐标変換行列的副本获取
      *
-     * @param matrix 領域チェックしていないのでoffset位置から16個以上確保しておくこと
+     * @param matrix 領域检查因未设置offset位置从16個以上確保预先
      */
     @Override
     public void getTexMatrix(final float[] matrix, final int offset) {
@@ -173,7 +173,7 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * テクスチャ幅を取得
+     * 纹理宽度获取
      *
      */
     @Override
@@ -182,7 +182,7 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * テクスチャ高さを取得
+     * 纹理高度获取
      *
      */
     @Override
@@ -191,8 +191,8 @@ public class GLTexture implements ITexture {
     }
 
     /**
-     * 指定したファイルから画像をテクスチャに読み込む
-     * ファイルが存在しないか読み込めなければIOException/NullPointerExceptionを生成
+     * 指定从文件画像纹理读取
+     * 文件存在是否不读取须IOException/NullPointerException生成
      *
      */
     @Override
@@ -201,12 +201,12 @@ public class GLTexture implements ITexture {
         if (TextUtils.isEmpty(filePath))
             throw new NullPointerException("image file path should not be a null");
         final BitmapFactory.Options options = new BitmapFactory.Options();
-        options.inJustDecodeBounds = true;    // Bitmapを生成せずにサイズ等の情報だけを取得する
+        options.inJustDecodeBounds = true;    // 不生成 Bitmap在尺寸等的信息だ获取
         BitmapFactory.decodeFile(filePath, options);
-        // テキスチャサイズ内に指定したイメージが収まる用于のサブサンプリングを値を求める
+        // 纹理尺寸内在指定的图像容纳用于的子采样值求め
         final int imageWidth = options.outWidth;
         final int imageHeight = options.outHeight;
-        int inSampleSize = 1;    // サブサンプリングサイズ
+        int inSampleSize = 1;    // 子采样尺寸
         if ((imageHeight > mTexHeight) || (imageWidth > mTexWidth)) {
             if (imageWidth > imageHeight) {
                 inSampleSize = (int) Math.ceil(imageHeight / (float) mTexHeight);
@@ -215,25 +215,25 @@ public class GLTexture implements ITexture {
             }
         }
 //		if (DEBUG) Log.v(TAG, String.format("image(%d,%d),tex(%d,%d),inSampleSize=%d", imageWidth, imageHeight, mTexWidth, mTexHeight, inSampleSize));
-        // 実際の読み込み处理
+        // 実際的读取处理
         options.inSampleSize = inSampleSize;
         options.inJustDecodeBounds = false;
         loadTexture(BitmapFactory.decodeFile(filePath, options));
     }
 
     /**
-     * ビットマップからテクスチャを読み込む
+     * 位图从纹理读取
      *
      */
     @Override
     public void loadTexture(final Bitmap bitmap) throws NullPointerException {
-        mImageWidth = bitmap.getWidth();    // 読み込んだイメージのサイズを取得
+        mImageWidth = bitmap.getWidth();    // 读取んだ图像的尺寸获取
         mImageHeight = bitmap.getHeight();
         Bitmap texture = Bitmap.createBitmap(mTexWidth, mTexHeight, Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(texture);
         canvas.drawBitmap(bitmap, 0, 0, null);
         bitmap.recycle();
-        // テクスチャ座標変換行列を設定(読み込んだイメージサイズがテクスチャサイズにフィットするようにスケール変換)
+        // 纹理坐标变换矩阵设置(读取んだ图像尺寸纹理尺寸在以适配缩放变换)
         Matrix.setIdentityM(mTexMatrix, 0);
         mTexMatrix[0] = mImageWidth / (float) mTexWidth;
         mTexMatrix[5] = mImageHeight / (float) mTexHeight;

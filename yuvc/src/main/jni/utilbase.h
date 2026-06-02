@@ -49,8 +49,8 @@
 #define		UNLIKELY(x)					((x))
 #endif
 
-// XXX assertはNDEBUGが定義されていたら引数を含めて丸ごと削除されてしまうので
-// 関数実行を直接assertの引数にするとその関数はNDEBUGの時に実行されなくなるので注意
+// XXX assertNDEBUG定義若已引数含め丸ご与削除因而
+// 関数执行直接assert的引数若设置则関数NDEBUG时在执行会失效所以注意
 #include <assert.h>
 #define CHECK(CONDITION) { bool RES = (CONDITION); assert(RES); }
 #define CHECK_EQ(X, Y) { bool RES = (X == Y); assert(RES); }

@@ -102,19 +102,19 @@ public class BufferHelper {
     }
 
     /**
-     * codec specific dataのスタートマーカー
-     * AnnexBのスタートマーカーと同じ
+     * codec specific data的起始标记
+     * AnnexB的起始标记与同じ
      * N[00] 00 00 01 (N ≧ 0)
      */
     public static final byte[] ANNEXB_START_MARK = {0, 0, 0, 1,};
 
     /**
-     * byte[]を検索して一致する先頭インデックスを返す
+     * byte[]搜索一致先頭索引返回
      *
-     * @param array  検索されるbyte[]
-     * @param search 検索するbyte[]
-     * @param len    検索するバイト数
-     * @return 一致した先頭位置、一致しなければ-1
+     * @param array  搜索被byte[]
+     * @param search 搜索byte[]
+     * @param len    搜索字节数
+     * @return 一致时先頭位置、一致否则须-1
      */
     public static int byteComp(final byte[] array, final int offset, final byte[] search, final int len) {
         int index = -1;
@@ -137,31 +137,31 @@ public class BufferHelper {
     }
 
     /**
-     * AnnexBのスタートマーカー(N[00] 00 00 01 (N ≧ 0))を探して先頭インデックスを返す
-     * 返り値が0以上の場合は、返り値+3がpayloadの先頭位置(nalu headerのはず)
+     * AnnexB的起始标记(N[00] 00 00 01 (N ≧ 0))探先頭索引返回
+     * 返り值0以上情况下、返り值+3payload的先頭位置(nalu header的ず)
      *
-     * @return 見つからなければ負
+     * @return 見若无则負
      */
     public static int findAnnexB(final byte[] data, final int offset) {
         if (data != null) {
-            final int len5 = data.length - 5;    // 本当はlength-3までだけどpayloadが無いのは無効とみなしてlength-4までとする
+            final int len5 = data.length - 5;    // 本当length-3但仅到payload無い的无效视为length-4截止到
             for (int i = offset; i < len5; i++) {
-                // 最低3つは連続して0x00
+                // 最低3つ連続0x00
                 if ((data[i] != 0x00) || (data[i + 1] != 0x00) || (data[i + 2] != 0x00)) {
                     continue;
                 }
-                // 4つ目が0x01ならOK
+                // 4つ目0x01则OK
                 if (data[i + 3] == 0x01) {
                     return i;
                 }
             }
-            final int len4 = data.length - 4;    // 本当はlength-3までだけどpayloadが無いのは無効とみなしてlength-4までとする
+            final int len4 = data.length - 4;    // 本当length-3但仅到payload無い的无效视为length-4截止到
             for (int i = offset; i < len4; i++) {
-                // 最低2つは連続して0x00でないとだめ
+                // 最低2つ連続0x00否则不行
                 if ((data[i] != 0x00) || (data[i + 1] != 0x00)) {
                     continue;
                 }
-                // 3つ目が0x01ならOK
+                // 3つ目0x01则OK
                 if (data[i + 2] == 0x01) {
                     return i;
                 }
@@ -186,7 +186,7 @@ public class BufferHelper {
     }
 
     /**
-     * 16進文字列をパースしてByteBufferとして返す
+     * 16進字符串解析ByteBuffer作为返回
      *
      */
     public static ByteBuffer from(final String hexString) throws NumberFormatException {
@@ -200,7 +200,7 @@ public class BufferHelper {
     }
 
     /**
-     * byte配列を16進文字列に変換する
+     * byte配列16進字符串在変換
      *
      */
     public static String toHexString(final byte[] bytes) {
@@ -215,7 +215,7 @@ public class BufferHelper {
     }
 
     /**
-     * ByteBufferを16進文字列に変換する
+     * ByteBuffer16進字符串在変換
      *
      */
     public static String toHexString(final ByteBuffer buffer) {

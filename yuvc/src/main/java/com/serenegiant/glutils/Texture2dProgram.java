@@ -51,13 +51,13 @@ public class Texture2dProgram {
     private static final String TAG = "Texture2dProgram";
 
     public enum ProgramType {
-        // ここはGL_TEXTURE_2D
+        // 此处GL_TEXTURE_2D
         TEXTURE_2D,
-        //		TEXTURE_SOBEL,		// フラグメントシェーダーがうまく走らなくて止まってしまう
-//		TEXTURE_SOBEL2,		// フラグメントシェーダーがうまく走らなくて止まってしまう
+        //		TEXTURE_SOBEL,		// 片段着色器顺利走而没有止会等待
+//		TEXTURE_SOBEL2,		// 片段着色器顺利走而没有止会等待
         TEXTURE_FILT3x3,
         TEXTURE_CUSTOM,
-        // ここから下はGL_TEXTURE_EXTERNAL_OES
+        // 从此处下GL_TEXTURE_EXTERNAL_OES
         TEXTURE_EXT,
         TEXTURE_EXT_BW,
         TEXTURE_EXT_NIGHT,
@@ -70,8 +70,8 @@ public class Texture2dProgram {
         TEXTURE_EXT_FISHEYE,
         TEXTURE_EXT_STRETCH,
         TEXTURE_EXT_MIRROR,
-        //		TEXTURE_EXT_SOBEL,		// フラグメントシェーダーがうまく走らなくて止まってしまう
-//		TEXTURE_EXT_SOBEL2,		// フラグメントシェーダーがうまく走らなくて止まってしまう
+        //		TEXTURE_EXT_SOBEL,		// 片段着色器顺利走而没有止会等待
+//		TEXTURE_EXT_SOBEL2,		// 片段着色器顺利走而没有止会等待
         TEXTURE_EXT_FILT3x3,
     }
 
@@ -83,12 +83,12 @@ public class Texture2dProgram {
 
     // Handles to the GL program and various components of it.
     private int mProgramHandle;
-    private final int muMVPMatrixLoc;    // モデルビュー変換行列
-    private final int muTexMatrixLoc;    // テクスチャ行列
+    private final int muMVPMatrixLoc;    // 模型视图变换矩阵
+    private final int muTexMatrixLoc;    // 纹理行列
     private final int maPositionLoc;    //
     private final int maTextureCoordLoc;//
-    private int muKernelLoc;            // カーネル行列(float配列)
-    private int muTexOffsetLoc;            // テクスチャオフセット(カーネル行列用)
+    private int muKernelLoc;            // 内核行列(float配列)
+    private int muTexOffsetLoc;            // 纹理偏移(内核行列用)
     private int muColorAdjustLoc;        // 色調整
     private int muTouchPositionLoc;
     private int muFlagsLoc;
@@ -415,41 +415,41 @@ public class Texture2dProgram {
 
         GLHelper.checkGlError("draw start");
 
-        // シェーダープログラムを選択
+        // 着色器程序選択
         GLES20.glUseProgram(mProgramHandle);
         GLHelper.checkGlError("glUseProgram");
 
-        // テクスチャを選択
+        // 纹理選択
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
         GLES20.glBindTexture(mTextureTarget, textureId);
         GLHelper.checkGlError("glBindTexture");
 
         synchronized (mSync) {
-            // モデルビュー変換行列をセット
+            // 模型视图变换矩阵设置
             GLES20.glUniformMatrix4fv(muMVPMatrixLoc, 1, false, mvpMatrix, mvpMatrixOffset);
             GLHelper.checkGlError("glUniformMatrix4fv");
 
-            // テクスチャ変換行列をセット
+            // 纹理变换矩阵设置
             if (muTexMatrixLoc >= 0) {
                 GLES20.glUniformMatrix4fv(muTexMatrixLoc, 1, false, texMatrix, texMatrixOffset);
                 GLHelper.checkGlError("glUniformMatrix4fv");
             }
 
-            // 頂点座標バッファを有効にする("aPosition" vertex attribute)
+            // 顶点坐标缓冲有效在("aPosition" vertex 属性)
             GLES20.glEnableVertexAttribArray(maPositionLoc);
             GLHelper.checkGlError("glEnableVertexAttribArray");
             GLES20.glVertexAttribPointer(maPositionLoc, coordsPerVertex,
                     GLES20.GL_FLOAT, false, vertexStride, vertexBuffer);
             GLHelper.checkGlError("glVertexAttribPointer");
 
-            // テクスチャ座標バッファを有効にする("aTextureCoord" vertex attribute)
+            // 纹理坐标缓冲有效在("aTextureCoord" vertex 属性)
             GLES20.glEnableVertexAttribArray(maTextureCoordLoc);
             GLHelper.checkGlError("glEnableVertexAttribArray");
             GLES20.glVertexAttribPointer(maTextureCoordLoc, 2,
                     GLES20.GL_FLOAT, false, texStride, texBuffer);
             GLHelper.checkGlError("glVertexAttribPointer");
 
-            // カーネル関数(行列)
+            // 内核関数(行列)
             if (muKernelLoc >= 0) {
                 if (!mHasKernel2) {
                     GLES20.glUniform1fv(muKernelLoc, KERNEL_SIZE3x3, mKernel, 0);
@@ -458,19 +458,19 @@ public class Texture2dProgram {
                 }
                 GLHelper.checkGlError("set kernel");
             }
-            // テクセルオフセット
+            // 纹理像素偏移
             if ((muTexOffsetLoc >= 0) && (mTexOffset != null)) {
                 GLES20.glUniform2fv(muTexOffsetLoc, KERNEL_SIZE3x3, mTexOffset, 0);
             }
-            // 色調整オフセット
+            // 色調整偏移
             if (muColorAdjustLoc >= 0) {
                 GLES20.glUniform1f(muColorAdjustLoc, mColorAdjust);
             }
-            // タッチ座標
+            // 触摸坐标
             if (muTouchPositionLoc >= 0) {
                 GLES20.glUniform2fv(muTouchPositionLoc, 1, mSummedTouchPosition, 0);
             }
-            // フラグ
+            // 标志
             if (muFlagsLoc >= 0) {
                 GLES20.glUniform1iv(muFlagsLoc, 4, mFlags, 0);
             }
@@ -497,7 +497,7 @@ public class Texture2dProgram {
             if (muTexOffsetLoc < 0) {
                 muTexOffsetLoc = -1;
             }
-            // 未使用だと削除されてしまうのでチェックしない
+            // 未使用用用用用だ与削除因而检查不
 //			GLHelper.checkLocation(muTexOffsetLoc, "uTexOffset");
 
             // initialize default values
@@ -515,7 +515,7 @@ public class Texture2dProgram {
         if (muColorAdjustLoc < 0) {
             muColorAdjustLoc = -1;
         }
-        // 未使用だと削除されてしまうのでチェックしない
+        // 未使用用用用用だ与削除因而检查不
 //			GLHelper.checkLocation(muColorAdjustLoc, "uColorAdjust");
 
         muTouchPositionLoc = GLES20.glGetUniformLocation(mProgramHandle, "uPosition");

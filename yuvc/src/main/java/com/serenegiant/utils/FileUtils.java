@@ -44,11 +44,11 @@ public class FileUtils {
     }
 
     /**
-     * キャプチャ用のファイル名を生成
+     * 采集用的文件名生成
      *
      * @param type Environment.DIRECTORY_MOVIES / Environment.DIRECTORY_DCIM
-     * @param ext  .mp4 .png または .jpeg
-     * @return 書き込み出来なければnullを返す
+     * @param ext  .mp4 .png 或 .jpeg
+     * @return 写入出来否则null返回
      */
     public static File getCaptureFile(final Context context,
                                       final String type, final String ext, final int saveTreeId) {
@@ -59,14 +59,14 @@ public class FileUtils {
     public static File getCaptureFile(final Context context,
                                       final String type, final String prefix, final String ext, final int saveTreeId) {
 
-        // 保存先のファイル名を生成
+        // 保存先的文件名生成
         File result = null;
         final String file_name = (TextUtils.isEmpty(prefix) ? getDateTimeString() : prefix + getDateTimeString()) + ext;
         if ((saveTreeId > 0) && SAFUtils.hasStorageAccess(context, saveTreeId)) {
 //			result = SAFUtils.createStorageFile(context, saveTreeId, "*/*", file_name);
             result = SAFUtils.createStorageDir(context, saveTreeId);
             if ((result == null) || !result.canWrite()) {
-                Log.w(TAG, "なんでか書き込めん");
+                Log.w(TAG, "为何写入めん");
                 result = null;
             }
             if (result != null) {
@@ -74,7 +74,7 @@ public class FileUtils {
             }
         }
         if (result == null) {
-            // プライマリ外部ストレージへフォールバックする(WRITE_EXTERNAL_STORAGEがないと失敗する)
+            // 主外部回退到存储(WRITE_EXTERNAL_STORAGE若无失败)
             final File dir = getCaptureDir(context, type, 0);
             if (dir != null) {
                 dir.mkdirs();
@@ -103,7 +103,7 @@ public class FileUtils {
         final File dir = result != null
                 ? new File(result, getDirName())
                 : new File(Environment.getExternalStoragePublicDirectory(type), getDirName());
-        dir.mkdirs();    // Nexus5だとパスが全部存在しないと値がちゃんと返ってこないのでパスを生成
+        dir.mkdirs();    // Nexus5だ与路径全部存在不与值正确返不会传来，故路径生成
 //		Log.i(TAG, "getCaptureDir:" + result);
         if (dir.canWrite()) {
             return dir;
@@ -112,7 +112,7 @@ public class FileUtils {
     }
 
     /**
-     * 現在の日時を表す文字列を取得する
+     * 当前的日时表字符串获取
      *
      */
     public static String getDateTimeString() {
@@ -159,17 +159,17 @@ public class FileUtils {
         return externalpath;
     }
 
-    // 外部ストレージの空き容量の制限(1分に10MBとみなす。実際は7〜8MB)
-    public static final float FREE_RATIO = 0.03f;                    // 空き領域が3%より大きいならOK
+    // 外部存储的空闲容量的制限(1分在10MB视为。実際7〜8MB)
+    public static final float FREE_RATIO = 0.03f;                    // 空闲領域3%比大若有效OK
     public static final float FREE_SIZE_OFFSET = 20 * 1024 * 1024;
-    public static final float FREE_SIZE = 300 * 1024 * 1024;        // 空き領域が300MB以上ならOK
-    public static final float FREE_SIZE_MINUTE = 40 * 1024 * 1024;    // 1分当たりの動画容量(5Mbpsで38MBぐらいなので)
-    public static long CHECK_INTERVAL = 45 * 1000L;    // 空き容量,EOSのチェクする間隔[ミリ秒](=45秒)
+    public static final float FREE_SIZE = 300 * 1024 * 1024;        // 空闲領域300MB以上则OK
+    public static final float FREE_SIZE_MINUTE = 40 * 1024 * 1024;    // 1分当たり的動画容量(5Mbps以38MB左右所以)
+    public static long CHECK_INTERVAL = 45 * 1000L;    // 空闲容量,EOS的检查间隔[毫秒](=45秒)
 
     /**
-     * ストレージの情報を取得
+     * 存储的信息获取
      *
-     * @return アクセスできなければnull
+     * @return 若无法访问null
      */
 
     public static StorageInfo getStorageInfo(final Context context,
@@ -177,8 +177,8 @@ public class FileUtils {
 
         if (context != null) {
             try {
-                // 外部保存領域が書き込み可能な場合
-                // 外部ストレージへのパーミッションがないとnullが返ってくる
+                // 外部保存領域写入可能場合
+                // 外部没有存储权限null返会来
                 final File dir = getCaptureDir(context, type, save_tree_id);
 //					Log.i(TAG, "checkFreeSpace:dir=" + dir);
                 if (dir != null) {
@@ -193,28 +193,28 @@ public class FileUtils {
     }
 
     /**
-     * プライマリー外部ストレージの空き容量のチェック
-     * プライマリー外部ストレージの空き容量がFREE_RATIO(5%)以上かつFREE_SIZE(20MB)以上ならtrueを返す
+     * 主外部存储的空闲容量的检查
+     * 主外部存储的空闲容量FREE_RATIO(5%)以上かつFREE_SIZE(20MB)以上则true返回
      *
-     * @return 使用可能であればtrue
+     * @return 使用可能若true
      */
     public static boolean checkFreeSpace(final Context context,
                                          final long max_duration, final long start_time, final int save_tree_id) {
 //		Log.i(TAG, "checkFreeSpace:save_tree_id=" + save_tree_id + ", context=" + context);
         if (context == null) return false;
         return checkFreeSpace(context, FREE_RATIO,
-                max_duration > 0    // 最大録画時間が設定されている時
+                max_duration > 0    // 最大録画時間設定已時
                         ? (max_duration - (System.currentTimeMillis() - start_time)) / 60000.f
                         * FREE_SIZE_MINUTE + FREE_SIZE_OFFSET
                         : FREE_SIZE, save_tree_id);
     }
 
     /**
-     * プライマリー外部ストレージの空き容量のチェック
+     * 主外部存储的空闲容量的检查
      *
-     * @param ratio   空き容量の割合(0-1]
-     * @param minFree 最小空き容量[バイト]
-     * @return 使用可能であればtrue
+     * @param ratio   空闲容量的割合(0-1]
+     * @param minFree 最小空闲容量[字节]
+     * @return 使用可能若true
      */
     public static boolean checkFreeSpace(final Context context,
                                          final float ratio, final float minFree, final int save_tree_id) {
@@ -228,8 +228,8 @@ public class FileUtils {
 //			final String state = Environment.getExternalStorageState();
 //			if (Environment.MEDIA_MOUNTED.equals(state) ||
 //				!Environment.MEDIA_MOUNTED_READ_ONLY.equals(state)) {
-            // 外部保存領域が書き込み可能な場合
-            // 外部ストレージへのパーミッションがないとnullが返ってくる
+            // 外部保存領域写入可能場合
+            // 外部没有存储权限null返会来
             final File dir = getCaptureDir(context, Environment.DIRECTORY_DCIM, save_tree_id);
 //				Log.i(TAG, "checkFreeSpace:dir=" + dir);
             if (dir != null) {
@@ -249,7 +249,7 @@ public class FileUtils {
     }
 
     /**
-     * 使用可能な空き容量を取得
+     * 使用可能空闲容量获取
      *
      * @param type Environment.DIRECTORY_DCIM等
      */
@@ -267,7 +267,7 @@ public class FileUtils {
     }
 
     /**
-     * 使用可能な空き容量の割合を取得
+     * 使用可能空闲容量的割合获取
      *
      * @param type Environment.DIRECTORY_DCIM等
      */
@@ -287,7 +287,7 @@ public class FileUtils {
     }
 
     /**
-     * ファイル名末尾の拡張子を取り除く
+     * 文件名末尾的扩展名移除
      *
      */
     public static String removeFileExtension(final String path) {
@@ -300,11 +300,11 @@ public class FileUtils {
     }
 
     /**
-     * ファイル名末尾の拡張子を置換する
-     * pathがnull或空文字なら何もしない
-     * 拡張子がなければ新しい拡張子を付与する
+     * 文件名末尾的扩展名置換
+     * pathnull或空字符则何也不
+     * 扩展名若无新い扩展名付与
      *
-     * @param newExt ドット付きの拡張子文字列
+     * @param newExt 点带的扩展名字符串
      */
     public static String replaceFileExtension(final String path,
                                               final String newExt) {

@@ -21,7 +21,7 @@ package com.serenegiant.glutils;
 import android.os.Build;
 
 /**
- * EGLレンダリングコンテキストを生成＆使用する用于のヘルパークラス
+ * EGL渲染上下文生成＆使用用于的辅助类
  */
 public abstract class EGLBase {
     public static final Object EGL_LOCK = new Object();
@@ -33,8 +33,8 @@ public abstract class EGLBase {
 //	public static final int EGL_SWAP_BEHAVIOR_PRESERVED_BIT = 0x0400;
 
     /**
-     * EGL生成のヘルパー方法, 環境に応じてEGLBase10或EGLBase14を生成する
-     * maxClientVersion=3, ステンシルバッファなし
+     * EGL生成的辅助方法, 环境在根据EGLBase10或EGLBase14生成
+     * maxClientVersion=3, 模板无缓冲
      *
      */
     public static EGLBase createFrom(final IContext sharedContext,
@@ -44,7 +44,7 @@ public abstract class EGLBase {
     }
 
     /**
-     * EGL生成のヘルパー方法, 環境に応じてEGLBase10或EGLBase14を生成する
+     * EGL生成的辅助方法, 环境在根据EGLBase10或EGLBase14生成
      * maxClientVersion=3
      *
      */
@@ -56,10 +56,10 @@ public abstract class EGLBase {
     }
 
     /**
-     * EGL生成のヘルパー方法, 環境に応じてEGLBase10或EGLBase14を生成する
+     * EGL生成的辅助方法, 环境在根据EGLBase10或EGLBase14生成
      *
-     * @param withDepthBuffer trueなら16ビットのデプスバッファ有り, falseならデプスバッファなし
-     * @param stencilBits     0以下ならステンシルバッファなし
+     * @param withDepthBuffer true则16位的深度缓冲有り, false则无深度缓冲
+     * @param stencilBits     0以下则无模板缓冲
      */
     public static EGLBase createFrom(final int maxClientVersion,
                                      final IContext sharedContext, final boolean withDepthBuffer,
@@ -79,7 +79,7 @@ public abstract class EGLBase {
     }
 
     /**
-     * EGLレンダリングコンテキストのホルダークラス
+     * EGL渲染上下文的持有类
      */
     public static abstract class IContext {
         public abstract long getNativeHandle();
@@ -88,13 +88,13 @@ public abstract class EGLBase {
     }
 
     /**
-     * EGLコンフィグのホルダークラス
+     * EGL配置的持有类
      */
     public static abstract class IConfig {
     }
 
     /**
-     * EGLレンダリングコンテキストに紐付ける描画オブジェクト
+     * EGL渲染上下文紐付绘制对象
      */
     public interface IEglSurface {
         void makeCurrent();
@@ -120,63 +120,63 @@ public abstract class EGLBase {
     }
 
     /**
-     * 関連するリソースを破棄する
+     * 相关资源销毁
      */
     public abstract void release();
 
     /**
-     * GLESに文字列を問い合わせる
+     * GLES在字符串查询
      *
      */
     public abstract String queryString(final int what);
 
     /**
-     * GLESバージョンを取得する
+     * GLES版本获取
      *
-     * @return 1, 2または3
+     * @return 1, 2或3
      */
     public abstract int getGlVersion();
 
     /**
-     * EGLレンダリングコンテキストを取得する
-     * このEGLBaseインスタンスを使って生成したEglSurfaceをmakeCurrentした状態で
-     * eglGetCurrentContextを呼び出すのと一緒
+     * EGL渲染上下文获取
+     * 此的EGLBase实例使っ生成时EglSurfacemakeCurrent时状态以
+     * eglGetCurrentContext调用的与一緒
      *
      */
     public abstract IContext getContext();
 
     /**
-     * EGLコンフィグを取得する
+     * EGL配置获取
      *
      */
     public abstract IConfig getConfig();
 
     /**
-     * 指定したSurfaceからEglSurfaceを生成する
-     * 生成したEglSurfaceをmakeCurrentした状態で戻る
+     * 指定的Surface从EglSurface生成
+     * 生成时EglSurfacemakeCurrent时状態以戻
      *
      * @param nativeWindow Surface/SurfaceTexture/SurfaceHolder
      */
     public abstract IEglSurface createFromSurface(final Object nativeWindow);
 
     /**
-     * 指定した大きさのオフスクリーンEglSurfaceを生成する
-     * 生成したEglSurfaceをmakeCurrentした状態で戻る
+     * 指定的大尺寸的离屏EglSurface生成
+     * 生成时EglSurfacemakeCurrent时状态以戻
      *
-     * @param width PBufferオフスクリーンのサイズ(0以下はだめ)
+     * @param width PBuffer离屏的尺寸(0以下不行)
      */
     public abstract IEglSurface createOffscreen(final int width, final int height);
 
     /**
-     * EGLレンダリングコンテキストとスレッドの紐付けを解除する
+     * EGL渲染上下文与线程的紐付解除
      */
     public abstract void makeDefault();
 
     /**
-     * eglWaitGLとeglWaitNativeを呼ぶ
+     * eglWaitGL与eglWaitNative调用
      * <p>
-     * eglWaitGL: コマンドキュー内のコマンドをすべて転送する, GLES20.glFinish()と同様の効果
-     * eglWaitNative: GPU側の描画处理が終了するまで実行をブロックする
+     * eglWaitGL: 命令队列内的全部命令転送, GLES20.glFinish()与同様的効果
+     * eglWaitNative: GPU側的绘制处理終了直到执行阻塞
      */
     public abstract void sync();
 }

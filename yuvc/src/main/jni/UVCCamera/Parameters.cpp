@@ -201,7 +201,7 @@ static void writerFormat(Writer<StringBuffer> &writer, uvc_format_desc_t *fmt_de
 					}
 					writer.EndObject();
 					if (frame_desc->dwFrameIntervalStep) {
-						// fpsステップ
+						// fps步骤
 						writer.String(FRAME_INTERVAL_STEP);
 						writer.StartObject();
 						{
