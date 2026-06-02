@@ -3,7 +3,7 @@ package com.serenegiant.utils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -49,12 +49,12 @@ public class SAFUtils {
     private static final String TAG = SAFUtils.class.getSimpleName();
 
 //********************************************************************************
-// Storage Access Framework関係
+// Storage Access Framework相关
 //********************************************************************************
 
     /**
-     * ActivityまたはFragmentの#onActivityResultメソッドの処理のうち
-     * Storage Access Framework関係の処理を行うためのdelegater
+     * Activity或Fragmentの#onActivityResult方法の处理のうち
+     * Storage Access Framework相关の处理を执行用于のdelegater
      */
     public interface handleOnResultDelegater {
         boolean onResult(final int requestCode, final Uri uri, final Intent data);
@@ -63,8 +63,8 @@ public class SAFUtils {
     }
 
     /**
-     * ActivityまたはFragmentの#onActivityResultメソッドの処理をdelegaterで
-     * 処理するためのヘルパーメソッド
+     * Activity或Fragmentの#onActivityResult方法の处理をdelegaterで
+     * 处理する用于のヘルパー方法
      *
      * @return true if successfully handled, false otherwise
      */
@@ -99,7 +99,7 @@ public class SAFUtils {
      */
 
     private static String getKey(final int requestCode) {
-        return String.format(Locale.US, "SDUtils-%d", requestCode);    // XXX ここは互換性維持のためにSDUtilsの名を残す
+        return String.format(Locale.US, "SDUtils-%d", requestCode);    // XXX ここは互換性維持の用于にSDUtilsの名を残す
     }
 
     /**
@@ -205,7 +205,7 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル読み込み用のUriを要求するヘルパーメソッド
+     * ファイル読み込み用のUriを要求するヘルパー方法
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
      */
@@ -329,7 +329,7 @@ public class SAFUtils {
     }
 
     /**
-     * ファイル保存用のUriを要求するヘルパーメソッド
+     * ファイル保存用のUriを要求するヘルパー方法
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
      */
@@ -386,7 +386,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を行う
+     * requestCodeに対応するUriへのアクセス要求を执行
      *
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
@@ -406,7 +406,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を行う
+     * requestCodeに対応するUriへのアクセス要求を执行
      *
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
@@ -426,7 +426,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を行う
+     * requestCodeに対応するUriへのアクセス要求を执行
      *
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
@@ -444,7 +444,7 @@ public class SAFUtils {
     }
 
     /**
-     * requestCodeに対応するUriへのアクセス要求を行う
+     * requestCodeに対応するUriへのアクセス要求を执行
      *
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
@@ -710,7 +710,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時に対応するファイルを参照するためのDocumentFileオブジェクトを生成する
+     * 指定したUriが存在する時に対応するファイルを参照する用于のDocumentFileオブジェクトを生成する
      *
      */
 
@@ -722,7 +722,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時に対応するファイルを参照するためのDocumentFileオブジェクトを生成する
+     * 指定したUriが存在する時に対応するファイルを参照する用于のDocumentFileオブジェクトを生成する
      *
      */
 
@@ -751,7 +751,7 @@ public class SAFUtils {
 
     /**
      * 指定したDocumentFileの下にファイルを生成する
-     * dirsがnullまたは空文字列ならDocumentFile#createFileを呼ぶのと同じ
+     * dirsがnull或空文字列ならDocumentFile#createFileを呼ぶのと同じ
      *
      */
     public static DocumentFile getStorageFile(final Context context,
@@ -960,7 +960,7 @@ public class SAFUtils {
 //================================================================================
 
     /**
-     * 指定したidに対応するUriが存在する時にその下にファイルを生成するためのpathを返す
+     * 指定したidに対応するUriが存在する時にその下にファイルを生成する用于のpathを返す
      *
      */
 
@@ -994,7 +994,7 @@ public class SAFUtils {
     }
 
     /**
-     * 指定したUriが存在する時にその下にファイルを生成するためのpathを返す
+     * 指定したUriが存在する時にその下にファイルを生成する用于のpathを返す
      *
      */
 

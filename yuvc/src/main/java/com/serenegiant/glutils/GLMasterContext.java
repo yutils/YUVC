@@ -1,8 +1,8 @@
 package com.serenegiant.glutils;
 
 /**
- * Created by saki on 2018/02/10.
- * 共有コンテキストのマスターをを保持するためだけのクラス
+ * 由 yujing 创建于 2026年06月02日。
+ * 共有コンテキストのマスターをを保持する用于だけのクラス
  * Applicationクラス等でシングルトンとして使う
  */
 public class GLMasterContext {

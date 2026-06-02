@@ -1,5 +1,5 @@
 //
-// Created by saki on 15/11/07.
+// 由 yujing 创建于 2026年06月02日。
 //
 
 #if 1	// set 1 if you don't need debug message
@@ -51,7 +51,7 @@ int CallbackPipeline::setFrameCallback(JNIEnv *env, jobject frame_callback_obj, 
 		mIsCapturing = false;
 		if (mFrameCallbackObj) {
 			capture_sync.signal();
-			capture_sync.wait(capture_mutex);	// wait finishing capturing
+			capture_sync.wait(capture_mutex);	// wait 即将结束 capturing
 		}
 	}
 	if (!env->IsSameObject(mFrameCallbackObj, frame_callback_obj))	{

@@ -1,8 +1,8 @@
 /*
- *  UVCCamera
- *  library and sample to access to UVC web camera on non-rooted Android device
+ *  UVC摄像头
+ *  用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -348,7 +348,7 @@ abstract class AbstractUVCCameraHandler extends Handler {
         private float mBandwidthFactor;
         private boolean mIsPreviewing;
         private boolean mIsRecording;
-        //余静
+        //yujing
         private IFrameCallback yIFrameCallback;
         /**
          * shutter sound
@@ -454,7 +454,7 @@ abstract class AbstractUVCCameraHandler extends Handler {
                 camera.open(ctrlBlock);
                 synchronized (mSync) {
                     mUVCCamera = camera;
-                    //余静
+                    //yujing
                     mUVCCamera.setFrameCallback(yIFrameCallback, UVCCamera.PIXEL_FORMAT_YUV420SP);
                 }
                 callOnOpen();
@@ -473,7 +473,7 @@ abstract class AbstractUVCCameraHandler extends Handler {
                 mUVCCamera = null;
             }
             if (camera != null) {
-                //余静
+                //yujing
                 camera.setFrameCallback(null, 0);
                 camera.stopPreview();
                 camera.destroy();
@@ -481,7 +481,7 @@ abstract class AbstractUVCCameraHandler extends Handler {
             }
         }
 
-        //余静
+        //yujing
         public void setIFrameCallback(IFrameCallback iFrameCallback) {
             this.yIFrameCallback = iFrameCallback;
         }

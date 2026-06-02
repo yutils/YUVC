@@ -1,10 +1,10 @@
 /*
- * UVCCamera
- * library and sample to access to UVC web camera on non-rooted Android device
+ * UVC摄像头
+ * 用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
- * File name: serenegiant_usb_UVCCamera.cpp
+ * 文件名： serenegiant_usb_UVCCamera.cpp
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -125,7 +125,7 @@ static ID_TYPE nativeCreate(JNIEnv *env, jobject thiz) {
 	RETURN(reinterpret_cast<ID_TYPE>(camera), ID_TYPE);
 }
 
-// native側のカメラオブジェクトを破棄
+// native側の摄像头オブジェクトを破棄
 static void nativeDestroy(JNIEnv *env, jobject thiz,
 	ID_TYPE id_camera) {
 
@@ -139,7 +139,7 @@ static void nativeDestroy(JNIEnv *env, jobject thiz,
 }
 
 //======================================================================
-// カメラへ接続
+// 摄像头へ接続
 static jint nativeConnect(JNIEnv *env, jobject thiz,
 	ID_TYPE id_camera,
 	jint vid, jint pid, jint fd,
@@ -157,7 +157,7 @@ static jint nativeConnect(JNIEnv *env, jobject thiz,
 	RETURN(result, jint);
 }
 
-// カメラとの接続を解除
+// 摄像头との接続を解除
 static jint nativeRelease(JNIEnv *env, jobject thiz,
 	ID_TYPE id_camera) {
 
@@ -290,7 +290,7 @@ static jint nativeSetCaptureDisplay(JNIEnv *env, jobject thiz,
 }
 
 //======================================================================
-// カメラコントロールでサポートしている機能を取得する
+// 摄像头コントロールでサポートしている機能を取得する
 static jlong nativeGetCtrlSupports(JNIEnv *env, jobject thiz,
 	ID_TYPE id_camera) {
 

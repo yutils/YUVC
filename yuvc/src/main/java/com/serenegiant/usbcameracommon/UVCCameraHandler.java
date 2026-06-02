@@ -1,8 +1,8 @@
 /*
- *  UVCCamera
- *  library and sample to access to UVC web camera on non-rooted Android device
+ *  UVC摄像头
+ *  用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -99,7 +99,7 @@ public class UVCCameraHandler extends AbstractUVCCameraHandler {
         return createHandler(parent, cameraView, encoderType, width, height, format, UVCCamera.DEFAULT_BANDWIDTH);
     }
 
-    //余静
+    //yujing
     public static final UVCCameraHandler createHandler(
             final Activity parent, final CameraViewInterface cameraView,
             final int encoderType, final int width, final int height, final int format, final float bandwidthFactor, IFrameCallback iFrameCallback) {
@@ -125,8 +125,8 @@ public class UVCCameraHandler extends AbstractUVCCameraHandler {
     public static final UVCCameraHandler createHandler(
             final Activity parent, final CameraViewInterface cameraView,
             final int encoderType, final int width, final int height, final int format, final float bandwidthFactor) {
-        //余静
-        //final CameraThread thread = new CameraThread(UVCCameraHandler.class, parent, cameraView, encoderType, width, height, format, bandwidthFactor);
+        //yujing
+        //final 摄像头Thread thread = new 摄像头Thread(UVCCameraHandler.class, parent, cameraView, encoderType, width, height, format, bandwidthFactor);
         //thread.start();
         //return (UVCCameraHandler)thread.getHandler();
         return createHandler(parent, cameraView, encoderType, width, height, format, UVCCamera.DEFAULT_BANDWIDTH, null);

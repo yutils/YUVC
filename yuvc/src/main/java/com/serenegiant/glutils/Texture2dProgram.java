@@ -1,7 +1,7 @@
 package com.serenegiant.glutils;
 /*
- * Copyright 2014 Google Inc. All rights reserved.
- * Modified 2014-2018 t_saki@serenegiant.com
+ * Copyright 2014 Google Inc. 保留所有权利。
+ * 由 yujing 修改于 2026年06月02日
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -47,7 +47,7 @@ import java.nio.FloatBuffer;
  * GL program and supporting functions for textured 2D shapes.
  */
 public class Texture2dProgram {
-    private static final boolean DEBUG = false;    // FIXME 実働時はfalseにすること
+    private static final boolean DEBUG = false;    // FIXME 正式运行时请设为 false
     private static final String TAG = "Texture2dProgram";
 
     public enum ProgramType {

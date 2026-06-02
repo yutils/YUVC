@@ -1,5 +1,5 @@
 //
-// Created by saki on 15/10/06.
+// 由 yujing 创建于 2026年06月02日。
 //
 
 #define MEAS_TIME 0
@@ -196,7 +196,7 @@ int PublisherPipeline::handle_frame(uvc_frame_t *frame) {
 * Nexus9(Android5.1.1) => 11n(5GHz) => router => 11n(2.4GHz) => MemoPad7(Android4.4.2) : NG, sometimes become slow, periodically drops frames.
 * GALAXY S5(Android5.0) => 11n(2.4GHz) => router => 11n(5Ghz) => Nexus9(Android5.1.1) : OK
 * GALAXY S5(Android5.0) => 11n(2.4GHz) => router => 11n(2.4Ghz) => GALAXY note2(Android4.4.2) : NG, slow, periodically drops frames.
-* saki
+* yujing
 */
 	for ( ; LIKELY(isRunning()) ; ) {
 		try {

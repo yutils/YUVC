@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -32,7 +32,7 @@ import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
 /**
- * 描画領域全面にテクスチャを2D描画するためのヘルパークラス
+ * 描画領域全面にテクスチャを2D描画する用于のヘルパークラス
  */
 public class GLDrawer2D implements IDrawer2dES2 {
 //	private static final boolean DEBUG = false; // FIXME set false on release
@@ -103,7 +103,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * 破棄処理。GLコンテキスト/EGLレンダリングコンテキスト内で呼び出さないとダメ
+     * 破棄处理。GLコンテキスト/EGLレンダリングコンテキスト内で呼び出さないとダメ
      */
     @Override
     public void release() {
@@ -152,7 +152,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * 指定したテクスチャを指定したテクスチャ変換行列を使って描画領域全面に描画するためのヘルパーメソッド
+     * 指定したテクスチャを指定したテクスチャ変換行列を使って描画領域全面に描画する用于のヘルパー方法
      * このクラスインスタンスのモデルビュー変換行列が設定されていればそれも適用された状態で描画する
      *
      * @param texId      texture ID
@@ -180,7 +180,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * Textureオブジェクトを描画するためのヘルパーメソッド
+     * Textureオブジェクトを描画する用于のヘルパー方法
      * Textureオブジェクトで管理しているテクスチャ名とテクスチャ座標変換行列を使って描画する
      *
      */
@@ -190,7 +190,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * TextureOffscreenオブジェクトを描画するためのヘルパーメソッド
+     * TextureOffscreenオブジェクトを描画する用于のヘルパー方法
      *
      */
     @Override
@@ -199,7 +199,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * テクスチャ名生成のヘルパーメソッド
+     * テクスチャ名生成のヘルパー方法
      * GLHelper#initTexを呼び出すだけ
      *
      * @return texture ID
@@ -209,7 +209,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * テクスチャ名破棄のヘルパーメソッド
+     * テクスチャ名破棄のヘルパー方法
      * GLHelper.deleteTexを呼び出すだけ
      *
      */
@@ -286,7 +286,7 @@ public class GLDrawer2D implements IDrawer2dES2 {
     }
 
     /**
-     * シェーダープログラム変更時の初期化処理
+     * シェーダープログラム変更時の初期化处理
      * glUseProgramが呼ばれた状態で返る
      */
     private void init() {

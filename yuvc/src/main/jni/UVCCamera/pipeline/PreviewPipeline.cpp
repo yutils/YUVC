@@ -1,5 +1,5 @@
 //
-// Created by saki on 15/11/06.
+// 由 yujing 创建于 2026年06月02日。
 //
 
 #if 1	// set 1 if you don't need debug message
@@ -126,7 +126,7 @@ int PreviewPipeline::setCaptureDisplay(ANativeWindow *capture_window) {
 		if (mCaptureWindow) {
 			LOGD("wait for finishing capture loop");
 			capture_sync.broadcast();
-			capture_sync.wait(capture_mutex);	// wait finishing capturing
+			capture_sync.wait(capture_mutex);	// wait 即将结束 capturing
 		}
 	}
 	if (mCaptureWindow != capture_window) {

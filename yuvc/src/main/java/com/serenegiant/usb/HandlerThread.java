@@ -55,9 +55,9 @@ public class HandlerThread extends Thread {
     }
 
     /**
-     * This method returns the Looper associated with this thread. If this thread not been started
+     * This method returns the Looper associated with this thread. If this thread not been 已启动
      * or for any reason isAlive() returns false, this method will return null. If this thread
-     * has been started, this method will block until the looper has been initialized.
+     * has been 已启动, this method will block until the looper has been initialized.
      * @return The looper.
      */
     public Looper getLooper() {
@@ -67,7 +67,7 @@ public class HandlerThread extends Thread {
 
         boolean wasInterrupted = false;
 
-        // If the thread has been started, wait until the looper has been created.
+        // If the thread has been 已启动, wait until the looper has been created.
         synchronized (this) {
             while (isAlive() && mLooper == null) {
                 try {
@@ -115,7 +115,7 @@ public class HandlerThread extends Thread {
      * </p>
      *
      * @return True if the looper looper has been asked to quit or false if the
-     * thread had not yet started running.
+     * thread had not yet 已启动 running.
      *
      * @see #quitSafely
      */
@@ -138,13 +138,13 @@ public class HandlerThread extends Thread {
      * Any attempt to post messages to the queue after the looper is asked to quit will fail.
      * For example, the {@link Handler#sendMessage(Message)} method will return false.
      * </p><p>
-     * If the thread has not been started or has finished (that is if
+     * If the thread has not been 已启动 or has finished (that is if
      * {@link #getLooper} returns null), then false is returned.
      * Otherwise the looper is asked to quit and true is returned.
      * </p>
      *
      * @return True if the looper looper has been asked to quit or false if the
-     * thread had not yet started running.
+     * thread had not yet 已启动 running.
      */
     public boolean quitSafely() {
         Looper looper = getLooper();

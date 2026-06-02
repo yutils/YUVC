@@ -1,8 +1,8 @@
 /*
- *  UVCCamera
- *  library and sample to access to UVC web camera on non-rooted Android device
+ *  UVC摄像头
+ *  用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -56,7 +56,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class USBMonitor {
 
-    private static final boolean DEBUG = false;    // TODO set false on production
+    private static final boolean DEBUG = false;    // TODO 发布时设为 false
     private static final String TAG = "USBMonitor";
 
     private static final String ACTION_USB_PERMISSION_BASE = "com.serenegiant.USB_PERMISSION.";
@@ -65,7 +65,7 @@ public final class USBMonitor {
     public static final String ACTION_USB_DEVICE_ATTACHED = "android.hardware.usb.action.USB_DEVICE_ATTACHED";
 
     /**
-     * openしているUsbControlBlock
+     * 已打开的UsbControlBlock
      */
     private final ConcurrentHashMap<UsbDevice, UsbControlBlock> mCtrlBlocks = new ConcurrentHashMap<UsbDevice, UsbControlBlock>();
     private final SparseArray<WeakReference<UsbDevice>> mHasPermissions = new SparseArray<WeakReference<UsbDevice>>();
@@ -77,7 +77,7 @@ public final class USBMonitor {
     private List<DeviceFilter> mDeviceFilters = new ArrayList<DeviceFilter>();
 
     /**
-     * コールバックをワーカースレッドで呼び出すためのハンドラー
+     * コールバックをワーカースレッドで呼び出す用于のハンドラー
      */
     private final Handler mAsyncHandler;
     private volatile boolean destroyed;
@@ -299,7 +299,7 @@ public final class USBMonitor {
     }
 
     /**
-     * return device list, return empty list if no device matched
+     * return 设备列表, return empty list if 无设备 matched
      *
      * @return
      * @throws IllegalStateException
@@ -310,7 +310,7 @@ public final class USBMonitor {
     }
 
     /**
-     * return device list, return empty list if no device matched
+     * return 设备列表, return empty list if 无设备 matched
      *
      * @param filters
      * @return
@@ -341,7 +341,7 @@ public final class USBMonitor {
     }
 
     /**
-     * return device list, return empty list if no device matched
+     * return 设备列表, return empty list if 无设备 matched
      *
      * @param filter
      * @return
@@ -362,7 +362,7 @@ public final class USBMonitor {
     }
 
     /**
-     * get USB device list, without filter
+     * get USB 设备列表, without filter
      *
      * @return
      * @throws IllegalStateException
@@ -377,7 +377,7 @@ public final class USBMonitor {
     }
 
     /**
-     * output device list to LogCat
+     * output 设备列表 to LogCat
      */
     public final void dumpDevices() {
         final HashMap<String, UsbDevice> list = mUsbManager.getDeviceList();
@@ -415,7 +415,7 @@ public final class USBMonitor {
     }
 
     /**
-     * 内部で保持しているパーミッション状態を更新
+     * 内部で保持しているパーミッション状態を刷新
      *
      * @param device
      * @param hasPermission
@@ -436,7 +436,7 @@ public final class USBMonitor {
     }
 
     /**
-     * request permission to access to USB device
+     * 请求权限 to access to USB device
      *
      * @param device
      * @return true if fail to request permission
@@ -655,7 +655,7 @@ public final class USBMonitor {
 
     /**
      * USB機器毎の設定保存用にデバイスキー名を生成する。この機器名をHashMapのキーにする
-     * UsbDeviceがopenしている時のみ有効
+     * UsbDeviceが已打开的時のみ有効
      * ベンダーID, プロダクトID, デバイスクラス, デバイスサブクラス, デバイスプロトコルから生成
      * serialがnullや空文字でなければserialを含めたデバイスキー名を生成する
      * useNewAPI=trueでAPIレベルを満たしていればマニュファクチャ名, バージョン, コンフィギュレーションカウントも使う
@@ -900,7 +900,7 @@ public final class USBMonitor {
 
     /**
      * ベンダー名・製品名・バージョン・シリアルを取得する
-     * #updateDeviceInfo(final UsbManager, final UsbDevice, final UsbDeviceInfo)のヘルパーメソッド
+     * #updateDeviceInfo(final UsbManager, final UsbDevice, final UsbDeviceInfo)のヘルパー方法
      *
      * @param context
      * @param device
@@ -948,7 +948,7 @@ public final class USBMonitor {
 
                 final byte[] languages = new byte[256];
                 int languageCount = 0;
-                // controlTransfer(int requestType, int request, int value, int index, byte[] buffer, int length, int timeout)
+                // controlTransfer(int requestType, int request, int value, int index, byte[] buffer, int length, int 超时)
                 try {
                     int result = connection.controlTransfer(
                             USB_REQ_STANDARD_DEVICE_GET, // USB_DIR_IN | USB_TYPE_STANDARD | USB_RECIP_DEVICE

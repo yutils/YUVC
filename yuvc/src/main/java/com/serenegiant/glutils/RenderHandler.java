@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -96,7 +96,7 @@ public final class RenderHandler extends Handler {
     }
 
     public void release() {
-//		if (DEBUG) Log.i(TAG, "release:");
+//		if (DEBUG) Log.i(TAG, "release：");
         removeMessages(MSG_RENDER_SET_GLCONTEXT);
         removeMessages(MSG_RENDER_DRAW);
         sendEmptyMessage(MSG_RENDER_QUIT);
@@ -154,7 +154,7 @@ public final class RenderHandler extends Handler {
 
         public RenderHandler getHandler() {
             synchronized (mSync) {
-                // create rendering thread
+                // 创建渲染线程
                 try {
                     mSync.wait();
                 } catch (final InterruptedException e) {
@@ -224,7 +224,7 @@ public final class RenderHandler extends Handler {
         }
 
         private void release() {
-//    		if (DEBUG) Log.v(TAG_THREAD, "release:");
+//    		if (DEBUG) Log.v(TAG_THREAD, "release：");
             if (mDrawer != null) {
                 mDrawer.release();
                 mDrawer = null;

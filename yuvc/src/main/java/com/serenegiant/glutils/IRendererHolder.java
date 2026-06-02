@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,7 +51,7 @@ public interface IRendererHolder extends IRendererCommon {
     boolean isRunning();
 
     /**
-     * 関係するすべてのリソースを開放する。再利用できない
+     * 相关するすべてのリソースを開放する。再利用できない
      */
     void release();
 
@@ -59,19 +59,19 @@ public interface IRendererHolder extends IRendererCommon {
     EGLBase.IContext getContext();
 
     /**
-     * マスター用の映像を受け取るためのSurfaceを取得
+     * マスター用の映像を受け取る用于のSurfaceを取得
      *
      */
     Surface getSurface();
 
     /**
-     * マスター用の映像を受け取るためのSurfaceTextureを取得
+     * マスター用の映像を受け取る用于のSurfaceTextureを取得
      *
      */
     SurfaceTexture getSurfaceTexture();
 
     /**
-     * マスター用の映像を受け取るためのマスターをチェックして無効なら再生成要求する
+     * マスター用の映像を受け取る用于のマスターをチェックして無効なら再生成要求する
      */
     void reset();
 
@@ -84,7 +84,7 @@ public interface IRendererHolder extends IRendererCommon {
 
     /**
      * 分配描画用のSurfaceを追加
-     * このメソッドは指定したSurfaceが追加されるか
+     * この方法は指定したSurfaceが追加されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
      * @param id       普通は#hashCodeを使う
@@ -96,7 +96,7 @@ public interface IRendererHolder extends IRendererCommon {
 
     /**
      * 分配描画用のSurfaceを追加
-     * このメソッドは指定したSurfaceが追加されるか
+     * この方法は指定したSurfaceが追加されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
      * @param id       普通は#hashCodeを使う
@@ -109,7 +109,7 @@ public interface IRendererHolder extends IRendererCommon {
 
     /**
      * 分配描画用のSurfaceを削除
-     * このメソッドは指定したSurfaceが削除されるか
+     * この方法は指定したSurfaceが削除されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
      */
@@ -117,7 +117,7 @@ public interface IRendererHolder extends IRendererCommon {
 
     /**
      * 分配描画用のSurfaceを全て削除
-     * このメソッドはSurfaceが削除されるか
+     * この方法はSurfaceが削除されるか
      * interruptされるまでカレントスレッドをブロックする。
      */
     void removeSurfaceAll();
@@ -156,7 +156,7 @@ public interface IRendererHolder extends IRendererCommon {
 
     /**
      * 強制的に現在の最新のフレームを描画要求する
-     * 分配描画用Surface全てが更新されるので注意
+     * 分配描画用Surface全てが刷新されるので注意
      */
     void requestFrame();
 

@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,7 +37,7 @@ import android.view.SurfaceView;
 import com.serenegiant.utils.BuildCheck;
 
 /**
- * EGLレンダリングコンテキストを生成＆使用するためのヘルパークラス
+ * EGLレンダリングコンテキストを生成＆使用する用于のヘルパークラス
  */
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
         /*package*/ class EGLBase14 extends EGLBase {    // API >= 17
@@ -167,7 +167,7 @@ import com.serenegiant.utils.BuildCheck;
 
         @Override
         public void release() {
-//			if (DEBUG) Log.v(TAG, "EglSurface:release:");
+//			if (DEBUG) Log.v(TAG, "EglSurface:release：");
             mEglBase.makeDefault();
             mEglBase.destroyWindowSurface(mEglSurface);
             mEglSurface = EGL14.EGL_NO_SURFACE;
@@ -191,7 +191,7 @@ import com.serenegiant.utils.BuildCheck;
      */
     @Override
     public void release() {
-//		if (DEBUG) Log.v(TAG, "release:");
+//		if (DEBUG) Log.v(TAG, "release：");
         if (mEglDisplay != EGL14.EGL_NO_DISPLAY) {
             destroyContext();
             EGL14.eglTerminate(mEglDisplay);
@@ -284,7 +284,7 @@ import com.serenegiant.utils.BuildCheck;
      * eglWaitGLとeglWaitNativeを呼ぶ
      * <p>
      * eglWaitGL: コマンドキュー内のコマンドをすべて転送する, GLES20.glFinish()と同様の効果
-     * eglWaitNative: GPU側の描画処理が終了するまで実行をブロックする
+     * eglWaitNative: GPU側の描画处理が終了するまで実行をブロックする
      */
     @Override
     public void sync() {

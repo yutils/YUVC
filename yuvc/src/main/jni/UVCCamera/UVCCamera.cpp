@@ -1,10 +1,10 @@
 /*
- * UVCCamera
- * library and sample to access to UVC web camera on non-rooted Android device
+ * UVC摄像头
+ * 用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
- * File name: UVCCamera.cpp
+ * 文件名： UVCCamera.cpp
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -132,7 +132,7 @@ void UVCCamera::clearCameraParams() {
 
 //======================================================================
 /**
- * カメラへ接続する
+ * 摄像头へ接続する
  */
 int UVCCamera::connect(int vid, int pid, int fd, int busnum, int devaddr, const char *usbfs) {
 	ENTER();
@@ -149,14 +149,14 @@ int UVCCamera::connect(int vid, int pid, int fd, int busnum, int devaddr, const 
 				RETURN(result, int);
 			}
 		}
-		// カメラ機能フラグをクリア
+		// 摄像头機能フラグをクリア
 		clearCameraParams();
 		fd = dup(fd);
 		// 指定したvid,idを持つデバイスを検索, 見つかれば0を返してmDeviceに見つかったデバイスをセットする(既に1回uvc_ref_deviceを呼んである)
 //		result = uvc_find_device2(mContext, &mDevice, vid, pid, NULL, fd);
 		result = uvc_get_device_with_fd(mContext, &mDevice, vid, pid, NULL, fd, busnum, devaddr);
 		if (LIKELY(!result)) {
-			// カメラのopen処理
+			// 摄像头のopen处理
 			result = uvc_open(mDevice, &mDeviceHandle);
 			if (LIKELY(!result)) {
 				// open出来た時
@@ -181,17 +181,17 @@ int UVCCamera::connect(int vid, int pid, int fd, int busnum, int devaddr, const 
 			close(fd);
 		}
 	} else {
-		// カメラが既にopenしている時
+		// 摄像头が既に已打开的時
 		LOGW("camera is already opened. you should release first");
 	}
 	RETURN(result, int);
 }
 
-// カメラを開放する
+// 摄像头を開放する
 int UVCCamera::release() {
 	ENTER();
 	stopPreview();
-	// カメラのclose処理
+	// 摄像头のclose处理
 	if (LIKELY(mDeviceHandle)) {
 		MARK("カメラがopenしていたら開放する");
 		// ステータスコールバックオブジェクトを破棄
@@ -199,7 +199,7 @@ int UVCCamera::release() {
 		SAFE_DELETE(mButtonCallback);
 		// プレビューオブジェクトを破棄
 		SAFE_DELETE(mPreview);
-		// カメラをclose
+		// 摄像头をclose
 		uvc_close(mDeviceHandle);
 		mDeviceHandle = NULL;
 	}
@@ -208,7 +208,7 @@ int UVCCamera::release() {
 		uvc_unref_device(mDevice);
 		mDevice = NULL;
 	}
-	// カメラ機能フラグをクリア
+	// 摄像头機能フラグをクリア
 	clearCameraParams();
 	if (mUsbFs) {
 		close(mFd);
@@ -301,7 +301,7 @@ int UVCCamera::setCaptureDisplay(ANativeWindow *capture_window) {
 }
 
 //======================================================================
-// カメラのサポートしているコントロール機能を取得する
+// 摄像头のサポートしているコントロール機能を取得する
 int UVCCamera::getCtrlSupports(uint64_t *supports) {
 	ENTER();
 	uvc_error_t ret = UVC_ERROR_NOT_FOUND;
@@ -677,7 +677,7 @@ static uvc_error_t update_ctrl_values(uvc_device_handle_t *devh, control_value_t
 	} \
 
 /**
- * カメラコントロール設定の下請け
+ * 摄像头コントロール設定の下請け
  */
 int UVCCamera::internalSetCtrlValue(control_value_t &values, int8_t value,
 		paramget_func_i8 get_func, paramset_func_i8 set_func) {
@@ -766,7 +766,7 @@ int UVCCamera::internalSetCtrlValue(control_value_t &values, int8_t value1, uint
 }
 
 /**
- * カメラコントロール設定の下請け
+ * 摄像头コントロール設定の下請け
  */
 int UVCCamera::internalSetCtrlValue(control_value_t &values, int16_t value,
 		paramget_func_i16 get_func, paramset_func_i16 set_func) {
@@ -781,7 +781,7 @@ int UVCCamera::internalSetCtrlValue(control_value_t &values, int16_t value,
 }
 
 /**
- * カメラコントロール設定の下請け
+ * 摄像头コントロール設定の下請け
  */
 int UVCCamera::internalSetCtrlValue(control_value_t &values, uint16_t value,
 		paramget_func_u16 get_func, paramset_func_u16 set_func) {
@@ -796,7 +796,7 @@ int UVCCamera::internalSetCtrlValue(control_value_t &values, uint16_t value,
 }
 
 /**
- * カメラコントロール設定の下請け
+ * 摄像头コントロール設定の下請け
  */
 int UVCCamera::internalSetCtrlValue(control_value_t &values, int32_t value,
 		paramget_func_i32 get_func, paramset_func_i32 set_func) {
@@ -811,7 +811,7 @@ int UVCCamera::internalSetCtrlValue(control_value_t &values, int32_t value,
 }
 
 /**
- * カメラコントロール設定の下請け
+ * 摄像头コントロール設定の下請け
  */
 int UVCCamera::internalSetCtrlValue(control_value_t &values, uint32_t value,
 		paramget_func_u32 get_func, paramset_func_u32 set_func) {

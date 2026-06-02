@@ -3,7 +3,7 @@ package com.serenegiant.glutils.es1;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,7 +34,7 @@ import java.io.IOException;
  * OpenGL|ESのテクスチャ操作用のヘルパークラス
  */
 public class GLTexture implements ITexture {
-//	private static final boolean DEBUG = false;	// FIXME 実働時はfalseにすること
+//	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
 //	private static final String TAG = "GLTexture";
 
     /* package */final int mTextureTarget;
@@ -108,7 +108,7 @@ public class GLTexture implements ITexture {
      */
     @Override
     public void release() {
-//		if (DEBUG) Log.v(TAG, "release:");
+//		if (DEBUG) Log.v(TAG, "release：");
         if (mTextureId > 0) {
             GLHelper.deleteTex(mTextureId);
             mTextureId = 0;
@@ -203,7 +203,7 @@ public class GLTexture implements ITexture {
         final BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;    // Bitmapを生成せずにサイズ等の情報だけを取得する
         BitmapFactory.decodeFile(filePath, options);
-        // テキスチャサイズ内に指定したイメージが収まるためのサブサンプリングを値を求める
+        // テキスチャサイズ内に指定したイメージが収まる用于のサブサンプリングを値を求める
         final int imageWidth = options.outWidth;
         final int imageHeight = options.outHeight;
         int inSampleSize = 1;    // サブサンプリングサイズ
@@ -215,7 +215,7 @@ public class GLTexture implements ITexture {
             }
         }
 //		if (DEBUG) Log.v(TAG, String.format("image(%d,%d),tex(%d,%d),inSampleSize=%d", imageWidth, imageHeight, mTexWidth, mTexHeight, inSampleSize));
-        // 実際の読み込み処理
+        // 実際の読み込み处理
         options.inSampleSize = inSampleSize;
         options.inJustDecodeBounds = false;
         loadTexture(BitmapFactory.decodeFile(filePath, options));

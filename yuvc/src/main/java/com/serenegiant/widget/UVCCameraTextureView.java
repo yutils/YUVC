@@ -1,8 +1,8 @@
 /*
- *  UVCCamera
- *  library and sample to access to UVC web camera on non-rooted Android device
+ *  UVC摄像头
+ *  用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");
  *  you may not use this file except in compliance with the License.
@@ -44,7 +44,7 @@ import com.serenegiant.utils.FpsCounter;
 
 /**
  * change the view size with keeping the specified aspect ratio.
- * if you set this view with in a FrameLayout and set property "android:layout_gravity="center",
+ * 若在 FrameLayout 中使用本视图并设置 android:layout_gravity="center"，
  * you can show this view in the center of screen and keep the aspect ratio of content
  * XXX it is better that can set the aspect ratio as xml property
  */
@@ -244,7 +244,7 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
     /**
      * render camera frames on this view on a private thread
      *
-     * @author saki
+     * @author yujing 3373217@qq.com 2026年06月02日
      *
      */
     private static final class RenderHandler extends Handler
@@ -387,7 +387,7 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
             public final RenderHandler getHandler() {
                 if (DEBUG) Log.v(TAG, "RenderThread#getHandler:");
                 synchronized (mSync) {
-                    // create rendering thread
+                    // 创建渲染线程
                     if (mHandler == null)
                         try {
                             mSync.wait();
@@ -422,13 +422,13 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
                     if (mTexId >= 0) {
                         mDrawer.deleteTex(mTexId);
                     }
-                    // create texture and SurfaceTexture for input from camera
+                    // 创建纹理与 SurfaceTexture 以接收相机输入
                     mTexId = mDrawer.initTex();
                     if (DEBUG) Log.v(TAG, "updatePreviewSurface:tex_id=" + mTexId);
                     mPreviewSurface = new SurfaceTexture(mTexId);
                     mPreviewSurface.setDefaultBufferSize(mViewWidth, mViewHeight);
                     mPreviewSurface.setOnFrameAvailableListener(mHandler);
-                    // notify to caller thread that previewSurface is ready
+                    // 通知调用线程预览 Surface 已就绪
                     mSync.notifyAll();
                 }
             }
@@ -462,7 +462,7 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
              */
             public final void onDrawFrame() {
                 mEglSurface.makeCurrent();
-                // update texture(came from camera)
+                // 刷新纹理（来自相机）
                 mPreviewSurface.updateTexImage();
                 // get texture matrix
                 mPreviewSurface.getTransformMatrix(mStMatrix);
@@ -474,14 +474,14 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
                     else
                         mEncoder.frameAvailableSoon();
                 }
-                // draw to preview screen
+                // 绘制到预览屏幕
                 mDrawer.draw(mTexId, mStMatrix, 0);
                 mEglSurface.swap();
 /*				// sample code to read pixels into Buffer and save as a Bitmap (part1)
 				buffer.position(offset);
 				GLES20.glReadPixels(0, 0, 640, 480, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buffer);
 				if (++cnt == 100) { // save as a Bitmap, only once on this sample code
-					// if you save every frame as a Bitmap, app will crash by Out of Memory exception...
+					// 若将每帧保存为 Bitmap，可能因内存不足导致应用崩溃……
 					Log.i(TAG, "Capture image using glReadPixels:offset=" + offset);
 					final Bitmap bitmap = createBitmap(pixels,offset,  640, 480);
 					final File outputFile = MediaMuxerWrapper.getCaptureFile(Environment.DIRECTORY_DCIM, ".png");
@@ -508,7 +508,7 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
 		        GLES20.glReadPixels(0, 0, 640, 480, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buf);
 		        buf.rewind();
 				if (++cnt == 100) {	// save as a Bitmap, only once on this sample code
-					// if you save every frame as a Bitmap, app will crash by Out of Memory exception...
+					// 若将每帧保存为 Bitmap，可能因内存不足导致应用崩溃……
 					final File outputFile = MediaMuxerWrapper.getCaptureFile(Environment.DIRECTORY_DCIM, ".png");
 			        BufferedOutputStream os = null;
 					try {

@@ -22,7 +22,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * 摄像头类
  * 跳转到其他类之前调用stop方法，finish之前调用stop方法
  *
- * @author yujing 2021年5月14日13:01:52
+ * @author yujing 3373217@qq.com 2026年06月02日
  */
 /*
 用法

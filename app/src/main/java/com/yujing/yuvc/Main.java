@@ -21,6 +21,6 @@ public class Main extends AppCompatActivity {
         findViewById(R.id.bt3).setOnClickListener(v -> startActivity(new Intent(Main.this, MainActivityAutoOne.class)));
         //退出
         findViewById(R.id.bt_exit).setOnClickListener(v -> finish());
-        findViewById(R.id.ll_logo).setOnClickListener(v -> Toast.makeText(this, "版本：1.0.6   作者：余静", Toast.LENGTH_SHORT).show());
+        findViewById(R.id.ll_logo).setOnClickListener(v -> Toast.makeText(this, "版本：1.0.6   作者：yujing  邮箱：3373217@qq.com  时间：2026年06月02日", Toast.LENGTH_SHORT).show());
     }
 }

@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,7 +45,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 public abstract class AbstractRendererHolder implements IRendererHolder {
-    private static final boolean DEBUG = false;    // FIXME 実働時はfalseにすること
+    private static final boolean DEBUG = false;    // FIXME 正式运行时请设为 false
     private static final String TAG = AbstractRendererHolder.class.getSimpleName();
     private static final String RENDERER_THREAD_NAME = "RendererHolder";
     private static final String CAPTURE_THREAD_NAME = "CaptureTask";
@@ -105,17 +105,17 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 関係するすべてのリソースを開放する。再利用できない
+     * 相关するすべてのリソースを開放する。再利用できない
      */
     @Override
     public void release() {
-//		if (DEBUG) Log.v(TAG, "release:");
+//		if (DEBUG) Log.v(TAG, "release：");
         mRendererTask.release();
         synchronized (mSync) {
             isRunning = false;
             mSync.notifyAll();
         }
-//		if (DEBUG) Log.v(TAG, "release:finished");
+//		if (DEBUG) Log.v(TAG, "release：finished");
     }
 
 
@@ -124,7 +124,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター用の映像を受け取るためのSurfaceを取得
+     * マスター用の映像を受け取る用于のSurfaceを取得
      *
      */
     @Override
@@ -133,7 +133,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター用の映像を受け取るためのSurfaceTextureを取得
+     * マスター用の映像を受け取る用于のSurfaceTextureを取得
      *
      */
     @Override
@@ -142,7 +142,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * マスター用の映像を受け取るためのマスターをチェックして無効なら再生成要求する
+     * マスター用の映像を受け取る用于のマスターをチェックして無効なら再生成要求する
      */
     @Override
     public void reset() {
@@ -181,7 +181,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
     /**
      * 分配描画用のSurfaceを追加
-     * このメソッドは指定したSurfaceが追加されるか
+     * この方法は指定したSurfaceが追加されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
      * @param id 普通はSurface#hashCodeを使う
@@ -197,7 +197,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
     /**
      * 分配描画用のSurfaceを追加
-     * このメソッドは指定したSurfaceが追加されるか
+     * この方法は指定したSurfaceが追加されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
      * @param id 普通はSurface#hashCodeを使う
@@ -213,7 +213,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
     /**
      * 分配描画用のSurfaceを削除要求する。
-     * このメソッドは指定したSurfaceが削除されるか
+     * この方法は指定したSurfaceが削除されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
      */
@@ -225,7 +225,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
     /**
      * 分配描画用のSurfaceを全て削除要求する
-     * このメソッドはSurfaceが削除されるか
+     * この方法はSurfaceが削除されるか
      * interruptされるまでカレントスレッドをブロックする。
      */
     @Override
@@ -276,7 +276,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
     /**
      * 強制的に現在の最新のフレームを描画要求する
-     * 分配描画用Surface全てが更新されるので注意
+     * 分配描画用Surface全てが刷新されるので注意
      */
     @Override
     public void requestFrame() {
@@ -373,7 +373,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 実際の静止画撮影要求メソッド
+     * 実際の静止画撮影要求方法
      *
      * @param needWait 撮影完了を待機するを待機するかどうか
      */
@@ -467,7 +467,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     protected void notifyCapture() {
 //		if (DEBUG) Log.v(TAG, "notifyCapture:");
         synchronized (mCaptureTask) {
-            // キャプチャタスクに映像が更新されたことを通知
+            // キャプチャタスクに映像が刷新されたことを通知
             mCaptureTask.notify();
         }
     }
@@ -537,7 +537,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * ワーカースレッド開始時の処理(ここはワーカースレッド上)
+         * ワーカースレッド開始時の处理(ここはワーカースレッド上)
          */
         @Override
         protected final void onStart() {
@@ -552,7 +552,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * ワーカースレッド終了時の処理(ここはまだワーカースレッド上)
+         * ワーカースレッド終了時の处理(ここはまだワーカースレッド上)
          */
         @Override
         protected void onStop() {
@@ -642,7 +642,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
         /**
          * 分配描画用のSurfaceを追加
-         * このメソッドは指定したSurfaceが追加されるか
+         * この方法は指定したSurfaceが追加されるか
          * interruptされるまでカレントスレッドをブロックする。
          *
          */
@@ -654,7 +654,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
         /**
          * 分配描画用のSurfaceを追加
-         * このメソッドは指定したSurfaceが追加されるか
+         * この方法は指定したSurfaceが追加されるか
          * interruptされるまでカレントスレッドをブロックする。
          *
          */
@@ -695,7 +695,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
         /**
          * 分配描画用のSurfaceを削除
-         * このメソッドは指定したSurfaceが削除されるか
+         * この方法は指定したSurfaceが削除されるか
          * interruptされるまでカレントスレッドをブロックする。
          *
          */
@@ -725,7 +725,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 
         /**
          * 分配描画用のSurfaceを全て削除する
-         * このメソッドはSurfaceが削除されるか
+         * この方法はSurfaceが削除されるか
          * interruptされるまでカレントスレッドをブロックする。
          */
         public void removeSurfaceAll() {
@@ -853,11 +853,11 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
 //================================================================================
-// ワーカースレッド上での処理
+// ワーカースレッド上での处理
 //================================================================================
 
         /**
-         * 実際の描画処理
+         * 実際の描画处理
          */
         protected void handleDraw() {
             if ((mMasterSurface == null) || (!mMasterSurface.isValid())) {
@@ -914,7 +914,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         }
 
         /**
-         * Surface1つの描画処理
+         * Surface1つの描画处理
          *
          */
         protected abstract void onDrawClient(
@@ -1161,7 +1161,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * ワーカースレッド上でOpenGL|ESを用いてマスター映像を分配描画するためのインナークラス
+     * ワーカースレッド上でOpenGL|ESを用いてマスター映像を分配描画する用于のインナークラス
      */
     protected abstract static class RendererTask extends BaseRendererTask {
 
@@ -1212,7 +1212,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     }
 
     /**
-     * 静止画を非同期でキャプチャするためのRunnable
+     * 静止画を非同期でキャプチャする用于のRunnable
      */
     private final Runnable mCaptureTask = new Runnable() {
         EGLBase eglBase;
@@ -1244,7 +1244,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
                 } catch (final Exception e) {
                     Log.w(TAG, e);
                 } finally {
-                    // release resources
+                    // 释放资源
                     release();
                 }
             }

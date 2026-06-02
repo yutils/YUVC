@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,7 +37,7 @@ import javax.microedition.khronos.egl.EGLDisplay;
 import javax.microedition.khronos.egl.EGLSurface;
 
 /**
- * EGLレンダリングコンテキストを生成＆使用するためのヘルパークラス
+ * EGLレンダリングコンテキストを生成＆使用する用于のヘルパークラス
  */
 /*package*/ class EGLBase10 extends EGLBase {
     //	private static final boolean DEBUG = false;	// FIXME set false on release
@@ -159,7 +159,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         private EGLSurface mEglSurface = EGL10.EGL_NO_SURFACE;
 
         /**
-         * Surface(Surface/SurfaceTexture/SurfaceHolder)に関係付けられたEglSurface
+         * Surface(Surface/SurfaceTexture/SurfaceHolder)に相关付けられたEglSurface
          *
          */
         private EglSurface(final EGLBase10 eglBase, final Object surface)
@@ -250,7 +250,7 @@ import javax.microedition.khronos.egl.EGLSurface;
          */
         @Override
         public void release() {
-//			if (DEBUG) Log.v(TAG, "EglSurface:release:");
+//			if (DEBUG) Log.v(TAG, "EglSurface:release：");
             mEglBase.makeDefault();
             mEglBase.destroyWindowSurface(mEglSurface);
             mEglSurface = EGL10.EGL_NO_SURFACE;
@@ -277,7 +277,7 @@ import javax.microedition.khronos.egl.EGLSurface;
      */
     @Override
     public void release() {
-//		if (DEBUG) Log.v(TAG, "release:");
+//		if (DEBUG) Log.v(TAG, "release：");
         destroyContext();
         mContext = EGL_NO_CONTEXT;
         if (mEgl == null) return;
@@ -355,7 +355,7 @@ import javax.microedition.khronos.egl.EGLSurface;
      * eglWaitGLとeglWaitNativeを呼ぶ
      * <p>
      * eglWaitGL: コマンドキュー内のコマンドをすべて転送する, GLES20.glFinish()と同様の効果
-     * eglWaitNative: GPU側の描画処理が終了するまで実行をブロックする
+     * eglWaitNative: GPU側の描画处理が終了するまで実行をブロックする
      */
     @Override
     public void sync() {

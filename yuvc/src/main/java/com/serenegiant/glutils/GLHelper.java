@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -39,7 +39,7 @@ import java.io.IOException;
  * OpenGL|ES2/3用のヘルパークラス
  */
 public final class GLHelper {
-    //	private static final boolean DEBUG = false;	// FIXME 実働時はfalseにすること
+    //	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
     private static final String TAG = "GLHelper";
 
     /**

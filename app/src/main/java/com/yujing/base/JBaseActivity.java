@@ -9,7 +9,7 @@ import com.yujing.utils.YUtils;
  * 基础activity
  *
  * @param <B> ViewDataBinding
- * @author yujing 2020年3月16日11:17:03
+ * @author yujing 3373217@qq.com 2026年06月02日
  */
 /*
 用法：

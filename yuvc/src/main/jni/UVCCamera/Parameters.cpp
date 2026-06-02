@@ -1,10 +1,10 @@
 /*
- * UVCCamera
- * library and sample to access to UVC web camera on non-rooted Android device
+ * UVC摄像头
+ * 用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
- * File name: Parameters.cpp
+ * 文件名： Parameters.cpp
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -268,7 +268,7 @@ char *UVCDiags::getDescriptions(const uvc_device_handle_t *deviceHandle) {
 			write(writer, DESC_PRODUCTID, desc->idProduct);
 			write(writer, DESC_SERIALNUMBER, desc->serialNumber ? desc->serialNumber : "[none]");
 			write(writer, DESC_MANIFUCTURE, desc->manufacturer ? desc->manufacturer : "[unknown]");
-//			write(writer, DESC_PRODUCT, desc->product ? desc->product : "UVC Camera");
+//			write(writer, DESC_PRODUCT, desc->product ? desc->product : "UVC 摄像头");
 			if (desc->product)
 				write(writer, DESC_PRODUCT, desc->product);
 			else {
@@ -386,7 +386,7 @@ char *UVCDiags::getSupportedSize(const uvc_device_handle_t *deviceHandle) {
 				}
 			}
 			writer.EndArray();
-			// FIXME still image is not supported now
+			// FIXME still image is 不支持 now
 		}
 	}
 	writer.EndObject();

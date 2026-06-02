@@ -1,10 +1,10 @@
 /*
- * UVCCamera
- * library and sample to access to UVC web camera on non-rooted Android device
+ * UVC摄像头
+ * 用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
- * File name: UVCPreview.cpp
+ * 文件名： UVCPreview.cpp
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -215,7 +215,7 @@ int UVCPreview::setFrameCallback(JNIEnv *env, jobject frame_callback_obj, int pi
 			mIsCapturing = false;
 			if (mFrameCallbackObj) {
 				pthread_cond_signal(&capture_sync);
-				pthread_cond_wait(&capture_sync, &capture_mutex);	// wait finishing capturing
+				pthread_cond_wait(&capture_sync, &capture_mutex);	// wait 即将结束 capturing
 			}
 		}
 		if (!env->IsSameObject(mFrameCallbackObj, frame_callback_obj))	{
@@ -670,7 +670,7 @@ int UVCPreview::setCaptureDisplay(ANativeWindow *capture_window) {
 			mIsCapturing = false;
 			if (mCaptureWindow) {
 				pthread_cond_signal(&capture_sync);
-				pthread_cond_wait(&capture_sync, &capture_mutex);	// wait finishing capturing
+				pthread_cond_wait(&capture_sync, &capture_mutex);	// wait 即将结束 capturing
 			}
 		}
 		if (mCaptureWindow != capture_window) {

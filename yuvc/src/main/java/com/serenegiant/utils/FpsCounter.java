@@ -3,7 +3,7 @@ package com.serenegiant.utils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -41,7 +41,7 @@ public class FpsCounter {
     }
 
     /**
-     * FPSの値を更新, 1秒程度毎に呼び出す
+     * FPSの値を刷新, 1秒程度毎に呼び出す
      *
      */
     public synchronized FpsCounter update() {

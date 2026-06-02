@@ -3,7 +3,7 @@ package com.serenegiant.utils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ import java.util.concurrent.LinkedBlockingDeque;
 import java.util.concurrent.LinkedBlockingQueue;
 
 public abstract class MessageTask implements Runnable {
-    //	private static final boolean DEBUG = false;	// FIXME 実働時はfalseにすること
+    //	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
     private static final String TAG = MessageTask.class.getSimpleName();
 
     public static class TaskBreak extends RuntimeException {
@@ -149,7 +149,7 @@ public abstract class MessageTask implements Runnable {
     protected abstract void onInit(final int arg1, final int arg2, final Object obj);
 
     /**
-     * 要求処理ループ開始直前に呼ばれる
+     * 要求处理ループ開始直前に呼ばれる
      */
     protected abstract void onStart();
 
@@ -160,7 +160,7 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * 停止処理, interruptされた時は呼び出されない
+     * 停止处理, interruptされた時は呼び出されない
      */
     protected abstract void onStop();
 
@@ -170,8 +170,8 @@ public abstract class MessageTask implements Runnable {
     protected abstract void onRelease();
 
     /**
-     * メッセージ処理ループ中でのエラー発生時の処理
-     * デフフォルトはtrueを返しメッセージ処理ループを終了する
+     * メッセージ处理ループ中でのエラー発生時の处理
+     * デフフォルトはtrueを返しメッセージ处理ループを終了する
      *
      * @return trueを返すとメッセージ処理ループを終了する
      */
@@ -181,13 +181,13 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * 要求メッセージの処理(内部メッセージは来ない)
-     * TaskBreakをthrowすると要求メッセージ処理ループを終了する
+     * 要求メッセージの处理(内部メッセージは来ない)
+     * TaskBreakをthrowすると要求メッセージ处理ループを終了する
      */
     protected abstract Object processRequest(final int request, final int arg1, final int arg2, final Object obj) throws TaskBreak;
 
     /**
-     * 要求メッセージを取り出す処理(要求メッセージがなければブロックされる)
+     * 要求メッセージを取り出す处理(要求メッセージがなければブロックされる)
      */
     protected Request takeRequest() throws InterruptedException {
         return mRequestQueue.take();
@@ -320,8 +320,8 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * エラー処理。onErrorを呼び出す。
-     * trueを返すと要求メッセージ処理ループを終了する
+     * エラー处理。onErrorを呼び出す。
+     * trueを返すと要求メッセージ处理ループを終了する
      *
      */
     protected boolean callOnError(final Exception e) {
@@ -426,7 +426,7 @@ public abstract class MessageTask implements Runnable {
     /**
      * offer request to run on worker thread and wait for result
      * caller thread is blocked until the request finished running on worker thread
-     * FIXME このメソッドはMessageTaskを実行中のスレッド上で呼び出すとデッドロックする
+     * FIXME この方法はMessageTaskを実行中のスレッド上で呼び出すとデッドロックする
      *
      */
     public void offerAndWait(final int request, final int arg1, final int arg2, final Object obj) {
@@ -528,7 +528,7 @@ public abstract class MessageTask implements Runnable {
     }
 
     /**
-     * processRequest内でメッセージループを非常終了させるためのヘルパーメソッド
+     * processRequest内でメッセージループを非常終了させる用于のヘルパー方法
      * 単にTaskBreakをthrowするだけ
      *
      */

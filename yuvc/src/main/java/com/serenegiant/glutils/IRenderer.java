@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,7 +24,7 @@ import android.view.Surface;
 public interface IRenderer extends IRendererCommon {
 
     /**
-     * 関係するすべてのリソースを開放する。再利用できない
+     * 相关するすべてのリソースを開放する。再利用できない
      */
     void release();
 

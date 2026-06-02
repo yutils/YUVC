@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,7 +29,7 @@ import com.serenegiant.utils.Time;
 class RendererSurfaceRec {
 
     /**
-     * ファクトリーメソッド
+     * ファクトリー方法
      *
      * @param maxFps 0以下なら最大描画フレームレート制限なし, あまり正確じゃない
      */
@@ -53,7 +53,7 @@ class RendererSurfaceRec {
     protected volatile boolean mEnable = true;
 
     /**
-     * コンストラクタ, ファクトリーメソッドの使用を強制するためprivate
+     * コンストラクタ, ファクトリー方法の使用を強制する用于private
      *
      */
     private RendererSurfaceRec(final EGLBase egl, final Object surface) {
@@ -162,7 +162,7 @@ class RendererSurfaceRec {
         private final long mIntervalsNs;
 
         /**
-         * コンストラクタ, ファクトリーメソッドの使用を強制するためprivate
+         * コンストラクタ, ファクトリー方法の使用を強制する用于private
          *
          * @param maxFps 正数
          */

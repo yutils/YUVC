@@ -6,7 +6,7 @@ import androidx.databinding.ViewDataBinding;
  * Fragment 基类
  *
  * @param <B> ViewDataBinding
- * @author yujing 2020年3月16日11:17:30
+ * @author yujing 3373217@qq.com 2026年06月02日
  */
 /*
 class Fragment1 :BaseFragment<Fragment1Binding>(){

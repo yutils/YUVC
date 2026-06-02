@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@ package com.serenegiant.glutils;
 import android.os.Build;
 
 /**
- * EGLレンダリングコンテキストを生成＆使用するためのヘルパークラス
+ * EGLレンダリングコンテキストを生成＆使用する用于のヘルパークラス
  */
 public abstract class EGLBase {
     public static final Object EGL_LOCK = new Object();
@@ -33,7 +33,7 @@ public abstract class EGLBase {
 //	public static final int EGL_SWAP_BEHAVIOR_PRESERVED_BIT = 0x0400;
 
     /**
-     * EGL生成のヘルパーメソッド, 環境に応じてEGLBase10またはEGLBase14を生成する
+     * EGL生成のヘルパー方法, 環境に応じてEGLBase10或EGLBase14を生成する
      * maxClientVersion=3, ステンシルバッファなし
      *
      */
@@ -44,7 +44,7 @@ public abstract class EGLBase {
     }
 
     /**
-     * EGL生成のヘルパーメソッド, 環境に応じてEGLBase10またはEGLBase14を生成する
+     * EGL生成のヘルパー方法, 環境に応じてEGLBase10或EGLBase14を生成する
      * maxClientVersion=3
      *
      */
@@ -56,7 +56,7 @@ public abstract class EGLBase {
     }
 
     /**
-     * EGL生成のヘルパーメソッド, 環境に応じてEGLBase10またはEGLBase14を生成する
+     * EGL生成のヘルパー方法, 環境に応じてEGLBase10或EGLBase14を生成する
      *
      * @param withDepthBuffer trueなら16ビットのデプスバッファ有り, falseならデプスバッファなし
      * @param stencilBits     0以下ならステンシルバッファなし
@@ -176,7 +176,7 @@ public abstract class EGLBase {
      * eglWaitGLとeglWaitNativeを呼ぶ
      * <p>
      * eglWaitGL: コマンドキュー内のコマンドをすべて転送する, GLES20.glFinish()と同様の効果
-     * eglWaitNative: GPU側の描画処理が終了するまで実行をブロックする
+     * eglWaitNative: GPU側の描画处理が終了するまで実行をブロックする
      */
     public abstract void sync();
 }

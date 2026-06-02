@@ -1,10 +1,10 @@
 /*
- * UVCCamera
- * library and sample to access to UVC web camera on non-rooted Android device
+ * UVC摄像头
+ * 用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
- * File name: localdefines.h
+ * 文件名： localdefines.h
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -66,7 +66,7 @@
 #endif
 
 // Absolute class name of Java object
-// if you change the package name of UVCCamera library, you must fix these
+// if you change the package name of UVC摄像头 library, you must fix these
 #define		JTYPE_SYSTEM				"Ljava/lang/System;"
 #define		JTYPE_UVCCAMERA				"Lcom/serenegiant/usb/UVCCamera;"
 //

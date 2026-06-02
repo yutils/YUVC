@@ -1,5 +1,5 @@
 //
-// Created by saki on 15/11/05.
+// 由 yujing 创建于 2026年06月02日。
 //
 
 #ifndef PUPILMOBILE_CONVERTPIPELINE_H

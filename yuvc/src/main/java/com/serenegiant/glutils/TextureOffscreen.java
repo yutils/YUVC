@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ import android.opengl.Matrix;
 import android.util.Log;
 
 /**
- * テクスチャへOpenGL|ESで描画するためのオフスクリーン描画クラス
+ * テクスチャへOpenGL|ESで描画する用于のオフスクリーン描画クラス
  * テクスチャをカラーバッファとしてFBOに割り当てる
  */
 public class TextureOffscreen {
@@ -97,7 +97,7 @@ public class TextureOffscreen {
     }
 
     /**
-     * 既存のテクスチャ(GL_TEXTURE_2D)をwrapするためのコンストラクタ
+     * 既存のテクスチャ(GL_TEXTURE_2D)をwrapする用于のコンストラクタ
      * テクスチャユニットはGL_TEXTURE0
      *
      */
@@ -134,7 +134,7 @@ public class TextureOffscreen {
     }
 
     /**
-     * 既存のテクスチャ(GL_TEXTURE_2D)をwrapするためのコンストラクタ, デプスバッファなし
+     * 既存のテクスチャ(GL_TEXTURE_2D)をwrapする用于のコンストラクタ, デプスバッファなし
      *
      */
     public TextureOffscreen(final int tex_unit, final int tex_id,
@@ -146,7 +146,7 @@ public class TextureOffscreen {
     }
 
     /**
-     * 既存のテクスチャ(GL_TEXTURE_2D)をwrapするためのコンストラクタ
+     * 既存のテクスチャ(GL_TEXTURE_2D)をwrapする用于のコンストラクタ
      *
      */
     public TextureOffscreen(final int tex_unit, final int tex_id,
@@ -158,7 +158,7 @@ public class TextureOffscreen {
     }
 
     /**
-     * 既存のテクスチャをwrapするためのコンストラクタ
+     * 既存のテクスチャをwrapする用于のコンストラクタ
      *
      * @param tex_target GL_TEXTURE_2D
      */
@@ -242,7 +242,7 @@ public class TextureOffscreen {
 
     /**
      * オフスクリーンテクスチャ名を取得
-     * このオフスクリーンへ書き込んだ画像をテクスチャとして使って他の描画を行う場合に使用できる
+     * このオフスクリーンへ書き込んだ画像をテクスチャとして使って他の描画を执行場合に使用できる
      *
      */
     public int getTexture() {
@@ -316,12 +316,12 @@ public class TextureOffscreen {
     }
 
     /**
-     * カラーバッファのためにテクスチャを生成する
+     * カラーバッファの用于にテクスチャを生成する
      *
      */
     private static int genTexture(final int tex_target, final int tex_unit,
                                   final int tex_width, final int tex_height) {
-        // カラーバッファのためにテクスチャを生成する
+        // カラーバッファの用于にテクスチャを生成する
         final int tex_name = GLHelper.initTex(tex_target, tex_unit,
                 GLES20.GL_LINEAR, GLES20.GL_LINEAR, GLES20.GL_CLAMP_TO_EDGE);
         // テクスチャのメモリ領域を確保する

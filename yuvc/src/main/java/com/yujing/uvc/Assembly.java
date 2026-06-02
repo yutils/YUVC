@@ -7,7 +7,7 @@ import com.serenegiant.widget.CameraViewInterface;
 /**
  * 摄像头类组件
  *
- * @author yujing 2021年5月14日13:10:08
+ * @author yujing 3373217@qq.com 2026年06月02日
  */
 public class Assembly {
     public YUVCListener yuvcListener;

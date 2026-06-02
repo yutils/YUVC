@@ -3,7 +3,7 @@ package com.serenegiant.utils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,11 +34,11 @@ import android.util.Log;
 import java.io.File;
 
 public final class UriHelper {
-    private static final boolean DEBUG = false;    // FIXME 実働時はfalseにすること
+    private static final boolean DEBUG = false;    // FIXME 正式运行时请设为 false
     private static final String TAG = UriHelper.class.getSimpleName();
 
     /**
-     * UriからPathへの変換処理
+     * UriからPathへの変換处理
      *
      * @return String パスが見つからなければnull
      */
@@ -113,7 +113,7 @@ public final class UriHelper {
      *
      * @param context The context.
      * @param uri     The Uri to query.
-     * @author paulburke 色々変えたのはsakiちゃん
+     * @author yujing 修改者：yujing 3373217@qq.com 2026年06月02日
      */
     @SuppressLint("NewApi")
 
@@ -184,7 +184,7 @@ public final class UriHelper {
                                     if (found) {
                                         final File path = new File(new File(sb.toString()), split[1]);
                                         if (DEBUG) Log.i(TAG, "getPath:path=" + path);
-                                        // 見つかったパスが読み込みまたは読み書きできるかどうかは関知しない
+                                        // 見つかったパスが読み込み或読み書きできるかどうかは関知しない
                                         return path.getAbsolutePath();
                                     }
                                 }

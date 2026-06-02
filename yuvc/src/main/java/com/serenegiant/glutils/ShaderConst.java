@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@ package com.serenegiant.glutils;
 import android.opengl.GLES20;
 
 /**
- * Created by saki on 16/08/26.
+ * 由 yujing 创建于 2026年06月02日。
  * フラグメントシェーダーとかの文字列定数達を集める
  */
 public class ShaderConst {

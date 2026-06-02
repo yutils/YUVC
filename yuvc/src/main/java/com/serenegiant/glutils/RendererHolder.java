@@ -3,7 +3,7 @@ package com.serenegiant.glutils;
  * libcommon
  * utility/helper classes for myself
  *
- * Copyright (c) 2014-2018 saki t_saki@serenegiant.com
+ * Copyright (c) 2014-2026 yujing 3373217@qq.com
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,7 +22,7 @@ package com.serenegiant.glutils;
  * Hold shared texture that has camera frame and draw them to registered surface if needs<br>
  */
 public class RendererHolder extends AbstractRendererHolder {
-    //	private static final boolean DEBUG = false;	// FIXME 実働時はfalseにすること
+    //	private static final boolean DEBUG = false;	// FIXME 正式运行时请设为 false
     private static final String TAG = RendererHolder.class.getSimpleName();
 
     public RendererHolder(final int width, final int height,
@@ -55,7 +55,7 @@ public class RendererHolder extends AbstractRendererHolder {
 //================================================================================
 
     /**
-     * ワーカースレッド上でOpenGL|ESを用いてマスター映像を分配描画するためのインナークラス
+     * ワーカースレッド上でOpenGL|ESを用いてマスター映像を分配描画する用于のインナークラス
      */
     protected static final class MyRendererTask extends RendererTask {
 
