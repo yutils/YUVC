@@ -1,0 +1,35 @@
+apply plugin: 'com.android.library'
+
+android {
+    compileSdk 34
+    namespace 'com.serenegiant.common'
+    defaultConfig {
+        minSdk 21
+        targetSdk 34
+    }
+    buildFeatures {
+        buildConfig true // 开启生成BuildConfig
+    }
+    buildTypes {
+        debug {
+            debuggable true
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    api fileTree(dir: 'libs', include: ['*.jar'])
+	implementation 'androidx.appcompat:appcompat:1.7.1'
+	implementation 'androidx.preference:preference:1.2.1'
+	implementation 'androidx.documentfile:documentfile:1.0.1'
+	implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.1.0'
+	implementation 'androidx.viewpager:viewpager:1.1.0'
+}
