@@ -308,6 +308,9 @@ class YUVC(private val activity: Activity?) {
 
     fun onStart() {
         try {
+            for (obj in assemblies){
+                onStop(obj.pId)
+            }
             if (mUSBMonitor != null) {
                 mUSBMonitor!!.unregister()
                 mUSBMonitor!!.register()

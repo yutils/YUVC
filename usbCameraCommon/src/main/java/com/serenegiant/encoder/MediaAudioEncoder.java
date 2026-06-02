@@ -23,6 +23,7 @@
 
 package com.serenegiant.encoder;
 
+import android.Manifest;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaCodec;
@@ -30,13 +31,16 @@ import android.media.MediaCodecInfo;
 import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.media.MediaRecorder;
+import android.os.Process;
 import android.util.Log;
+
+import androidx.annotation.RequiresPermission;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
-public class MediaAudioEncoder extends MediaEncoder implements IAudioEncoder {
+public class MediaAudioEncoder extends MediaEncoder {
     private static final boolean DEBUG = true;    // TODO set false on release
     private static final String TAG = "MediaAudioEncoder";
 
@@ -113,9 +117,11 @@ public class MediaAudioEncoder extends MediaEncoder implements IAudioEncoder {
      * and write them to the MediaCodec encoder
      */
     private class AudioThread extends Thread {
+
+        @RequiresPermission(Manifest.permission.RECORD_AUDIO)
         @Override
         public void run() {
-            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); // THREAD_PRIORITY_URGENT_AUDIO
+            Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO); // THREAD_PRIORITY_URGENT_AUDIO
             int cnt = 0;
             final int min_buffer_size = AudioRecord.getMinBufferSize(
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);

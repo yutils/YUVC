@@ -24,35 +24,29 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
         yuvc = new YUVC(this);
         binding.tv1.setText("摄像头列表");
 
-        //跳转
         binding.btNew.setOnClickListener(v -> {
             yuvc.onStop();
             finish();
         });
+        binding.btExit.setOnClickListener(v -> {
+            yuvc.onStop();
+            finishAffinity();
+        });
 
         if (!yuvc.getUsbDevice().isEmpty()) {
-            int id = yuvc.getUsbDevice().get(0).getProductId();
-            yuvc.setListener(id, 640, 480, bitmap -> {
-                YToast.show("bitmap:Height=" + bitmap.getHeight() + "，Width=" + bitmap.getWidth());
+            int id1 = yuvc.getUsbDevice().get(0).getProductId();
+            yuvc.add(id1, binding.cameraSurfaceview1, data -> {
             });
-            binding.btAdd1.setOnClickListener(v -> {
-                yuvc.add(id, binding.cameraSurfaceview1, data -> {
-
-                });
-                yuvc.onStart();
-            });
-            binding.btRemove1.setOnClickListener(v -> yuvc.remove(id));
+            binding.btAdd1.setOnClickListener(v -> yuvc.reStart(id1));
+            binding.btStop1.setOnClickListener(v -> yuvc.onStop(id1));
         }
 
         if (yuvc.getUsbDevice().size() > 1) {
-            int id = yuvc.getUsbDevice().get(1).getProductId();
-            binding.btAdd2.setOnClickListener(v -> {
-                yuvc.add(id, binding.cameraSurfaceview2, data -> {
-
-                });
-                yuvc.onStart();
+            int id2 = yuvc.getUsbDevice().get(1).getProductId();
+            yuvc.add(id2, binding.cameraSurfaceview2, data -> {
             });
-            binding.btRemove2.setOnClickListener(v -> yuvc.remove(id));
+            binding.btAdd2.setOnClickListener(v -> yuvc.reStart(id2));
+            binding.btStop2.setOnClickListener(v -> yuvc.onStop(id2));
         }
 
         for (int i = 0; i < yuvc.getUsbDevice().size(); i++) {
@@ -60,10 +54,8 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
             binding.tv2.setText(binding.tv2.getText().toString() + "摄像头：" + (i + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + "\n");
         }
 
-        //3秒后检查摄像头，没启动成功就重启
         yuvc.autoRestart();
 
-        //10秒后，检查状况
         YDelay.run(1000 * 10, () -> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();

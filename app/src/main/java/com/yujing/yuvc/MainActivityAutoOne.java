@@ -20,7 +20,7 @@ import com.yujing.yuvc.databinding.ActivityMain1Binding;
 
 public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
     YUVC yuvc;
-    UVCCameraTextureView[] surfaceView;
+    UVCCameraTextureView[] UVCCameraTextureViews;
     Button[] btTakePictures;
     Button[] btStarts;
     Button[] btStops;
@@ -32,13 +32,13 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
     @Override
     protected void init() {
         //找控件
-        surfaceView = new UVCCameraTextureView[]{binding.cameraSurfaceview1, binding.cameraSurfaceview2, binding.cameraSurfaceview3, binding.cameraSurfaceview4};
+        UVCCameraTextureViews = new UVCCameraTextureView[]{binding.cameraSurfaceview1, binding.cameraSurfaceview2, binding.cameraSurfaceview3, binding.cameraSurfaceview4};
         btTakePictures = new Button[]{binding.btTakePicture1, binding.btTakePicture2, binding.btTakePicture3, binding.btTakePicture4};
         btStarts = new Button[]{binding.btAdd1, binding.btAdd2, binding.btAdd3, binding.btAdd4};
         btStops = new Button[]{binding.btRemove1, binding.btRemove2, binding.btRemove3, binding.btRemove4};
 
         //跳转
-//        binding.btNew.setOnClickListener(v -> startActivity(MainActivityAutoTwo.class));
+        binding.btNew.setOnClickListener(v -> startActivity(MainActivityAutoTwo.class));
         //退出
         binding.btExit.setOnClickListener(v -> finish());
         //权限
@@ -97,7 +97,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
 
                 Assembly assembly = new Assembly();
                 assembly.pId = item.getProductId();
-                assembly.mUVCCameraView = surfaceView[finalI];
+                assembly.mUVCCameraView = UVCCameraTextureViews[finalI];
                 assembly.bitmapYListener = bitmapYListener;
                 //assembly.yuvcListener = yuvcListener;
                 assembly.width = width;
