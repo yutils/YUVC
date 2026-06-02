@@ -31,10 +31,7 @@ class RendererSurfaceRec {
     /**
      * ファクトリーメソッド
      *
-     * @param egl
-     * @param surface
-     * @param maxFps  0以下なら最大描画フレームレート制限なし, あまり正確じゃない
-     * @return
+     * @param maxFps 0以下なら最大描画フレームレート制限なし, あまり正確じゃない
      */
     static RendererSurfaceRec newInstance(final EGLBase egl,
                                           final Object surface, final int maxFps) {
@@ -58,8 +55,6 @@ class RendererSurfaceRec {
     /**
      * コンストラクタ, ファクトリーメソッドの使用を強制するためprivate
      *
-     * @param egl
-     * @param surface
      */
     private RendererSurfaceRec(final EGLBase egl, final Object surface) {
         mSurface = surface;
@@ -81,7 +76,6 @@ class RendererSurfaceRec {
     /**
      * Surfaceが有効かどうかを取得する
      *
-     * @return
      */
     public boolean isValid() {
         return (mTargetSurface != null) && mTargetSurface.isValid();
@@ -96,7 +90,6 @@ class RendererSurfaceRec {
     /**
      * Surfaceへの描画が有効かどうかを取得する
      *
-     * @return
      */
     public boolean isEnabled() {
         return mEnable;
@@ -105,7 +98,6 @@ class RendererSurfaceRec {
     /**
      * Surfaceへの描画を一時的に有効/無効にする
      *
-     * @param enable
      */
     public void setEnabled(final boolean enable) {
         mEnable = enable;
@@ -130,7 +122,6 @@ class RendererSurfaceRec {
     /**
      * 指定した色で全面を塗りつぶす
      *
-     * @param color
      */
     public void clear(final int color) {
         if (mTargetSurface != null) {
@@ -173,9 +164,7 @@ class RendererSurfaceRec {
         /**
          * コンストラクタ, ファクトリーメソッドの使用を強制するためprivate
          *
-         * @param egl
-         * @param surface
-         * @param maxFps  正数
+         * @param maxFps 正数
          */
         private RendererSurfaceRecHasWait(final EGLBase egl,
                                           final Object surface, final int maxFps) {

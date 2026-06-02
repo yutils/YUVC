@@ -30,7 +30,7 @@ public class ThreadPool {
     private static final int KEEP_ALIVE_TIME = 10;        // time periods while keep the idle thread
     private static final ThreadPoolExecutor EXECUTOR
             = new ThreadPoolExecutor(CORE_POOL_SIZE, MAX_POOL_SIZE, KEEP_ALIVE_TIME,
-            TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>());
+            TimeUnit.SECONDS, new LinkedBlockingQueue<>());
 
     static {
         EXECUTOR.allowCoreThreadTimeOut(true);    // this makes core threads can terminate

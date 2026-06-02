@@ -44,7 +44,6 @@ public final class GLHelper {
     /**
      * OpenGL|ESのエラーをチェックしてlogCatに出力する
      *
-     * @param op
      */
     public static void checkGlError(final String op) {
         final int error = GLES10.glGetError();
@@ -61,8 +60,6 @@ public final class GLHelper {
     /**
      * OpenGL|ESのエラーをチェックしてlogCatに出力する
      *
-     * @param gl
-     * @param op
      */
     public static void checkGlError(final GL10 gl, final String op) {
         final int error = gl.glGetError();
@@ -79,9 +76,7 @@ public final class GLHelper {
     /**
      * テクスチャ名を生成, テクスチャユニットはGL_TEXTURE0, クランプ方法はGL_CLAMP_TO_EDGE
      *
-     * @param texTarget
      * @param filter_param テクスチャの補完方法を指定, min/mag共に同じ値になる, GL_LINEARとかGL_NEAREST
-     * @return
      */
     public static int initTex(final int texTarget, final int filter_param) {
         return initTex(texTarget, GLES10.GL_TEXTURE0, filter_param, filter_param, GLES10.GL_CLAMP_TO_EDGE);
@@ -90,12 +85,10 @@ public final class GLHelper {
     /**
      * テクスチャ名を生成
      *
-     * @param texTarget
      * @param texUnit    テクスチャユニット, GL_TEXTURE0...GL_TEXTURE31
      * @param min_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
      * @param mag_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
      * @param wrap       テクスチャのクランプ方法, GL_CLAMP_TO_EDGE
-     * @return
      */
     public static int initTex(final int texTarget, final int texUnit, final int min_filter, final int mag_filter, final int wrap) {
 //		if (DEBUG) Log.v(TAG, "initTex:target=" + texTarget);
@@ -113,10 +106,7 @@ public final class GLHelper {
     /**
      * テクスチャ名を生成(GL_TEXTURE0のみ)
      *
-     * @param gl
-     * @param texTarget
      * @param filter_param テクスチャの補間方法を指定 GL_LINEARとかGL_NEAREST
-     * @return
      */
     public static int initTex(final GL10 gl, final int texTarget, final int filter_param) {
 //		if (DEBUG) Log.v(TAG, "initTex:target=" + texTarget);
@@ -257,24 +247,16 @@ public final class GLHelper {
      * was not a valid GL or GLU error code.
      */
     public static String gluErrorString(final int error) {
-        switch (error) {
-            case GLES10.GL_NO_ERROR:
-                return "no error";
-            case GLES10.GL_INVALID_ENUM:
-                return "invalid enum";
-            case GLES10.GL_INVALID_VALUE:
-                return "invalid value";
-            case GLES10.GL_INVALID_OPERATION:
-                return "invalid operation";
-            case GLES10.GL_STACK_OVERFLOW:
-                return "stack overflow";
-            case GLES10.GL_STACK_UNDERFLOW:
-                return "stack underflow";
-            case GLES10.GL_OUT_OF_MEMORY:
-                return "out of memory";
-            default:
-                return null;
-        }
+        return switch (error) {
+            case GLES10.GL_NO_ERROR -> "no error";
+            case GLES10.GL_INVALID_ENUM -> "invalid enum";
+            case GLES10.GL_INVALID_VALUE -> "invalid value";
+            case GLES10.GL_INVALID_OPERATION -> "invalid operation";
+            case GLES10.GL_STACK_OVERFLOW -> "stack overflow";
+            case GLES10.GL_STACK_UNDERFLOW -> "stack underflow";
+            case GLES10.GL_OUT_OF_MEMORY -> "out of memory";
+            default -> null;
+        };
     }
 
     /**
@@ -306,10 +288,6 @@ public final class GLHelper {
     /**
      * Set up a 2D orthographic projection matrix
      *
-     * @param left
-     * @param right
-     * @param bottom
-     * @param top
      */
     public static void gluOrtho2D(final float left, final float right,
                                   final float bottom, final float top) {

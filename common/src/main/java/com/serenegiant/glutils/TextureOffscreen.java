@@ -62,8 +62,6 @@ public class TextureOffscreen {
      * コンストラクタ(GL_TEXTURE_2D), デプスバッファ無し
      * テクスチャユニットはGL_TEXTURE0
      *
-     * @param width
-     * @param height
      */
     public TextureOffscreen(final int width, final int height) {
         this(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE0, -1,
@@ -74,9 +72,6 @@ public class TextureOffscreen {
      * コンストラクタ(GL_TEXTURE_2D), デプスバッファ無し
      * テクスチャユニットはGL_TEXTURE0
      *
-     * @param tex_unit
-     * @param width
-     * @param height
      */
     public TextureOffscreen(final int tex_unit,
                             final int width, final int height) {
@@ -105,10 +100,6 @@ public class TextureOffscreen {
      * 既存のテクスチャ(GL_TEXTURE_2D)をwrapするためのコンストラクタ
      * テクスチャユニットはGL_TEXTURE0
      *
-     * @param tex_unit
-     * @param width
-     * @param height
-     * @param use_depth_buffer
      */
     public TextureOffscreen(final int tex_unit,
                             final int width, final int height, final boolean use_depth_buffer) {
@@ -122,10 +113,6 @@ public class TextureOffscreen {
      * コンストラクタ(GL_TEXTURE_2D)
      * テクスチャユニットはGL_TEXTURE0
      *
-     * @param width
-     * @param height
-     * @param use_depth_buffer
-     * @param adjust_power2
      */
     public TextureOffscreen(final int width, final int height,
                             final boolean use_depth_buffer, final boolean adjust_power2) {
@@ -137,11 +124,6 @@ public class TextureOffscreen {
     /**
      * コンストラクタ(GL_TEXTURE_2D)
      *
-     * @param tex_unit
-     * @param width
-     * @param height
-     * @param use_depth_buffer
-     * @param adjust_power2
      */
     public TextureOffscreen(final int tex_unit,
                             final int width, final int height,
@@ -154,10 +136,6 @@ public class TextureOffscreen {
     /**
      * 既存のテクスチャ(GL_TEXTURE_2D)をwrapするためのコンストラクタ, デプスバッファなし
      *
-     * @param tex_id
-     * @param tex_unit
-     * @param width
-     * @param height
      */
     public TextureOffscreen(final int tex_unit, final int tex_id,
                             final int width, final int height) {
@@ -170,11 +148,6 @@ public class TextureOffscreen {
     /**
      * 既存のテクスチャ(GL_TEXTURE_2D)をwrapするためのコンストラクタ
      *
-     * @param tex_unit
-     * @param tex_id
-     * @param width
-     * @param height
-     * @param use_depth_buffer
      */
     public TextureOffscreen(final int tex_unit, final int tex_id,
                             final int width, final int height, final boolean use_depth_buffer) {
@@ -187,12 +160,7 @@ public class TextureOffscreen {
     /**
      * 既存のテクスチャをwrapするためのコンストラクタ
      *
-     * @param tex_target       GL_TEXTURE_2D
-     * @param tex_id
-     * @param width
-     * @param height
-     * @param use_depth_buffer
-     * @param adjust_power2
+     * @param tex_target GL_TEXTURE_2D
      */
     public TextureOffscreen(final int tex_target, final int tex_unit, final int tex_id,
                             final int width, final int height,
@@ -249,7 +217,6 @@ public class TextureOffscreen {
     /**
      * get copy of texture matrix
      *
-     * @return
      */
     public float[] getTexMatrix() {
         System.arraycopy(mTexMatrix, 0, mResultMatrix, 0, 16);
@@ -259,7 +226,6 @@ public class TextureOffscreen {
     /**
      * テクスチャ座標変換行列を取得(内部配列を直接返すので変更時は要注意)
      *
-     * @return
      */
     public float[] getRawTexMatrix() {
         return mTexMatrix;
@@ -269,7 +235,6 @@ public class TextureOffscreen {
      * テクスチャ変換行列のコピーを返す
      * 領域チェックしていないのでoffset位置から16個以上確保しておくこと
      *
-     * @param matrix
      */
     public void getTexMatrix(final float[] matrix, final int offset) {
         System.arraycopy(mTexMatrix, 0, matrix, offset, mTexMatrix.length);
@@ -279,7 +244,6 @@ public class TextureOffscreen {
      * オフスクリーンテクスチャ名を取得
      * このオフスクリーンへ書き込んだ画像をテクスチャとして使って他の描画を行う場合に使用できる
      *
-     * @return
      */
     public int getTexture() {
         return mFBOTextureName;
@@ -354,11 +318,6 @@ public class TextureOffscreen {
     /**
      * カラーバッファのためにテクスチャを生成する
      *
-     * @param tex_target
-     * @param tex_unit
-     * @param tex_width
-     * @param tex_height
-     * @return
      */
     private static int genTexture(final int tex_target, final int tex_unit,
                                   final int tex_width, final int tex_height) {
@@ -375,7 +334,7 @@ public class TextureOffscreen {
     /**
      * オフスクリーン描画用のフレームバッファオブジェクトを生成する
      */
-    private final void createFrameBuffer(final int width, final int height) {
+    private void createFrameBuffer(final int width, final int height) {
         final int[] ids = new int[1];
 
         if (mAdjustPower2) {
@@ -417,7 +376,7 @@ public class TextureOffscreen {
     /**
      * オフスクリーンフレームバッファを破棄
      */
-    private final void releaseFrameBuffer() {
+    private void releaseFrameBuffer() {
         final int[] names = new int[1];
         // デプスバッファがある時はデプスバッファを破棄
         if (mDepthBufferObj >= 0) {
@@ -442,7 +401,6 @@ public class TextureOffscreen {
     /**
      * get dimension(width) of this offscreen
      *
-     * @return
      */
     public int getWidth() {
         return mWidth;
@@ -451,7 +409,6 @@ public class TextureOffscreen {
     /**
      * get dimension(height) of this offscreen
      *
-     * @return
      */
     public int getHeight() {
         return mHeight;
@@ -460,7 +417,6 @@ public class TextureOffscreen {
     /**
      * get backing texture dimension(width) of this offscreen
      *
-     * @return
      */
     public int getTexWidth() {
         return mTexWidth;
@@ -469,7 +425,6 @@ public class TextureOffscreen {
     /**
      * get backing texture dimension(height) of this offscreen
      *
-     * @return
      */
     public int getTexHeight() {
         return mTexHeight;

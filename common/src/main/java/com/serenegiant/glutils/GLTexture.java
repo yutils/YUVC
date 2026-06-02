@@ -58,7 +58,6 @@ public class GLTexture implements ITexture {
      * コンストラクタ
      *
      * @param texTarget    GL_TEXTURE_EXTERNAL_OESはだめ
-     * @param texUnit
      * @param width        テクスチャサイズ
      * @param height       テクスチャサイズ
      * @param filter_param テクスチャの補間方法を指定 GL_LINEARとかGL_NEAREST
@@ -142,7 +141,6 @@ public class GLTexture implements ITexture {
     /**
      * テクスチャターゲットを取得(GL_TEXTURE_2D)
      *
-     * @return
      */
     @Override
     public int getTexTarget() {
@@ -152,7 +150,6 @@ public class GLTexture implements ITexture {
     /**
      * テクスチャ名を取得
      *
-     * @return
      */
     @Override
     public int getTexture() {
@@ -162,7 +159,6 @@ public class GLTexture implements ITexture {
     /**
      * テクスチャ座標変換行列を取得(内部配列をそのまま返すので変更時は要注意)
      *
-     * @return
      */
     @Override
     public float[] getTexMatrix() {
@@ -173,7 +169,6 @@ public class GLTexture implements ITexture {
      * テクスチャ座標変換行列のコピーを取得
      *
      * @param matrix 領域チェックしていないのでoffset位置から16個以上確保しておくこと
-     * @param offset
      */
     @Override
     public void getTexMatrix(final float[] matrix, final int offset) {
@@ -183,7 +178,6 @@ public class GLTexture implements ITexture {
     /**
      * テクスチャ幅を取得
      *
-     * @return
      */
     @Override
     public int getTexWidth() {
@@ -193,7 +187,6 @@ public class GLTexture implements ITexture {
     /**
      * テクスチャ高さを取得
      *
-     * @return
      */
     @Override
     public int getTexHeight() {
@@ -204,7 +197,6 @@ public class GLTexture implements ITexture {
      * 指定したファイルから画像をテクスチャに読み込む
      * ファイルが存在しないか読み込めなければIOException/NullPointerExceptionを生成
      *
-     * @param filePath
      */
     @Override
     public void loadTexture(final String filePath) throws NullPointerException, IOException {
@@ -236,7 +228,6 @@ public class GLTexture implements ITexture {
     /**
      * 指定したビットマップをテクスチャに読み込む
      *
-     * @param bitmap
      */
     public void loadTexture(final Bitmap bitmap) throws NullPointerException {
         mImageWidth = bitmap.getWidth();    // 読み込んだイメージのサイズを取得

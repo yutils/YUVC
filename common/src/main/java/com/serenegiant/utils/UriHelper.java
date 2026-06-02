@@ -19,7 +19,6 @@ package com.serenegiant.utils;
  */
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
@@ -41,8 +40,6 @@ public final class UriHelper {
     /**
      * UriからPathへの変換処理
      *
-     * @param cr
-     * @param uri
      * @return String パスが見つからなければnull
      */
 
@@ -53,11 +50,9 @@ public final class UriHelper {
                 final String[] columns = {MediaStore.Images.Media.DATA};
                 final Cursor cursor = cr.query(uri, columns, null, null, null);
                 if (cursor != null)
-                    try {
+                    try (cursor) {
                         if (cursor.moveToFirst())
                             path = cursor.getString(0);
-                    } finally {
-                        cursor.close();
                     }
             } catch (final Exception e) {
 //				if (DEBUG) Log.w(TAG, e);
@@ -122,7 +117,7 @@ public final class UriHelper {
      */
     @SuppressLint("NewApi")
 
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static String getPath(final Context context, final Uri uri) {
         if (DEBUG) Log.i(TAG, "getPath:uri=" + uri);
 
@@ -203,7 +198,7 @@ public final class UriHelper {
                 // DownloadsProvider
                 final String id = DocumentsContract.getDocumentId(uri);
                 final Uri contentUri = ContentUris.withAppendedId(
-                        Uri.parse("content://downloads/public_downloads"), Long.valueOf(id));
+                        Uri.parse("content://downloads/public_downloads"), Long.parseLong(id));
 
                 return getDataColumn(context, contentUri, null, null);
             } else if (isMediaDocument(uri)) {

@@ -36,10 +36,6 @@ public abstract class EGLBase {
      * EGL生成のヘルパーメソッド, 環境に応じてEGLBase10またはEGLBase14を生成する
      * maxClientVersion=3, ステンシルバッファなし
      *
-     * @param sharedContext
-     * @param withDepthBuffer
-     * @param isRecordable
-     * @return
      */
     public static EGLBase createFrom(final IContext sharedContext,
                                      final boolean withDepthBuffer, final boolean isRecordable) {
@@ -51,11 +47,6 @@ public abstract class EGLBase {
      * EGL生成のヘルパーメソッド, 環境に応じてEGLBase10またはEGLBase14を生成する
      * maxClientVersion=3
      *
-     * @param sharedContext
-     * @param withDepthBuffer
-     * @param stencilBits
-     * @param isRecordable
-     * @return
      */
     public static EGLBase createFrom(final IContext sharedContext,
                                      final boolean withDepthBuffer, final int stencilBits, final boolean isRecordable) {
@@ -67,12 +58,8 @@ public abstract class EGLBase {
     /**
      * EGL生成のヘルパーメソッド, 環境に応じてEGLBase10またはEGLBase14を生成する
      *
-     * @param maxClientVersion
-     * @param sharedContext
-     * @param withDepthBuffer  trueなら16ビットのデプスバッファ有り, falseならデプスバッファなし
-     * @param stencilBits      0以下ならステンシルバッファなし
-     * @param isRecordable
-     * @return
+     * @param withDepthBuffer trueなら16ビットのデプスバッファ有り, falseならデプスバッファなし
+     * @param stencilBits     0以下ならステンシルバッファなし
      */
     public static EGLBase createFrom(final int maxClientVersion,
                                      final IContext sharedContext, final boolean withDepthBuffer,
@@ -110,23 +97,22 @@ public abstract class EGLBase {
      * EGLレンダリングコンテキストに紐付ける描画オブジェクト
      */
     public interface IEglSurface {
-        public void makeCurrent();
+        void makeCurrent();
 
-        public void swap();
+        void swap();
 
-        public IContext getContext();
+        IContext getContext();
 
         /**
          * swap with presentation time[ns]
          * only works well now when using EGLBase14
          *
-         * @param presentationTimeNs
          */
-        public void swap(final long presentationTimeNs);
+        void swap(final long presentationTimeNs);
 
-        public void release();
+        void release();
 
-        public boolean isValid();
+        boolean isValid();
     }
 
     public static boolean isEGL14Supported() {
@@ -141,8 +127,6 @@ public abstract class EGLBase {
     /**
      * GLESに文字列を問い合わせる
      *
-     * @param what
-     * @return
      */
     public abstract String queryString(final int what);
 
@@ -158,14 +142,12 @@ public abstract class EGLBase {
      * このEGLBaseインスタンスを使って生成したEglSurfaceをmakeCurrentした状態で
      * eglGetCurrentContextを呼び出すのと一緒
      *
-     * @return
      */
     public abstract IContext getContext();
 
     /**
      * EGLコンフィグを取得する
      *
-     * @return
      */
     public abstract IConfig getConfig();
 
@@ -174,7 +156,6 @@ public abstract class EGLBase {
      * 生成したEglSurfaceをmakeCurrentした状態で戻る
      *
      * @param nativeWindow Surface/SurfaceTexture/SurfaceHolder
-     * @return
      */
     public abstract IEglSurface createFromSurface(final Object nativeWindow);
 
@@ -182,9 +163,7 @@ public abstract class EGLBase {
      * 指定した大きさのオフスクリーンEglSurfaceを生成する
      * 生成したEglSurfaceをmakeCurrentした状態で戻る
      *
-     * @param width  PBufferオフスクリーンのサイズ(0以下はだめ)
-     * @param height
-     * @return
+     * @param width PBufferオフスクリーンのサイズ(0以下はだめ)
      */
     public abstract IEglSurface createOffscreen(final int width, final int height);
 

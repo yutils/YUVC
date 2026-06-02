@@ -161,8 +161,6 @@ import javax.microedition.khronos.egl.EGLSurface;
         /**
          * Surface(Surface/SurfaceTexture/SurfaceHolder)に関係付けられたEglSurface
          *
-         * @param eglBase
-         * @param surface
          */
         private EglSurface(final EGLBase10 eglBase, final Object surface)
                 throws IllegalArgumentException {
@@ -190,9 +188,6 @@ import javax.microedition.khronos.egl.EGLSurface;
         /**
          * 指定した大きさを持つオフスクリーンEglSurface(PBuffer)
          *
-         * @param eglBase
-         * @param width
-         * @param height
          */
         private EglSurface(final EGLBase10 eglBase, final int width, final int height) {
 //			if (DEBUG) Log.v(TAG, "EglSurface:");
@@ -238,15 +233,9 @@ import javax.microedition.khronos.egl.EGLSurface;
             return mEglBase.getContext();
         }
 
-        public void setPresentationTime(final long presentationTimeNs) {
-//			EGLExt.eglPresentationTimeANDROID(mEglBase.mEglDisplay,
-// 				mEglSurface, presentationTimeNs);
-        }
-
         /**
          * EGLSurfaceが有効かどうかを取得
          *
-         * @return
          */
         @Override
         public boolean isValid() {
@@ -271,11 +260,9 @@ import javax.microedition.khronos.egl.EGLSurface;
     /**
      * コンストラクタ
      *
-     * @param maxClientVersion
-     * @param sharedContext    共有コンテキストを使用する場合に指定
-     * @param withDepthBuffer
-     * @param isRecordable     true MediaCodec等の録画用Surfaceを使用する場合に、
-     *                         EGL_RECORDABLE_ANDROIDフラグ付きでコンフィグする
+     * @param sharedContext 共有コンテキストを使用する場合に指定
+     * @param isRecordable  true MediaCodec等の録画用Surfaceを使用する場合に、
+     *                      EGL_RECORDABLE_ANDROIDフラグ付きでコンフィグする
      */
     public EGLBase10(final int maxClientVersion,
                      final Context sharedContext, final boolean withDepthBuffer,
@@ -308,7 +295,6 @@ import javax.microedition.khronos.egl.EGLSurface;
      * 生成したEglSurfaceをmakeCurrentした状態で戻る
      *
      * @param nativeWindow Surface/SurfaceTexture/SurfaceHolder
-     * @return
      */
     @Override
     public EglSurface createFromSurface(final Object nativeWindow) {
@@ -322,9 +308,7 @@ import javax.microedition.khronos.egl.EGLSurface;
      * 指定した大きさのオフスクリーンEglSurfaceを生成する
      * 生成したEglSurfaceをmakeCurrentした状態で戻る
      *
-     * @param width  PBufferオフスクリーンのサイズ(0以下はだめ)
-     * @param height
-     * @return
+     * @param width PBufferオフスクリーンのサイズ(0以下はだめ)
      */
     @Override
     public EglSurface createOffscreen(final int width, final int height) {
@@ -339,7 +323,6 @@ import javax.microedition.khronos.egl.EGLSurface;
      * このEGLBaseインスタンスを使って生成したEglSurfaceをmakeCurrentした状態で
      * eglGetCurrentContextを呼び出すのと一緒
      *
-     * @return
      */
     @Override
     public Context getContext() {
@@ -349,7 +332,6 @@ import javax.microedition.khronos.egl.EGLSurface;
     /**
      * EGLコンフィグを取得する
      *
-     * @return
      */
     @Override
     public Config getConfig() {
@@ -384,8 +366,6 @@ import javax.microedition.khronos.egl.EGLSurface;
     /**
      * GLESに文字列を問い合わせる
      *
-     * @param what
-     * @return
      */
     @Override
     public String queryString(final int what) {
@@ -405,14 +385,10 @@ import javax.microedition.khronos.egl.EGLSurface;
     /**
      * 初期化の下請け
      *
-     * @param maxClientVersion
-     * @param sharedContext
-     * @param withDepthBuffer
-     * @param isRecordable
      */
-    private final void init(final int maxClientVersion,
-                            Context sharedContext,
-                            final boolean withDepthBuffer, final int stencilBits, final boolean isRecordable) {
+    private void init(final int maxClientVersion,
+                      Context sharedContext,
+                      final boolean withDepthBuffer, final int stencilBits, final boolean isRecordable) {
 
 //		if (DEBUG) Log.v(TAG, "init:");
         sharedContext = (sharedContext != null) ? sharedContext : EGL_NO_CONTEXT;
@@ -496,10 +472,8 @@ import javax.microedition.khronos.egl.EGLSurface;
 
     /**
      * change context to draw this window surface
-     *
-     * @return
      */
-    private final boolean makeCurrent(final EGLSurface surface) {
+    private void makeCurrent(final EGLSurface surface) {
 //		if (DEBUG) Log.v(TAG, "makeCurrent:");
 /*		if (mEglDisplay == null) {
             if (DEBUG) Log.d(TAG, "makeCurrent:eglDisplay not initialized");
@@ -509,46 +483,37 @@ import javax.microedition.khronos.egl.EGLSurface;
             if (error == EGL10.EGL_BAD_NATIVE_WINDOW) {
                 Log.e(TAG, "makeCurrent:EGL_BAD_NATIVE_WINDOW");
             }
-            return false;
+            return;
         }
         // attach EGL rendering context to specific EGL window surface
         if (!mEgl.eglMakeCurrent(mEglDisplay, surface, surface, mContext.eglContext)) {
             Log.w("TAG", "eglMakeCurrent" + mEgl.eglGetError());
-            return false;
         }
-        return true;
     }
 
-    private final int swap(final EGLSurface surface) {
+    private void swap(final EGLSurface surface) {
 //		if (DEBUG) Log.v(TAG, "swap:");
         if (!mEgl.eglSwapBuffers(mEglDisplay, surface)) {
             final int err = mEgl.eglGetError();
 //        	if (DEBUG) Log.w(TAG, "swap:err=" + err);
-            return err;
         }
-        return EGL10.EGL_SUCCESS;
     }
 
     /**
      * swap rendering buffer with presentation time[ns]
      * presentationTimeNs is ignored on this method
      *
-     * @param surface
-     * @param ignored
-     * @return
      */
-    private final int swap(final EGLSurface surface, final long ignored) {
+    private void swap(final EGLSurface surface, final long ignored) {
 //		if (DEBUG) Log.v(TAG, "swap:");
 //		EGLExt.eglPresentationTimeANDROID(mEglDisplay, surface, presentationTimeNs);
         if (!mEgl.eglSwapBuffers(mEglDisplay, surface)) {
             final int err = mEgl.eglGetError();
 //        	if (DEBUG) Log.w(TAG, "swap:err=" + err);
-            return err;
         }
-        return EGL10.EGL_SUCCESS;
     }
 
-    private final EGLContext createContext(
+    private EGLContext createContext(
             final Context sharedContext,
             final EGLConfig config, final int version) {
 
@@ -564,7 +529,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         return context;
     }
 
-    private final void destroyContext() {
+    private void destroyContext() {
 //		if (DEBUG) Log.v(TAG, "destroyContext:");
 
         if (!mEgl.eglDestroyContext(mEglDisplay, mContext.eglContext)) {
@@ -575,7 +540,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         mContext = EGL_NO_CONTEXT;
     }
 
-    private final int getSurfaceWidth(final EGLSurface surface) {
+    private int getSurfaceWidth(final EGLSurface surface) {
         final int[] value = new int[1];
         final boolean ret = mEgl.eglQuerySurface(mEglDisplay,
                 surface, EGL10.EGL_WIDTH, value);
@@ -583,7 +548,7 @@ import javax.microedition.khronos.egl.EGLSurface;
         return value[0];
     }
 
-    private final int getSurfaceHeight(final EGLSurface surface) {
+    private int getSurfaceHeight(final EGLSurface surface) {
         final int[] value = new int[1];
         final boolean ret = mEgl.eglQuerySurface(mEglDisplay,
                 surface, EGL10.EGL_HEIGHT, value);
@@ -594,10 +559,8 @@ import javax.microedition.khronos.egl.EGLSurface;
     /**
      * nativeWindow should be one of the SurfaceView, Surface, SurfaceHolder and SurfaceTexture
      *
-     * @param nativeWindow
-     * @return
      */
-    private final EGLSurface createWindowSurface(final Object nativeWindow) {
+    private EGLSurface createWindowSurface(final Object nativeWindow) {
 //		if (DEBUG) Log.v(TAG, "createWindowSurface:nativeWindow=" + nativeWindow);
 
         final int[] surfaceAttribs = {
@@ -626,7 +589,7 @@ import javax.microedition.khronos.egl.EGLSurface;
     /**
      * Creates an EGL surface associated with an offscreen buffer.
      */
-    private final EGLSurface createOffscreenSurface(final int width, final int height) {
+    private EGLSurface createOffscreenSurface(final int width, final int height) {
 //		if (DEBUG) Log.v(TAG, "createOffscreenSurface:");
         final int[] surfaceAttribs = {
                 EGL10.EGL_WIDTH, width,
@@ -642,15 +605,13 @@ import javax.microedition.khronos.egl.EGLSurface;
             if (result == null) {
                 throw new RuntimeException("surface was null");
             }
-        } catch (final IllegalArgumentException e) {
-            Log.e(TAG, "createOffscreenSurface", e);
         } catch (final RuntimeException e) {
             Log.e(TAG, "createOffscreenSurface", e);
         }
         return result;
     }
 
-    private final void destroyWindowSurface(EGLSurface surface) {
+    private void destroyWindowSurface(EGLSurface surface) {
 //		if (DEBUG) Log.v(TAG, "destroySurface:");
 
         if (surface != EGL10.EGL_NO_SURFACE) {
@@ -662,15 +623,15 @@ import javax.microedition.khronos.egl.EGLSurface;
 //		if (DEBUG) Log.v(TAG, "destroySurface:finished");
     }
 
-    private final void checkEglError(final String msg) {
+    private void checkEglError(final String msg) {
         int error;
         if ((error = mEgl.eglGetError()) != EGL10.EGL_SUCCESS) {
             throw new RuntimeException(msg + ": EGL error: 0x" + Integer.toHexString(error));
         }
     }
 
-    private final EGLConfig getConfig(final int version,
-                                      final boolean hasDepthBuffer, final int stencilBits, final boolean isRecordable) {
+    private EGLConfig getConfig(final int version,
+                                final boolean hasDepthBuffer, final int stencilBits, final boolean isRecordable) {
 
         int renderableType = EGL_OPENGL_ES2_BIT;
         if (version >= 3) {

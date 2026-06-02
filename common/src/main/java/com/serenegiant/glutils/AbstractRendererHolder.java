@@ -21,7 +21,6 @@ package com.serenegiant.glutils;
 import static com.serenegiant.glutils.ShaderConst.GL_TEXTURE_EXTERNAL_OES;
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.graphics.Bitmap;
 import android.graphics.SurfaceTexture;
 import android.opengl.GLES20;
@@ -127,7 +126,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * マスター用の映像を受け取るためのSurfaceを取得
      *
-     * @return
      */
     @Override
     public Surface getSurface() {
@@ -137,7 +135,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * マスター用の映像を受け取るためのSurfaceTextureを取得
      *
-     * @return
      */
     @Override
     public SurfaceTexture getSurfaceTexture() {
@@ -155,8 +152,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * マスター映像サイズをサイズ変更要求
      *
-     * @param width
-     * @param height
      */
     @Override
     public void resize(final int width, final int height)
@@ -168,7 +163,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * ミラーモードをセット
      *
-     * @param mirror
      */
     @Override
     public void setMirror(@MirrorMode final int mirror) {
@@ -178,7 +172,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 現在のミラーモードを取得
      *
-     * @return
      */
     @Override
     @MirrorMode
@@ -191,9 +184,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * このメソッドは指定したSurfaceが追加されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
-     * @param id           普通はSurface#hashCodeを使う
-     * @param surface
-     * @param isRecordable
+     * @param id 普通はSurface#hashCodeを使う
      */
     @Override
     public void addSurface(final int id,
@@ -209,10 +200,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * このメソッドは指定したSurfaceが追加されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
-     * @param id           普通はSurface#hashCodeを使う
-     * @param surface
-     * @param isRecordable
-     * @param maxFps
+     * @param id 普通はSurface#hashCodeを使う
      */
     @Override
     public void addSurface(final int id,
@@ -228,7 +216,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * このメソッドは指定したSurfaceが削除されるか
      * interruptされるまでカレントスレッドをブロックする。
      *
-     * @param id
      */
     @Override
     public void removeSurface(final int id) {
@@ -250,8 +237,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 分配描画用のSurfaceを指定した色で塗りつぶす
      *
-     * @param id
-     * @param color
      */
     @Override
     public void clearSurface(final int id, final int color) {
@@ -261,7 +246,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 分配描画用のSurfaceを指定した色で塗りつぶす
      *
-     * @param color
      */
     public void clearSurfaceAll(final int color) {
         mRendererTask.clearSurfaceAll(color);
@@ -275,8 +259,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 分配描画用のSurfaceへの描画が有効かどうかを取得
      *
-     * @param id
-     * @return
      */
     @Override
     public boolean isEnabled(final int id) {
@@ -286,8 +268,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 分配描画用のSurfaceへの描画の有効・無効を切替
      *
-     * @param id
-     * @param enable
      */
     @Override
     public void setEnabled(final int id, final boolean enable) {
@@ -307,7 +287,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 追加されている分配描画用のSurfaceの数を取得
      *
-     * @return
      */
     @Override
     public int getCount() {
@@ -318,7 +297,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * 静止画を撮影する
      * 撮影完了を待機しない
      *
-     * @param path
      */
     @Deprecated
     @Override
@@ -335,8 +313,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * 静止画を撮影する
      * 撮影完了を待機しない
      *
-     * @param path
-     * @param captureCompression
      */
     @Deprecated
     @Override
@@ -355,7 +331,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * 静止画を撮影する
      * 撮影完了を待機する
      *
-     * @param path
      */
     @Override
     public void captureStill(final String path)
@@ -371,7 +346,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * 静止画を撮影する
      * 撮影完了を待機する
      *
-     * @param path
      */
     @Override
     public void captureStill(final String path,
@@ -388,9 +362,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * 静止画を撮影する
      * 撮影完了を待機する
      *
-     * @param out
-     * @param captureFormat
-     * @param captureCompression
      */
     @Override
     public void captureStill(final OutputStream out,
@@ -404,10 +375,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 実際の静止画撮影要求メソッド
      *
-     * @param out
-     * @param captureFormat
-     * @param captureCompression
-     * @param needWait           撮影完了を待機するを待機するかどうか
+     * @param needWait 撮影完了を待機するを待機するかどうか
      */
     private void captureStill(final OutputStream out,
                               @StillCaptureFormat final int captureFormat,
@@ -427,7 +395,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
             mSync.notifyAll();
             if (needWait) {
                 // 撮影完了街をする場合
-                for (; isRunning && (mCaptureStream != null); ) {
+                while (isRunning && (mCaptureStream != null)) {
                     try {
                         if (DEBUG) Log.v(TAG, "静止画撮影待ち");
                         mSync.wait(1000);
@@ -444,9 +412,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
      * パス文字列の拡張子を調べて静止画圧縮フォーマットを取得する。
      * jpeg(jpg)/png/webpのいずれでもなければIllegalArgumentExceptionを投げる
      *
-     * @param path
-     * @return
-     * @throws IllegalArgumentException
      */
     @StillCaptureFormat
     private static int getCaptureFormat(final String path)
@@ -469,27 +434,16 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 静止画圧縮フォーマットをBitmap.CompressFormatに変換する
      *
-     * @param captureFormat
-     * @return
      */
     private static Bitmap.CompressFormat getCaptureFormat(
             @StillCaptureFormat final int captureFormat) {
 
-        Bitmap.CompressFormat result;
-        switch (captureFormat) {
-            case OUTPUT_FORMAT_JPEG:
-                result = Bitmap.CompressFormat.JPEG;
-                break;
-            case OUTPUT_FORMAT_PNG:
-                result = Bitmap.CompressFormat.PNG;
-                break;
-            case OUTPUT_FORMAT_WEBP:
-                result = Bitmap.CompressFormat.WEBP;
-                break;
-            default:
-                result = Bitmap.CompressFormat.JPEG;
-                break;
-        }
+        Bitmap.CompressFormat result = switch (captureFormat) {
+            case OUTPUT_FORMAT_JPEG -> Bitmap.CompressFormat.JPEG;
+            case OUTPUT_FORMAT_PNG -> Bitmap.CompressFormat.PNG;
+            case OUTPUT_FORMAT_WEBP -> Bitmap.CompressFormat.WEBP;
+            default -> Bitmap.CompressFormat.JPEG;
+        };
         return result;
     }
 //--------------------------------------------------------------------------------
@@ -552,7 +506,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     //--------------------------------------------------------------------------------
     protected abstract static class BaseRendererTask extends EglTask {
         private final SparseArray<RendererSurfaceRec> mClients
-                = new SparseArray<RendererSurfaceRec>();
+                = new SparseArray<>();
         private final AbstractRendererHolder mParent;
         private int mVideoWidth, mVideoHeight;
         final float[] mTexMatrix = new float[16];
@@ -561,7 +515,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         private Surface mMasterSurface;
         @MirrorMode
         private int mMirror = MIRROR_NORMAL;
-        private int mRotation = 0;
+        private final int mRotation = 0;
         private volatile boolean mIsFirstFrameRendered;
 
         public BaseRendererTask(final AbstractRendererHolder parent,
@@ -669,7 +623,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * マスター映像取得用のSurfaceを取得
          *
-         * @return
          */
         public Surface getSurface() {
 //			if (DEBUG) Log.v(TAG, "getSurface:" + mMasterSurface);
@@ -680,7 +633,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * マスター映像受け取り用のSurfaceTextureを取得
          *
-         * @return
          */
         public SurfaceTexture getSurfaceTexture() {
 //		if (DEBUG) Log.v(TAG, "getSurfaceTexture:" + mMasterTexture);
@@ -693,8 +645,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
          * このメソッドは指定したSurfaceが追加されるか
          * interruptされるまでカレントスレッドをブロックする。
          *
-         * @param id
-         * @param surface
          */
         public void addSurface(final int id, final Object surface)
                 throws IllegalStateException, IllegalArgumentException {
@@ -707,8 +657,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
          * このメソッドは指定したSurfaceが追加されるか
          * interruptされるまでカレントスレッドをブロックする。
          *
-         * @param id
-         * @param surface
          */
         public void addSurface(final int id,
                                final Object surface, final int maxFps)
@@ -724,7 +672,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
             }
             synchronized (mClients) {
                 if (mClients.get(id) == null) {
-                    for (; isRunning(); ) {
+                    while (isRunning()) {
                         if (offer(REQUEST_ADD_SURFACE, id, maxFps, surface)) {
                             try {
                                 mClients.wait();
@@ -750,12 +698,11 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
          * このメソッドは指定したSurfaceが削除されるか
          * interruptされるまでカレントスレッドをブロックする。
          *
-         * @param id
          */
         public void removeSurface(final int id) {
             synchronized (mClients) {
                 if (mClients.get(id) != null) {
-                    for (; isRunning(); ) {
+                    while (isRunning()) {
                         if (offer(REQUEST_REMOVE_SURFACE, id)) {
                             try {
                                 mClients.wait();
@@ -783,7 +730,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
          */
         public void removeSurfaceAll() {
             synchronized (mClients) {
-                for (; isRunning(); ) {
+                while (isRunning()) {
                     if (offer(REQUEST_REMOVE_SURFACE_ALL)) {
                         try {
                             mClients.wait();
@@ -806,8 +753,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * 指定したIDの分配描画用のSurfaceを指定した色で塗りつぶす
          *
-         * @param id
-         * @param color
          */
         public void clearSurface(final int id, final int color) {
             checkFinished();
@@ -844,7 +789,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * 分配描画用のSurfaceの数を取得
          *
-         * @return
          */
         public int getCount() {
             synchronized (mClients) {
@@ -855,8 +799,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * リサイズ
          *
-         * @param width
-         * @param height
          */
         public void resize(final int width, final int height)
                 throws IllegalStateException {
@@ -974,9 +916,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * Surface1つの描画処理
          *
-         * @param client
-         * @param texId
-         * @param texMatrix
          */
         protected abstract void onDrawClient(
                 final RendererSurfaceRec client,
@@ -985,8 +924,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * 指定したIDの分配描画先Surfaceを追加する
          *
-         * @param id
-         * @param surface
          */
         protected void handleAddSurface(final int id,
                                         final Object surface, final int maxFps) {
@@ -1013,7 +950,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * 指定したIDの分配描画先Surfaceを破棄する
          *
-         * @param id
          */
         protected void handleRemoveSurface(final int id) {
             //			if (DEBUG) Log.v(TAG, "handleRemoveSurface:id=" + id);
@@ -1077,8 +1013,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * 指定したIDの分配描画用Surfaceを指定した色で塗りつぶす
          *
-         * @param id
-         * @param color
          */
         protected void handleClear(final int id, final int color) {
             synchronized (mClients) {
@@ -1092,7 +1026,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * 分配描画用Surface全てを指定した色で塗りつぶす
          *
-         * @param color
          */
         protected void handleClearAll(final int color) {
             synchronized (mClients) {
@@ -1109,15 +1042,11 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * モデルビュー変換行列を適用する
          *
-         * @param id
-         * @param offset
-         * @param mvp
          */
         protected void handleSetMvp(final int id,
                                     final int offset, final Object mvp) {
 
-            if ((mvp instanceof float[]) && (((float[]) mvp).length >= 16 + offset)) {
-                final float[] array = (float[]) mvp;
+            if ((mvp instanceof float[] array) && (((float[]) mvp).length >= 16 + offset)) {
                 synchronized (mClients) {
                     final RendererSurfaceRec client = mClients.get(id);
                     if ((client != null) && client.isValid()) {
@@ -1175,8 +1104,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * マスター映像サイズをリサイズ
          *
-         * @param width
-         * @param height
          */
         @SuppressLint("NewApi")
         protected void handleResize(final int width, final int height) {
@@ -1191,7 +1118,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * ミラーモードをセット
          *
-         * @param mirror
          */
         protected void handleMirror(final int mirror) {
             mMirror = mirror;
@@ -1209,8 +1135,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         /**
          * handleMirrorの下請け
          *
-         * @param client
-         * @param mirror
          */
         protected void setMirror(final RendererSurfaceRec client, final int mirror) {
             RendererHolder.setMirror(client.mMvpMatrix, mirror);
@@ -1301,7 +1225,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 //			if (DEBUG) Log.v(TAG, "captureTask start");
             synchronized (mSync) {
                 // 描画スレッドが実行されるまで待機
-                for (; !isRunning && !mRendererTask.isFinished(); ) {
+                while (!isRunning && !mRendererTask.isFinished()) {
                     try {
                         mSync.wait(1000);
                     } catch (final InterruptedException e) {
@@ -1327,7 +1251,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
 //			if (DEBUG) Log.v(TAG, "captureTask finished");
         }
 
-        private final void init() {
+        private void init() {
             eglBase = EGLBase.createFrom(3,
                     mRendererTask.getContext(), false, 0, false);
             captureSurface = eglBase.createOffscreen(
@@ -1337,12 +1261,12 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
             setupCaptureDrawer(drawer);
         }
 
-        private final void captureLoopGLES2() {
+        private void captureLoopGLES2() {
             int width = -1, height = -1;
             ByteBuffer buf = null;
             int captureCompression = DEFAULT_CAPTURE_COMPRESSION;
 //			if (DEBUG) Log.v(TAG, "captureTask loop");
-            for (; isRunning; ) {
+            while (isRunning) {
                 synchronized (mSync) {
                     if (mCaptureStream == null) {
                         try {
@@ -1417,13 +1341,13 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
             }
         }
 
-        @TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
-        private final void captureLoopGLES3() {
+        @androidx.annotation.RequiresApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
+        private void captureLoopGLES3() {
             int width = -1, height = -1;
             ByteBuffer buf = null;
             int captureCompression = 90;
 //			if (DEBUG) Log.v(TAG, "captureTask loop");
-            for (; isRunning; ) {
+            while (isRunning) {
                 synchronized (mSync) {
                     if (mCaptureStream == null) {
                         try {
@@ -1499,7 +1423,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
             }
         }
 
-        private final void release() {
+        private void release() {
             if (captureSurface != null) {
                 captureSurface.makeCurrent();
                 captureSurface.release();
@@ -1541,8 +1465,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * 現在のモデルビュー変換行列をxy平面で指定した角度回転させる
      *
-     * @param mvp
-     * @param degrees
      */
     protected static void rotate(final float[] mvp, final int degrees) {
         if ((degrees % 180) != 0) {
@@ -1553,8 +1475,6 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
     /**
      * モデルビュー変換行列にxy平面で指定した角度回転させた回転行列をセットする
      *
-     * @param mvp
-     * @param degrees
      */
     protected static void setRotation(final float[] mvp, final int degrees) {
         Matrix.setIdentityM(mvp, 0);

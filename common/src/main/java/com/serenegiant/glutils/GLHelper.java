@@ -45,7 +45,6 @@ public final class GLHelper {
     /**
      * OpenGL|ESのエラーをチェックしてlogCatに出力する
      *
-     * @param op
      */
     public static void checkGlError(final String op) {
         final int error = GLES20.glGetError();
@@ -62,9 +61,7 @@ public final class GLHelper {
     /**
      * テクスチャ名を生成, テクスチャユニットはGL_TEXTURE0, クランプ方法はGL_CLAMP_TO_EDGE
      *
-     * @param texTarget
      * @param filter_param テクスチャの補完方法を指定, min/mag共に同じ値になる, GL_LINEARとかGL_NEAREST
-     * @return
      */
     public static int initTex(final int texTarget, final int filter_param) {
         return initTex(texTarget, GLES20.GL_TEXTURE0,
@@ -74,12 +71,10 @@ public final class GLHelper {
     /**
      * テクスチャ名を生成(GL_TEXTURE0のみ)
      *
-     * @param texTarget
      * @param texUnit    テクスチャユニット, GL_TEXTURE0...GL_TEXTURE31
      * @param min_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
      * @param mag_filter テクスチャの補間方法を指定, GL_LINEARとかGL_NEAREST
      * @param wrap       テクスチャのクランプ方法, GL_CLAMP_TO_EDGE
-     * @return
      */
     public static int initTex(final int texTarget, final int texUnit,
                               final int min_filter, final int mag_filter, final int wrap) {
@@ -99,10 +94,7 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param n            生成するテキスチャ名の数, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
-     * @param texTarget
-     * @param filter_param
-     * @return
+     * @param n 生成するテキスチャ名の数, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int n,
                                   final int texTarget, final int filter_param) {
@@ -114,10 +106,7 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param texIds       テクスチャ名配列, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
-     * @param texTarget
-     * @param filter_param
-     * @return
+     * @param texIds テクスチャ名配列, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int filter_param) {
@@ -129,12 +118,7 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param n          生成するテキスチャ名の数, 最大32
-     * @param texTarget
-     * @param min_filter
-     * @param mag_filter
-     * @param wrap
-     * @return
+     * @param n 生成するテキスチャ名の数, 最大32
      */
     public static int[] initTexes(final int n,
                                   final int texTarget, final int min_filter, final int mag_filter, final int wrap) {
@@ -145,12 +129,7 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(前から順にGL_TEXTURE0, GL_TEXTURE1, ...)
      *
-     * @param texIds     テクスチャ名配列, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
-     * @param texTarget
-     * @param min_filter
-     * @param mag_filter
-     * @param wrap
-     * @return
+     * @param texIds テクスチャ名配列, 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int min_filter, final int mag_filter, final int wrap) {
@@ -170,13 +149,7 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(こっちは全部同じテクスチャユニット)
      *
-     * @param n          最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
-     * @param texTarget
-     * @param texUnit
-     * @param min_filter
-     * @param mag_filter
-     * @param wrap
-     * @return
+     * @param n 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int n,
                                   final int texTarget, final int texUnit,
@@ -189,11 +162,7 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(こっちは全部同じテクスチャユニット)
      *
-     * @param texIds       最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
-     * @param texTarget
-     * @param texUnit
-     * @param filter_param
-     * @return
+     * @param texIds 最大で32個(GL_MAX_TEXTURE_IMAGE_UNITS以下)
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int texUnit, final int filter_param) {
@@ -205,13 +174,6 @@ public final class GLHelper {
     /**
      * テクスチャ名配列を生成(こっちは全部同じテクスチャユニット)
      *
-     * @param texIds
-     * @param texTarget
-     * @param texUnit
-     * @param min_filter
-     * @param mag_filter
-     * @param wrap
-     * @return
      */
     public static int[] initTexes(final int[] texIds,
                                   final int texTarget, final int texUnit,
@@ -329,10 +291,8 @@ public final class GLHelper {
     /**
      * load, compile and link shader from Assets files
      *
-     * @param context
      * @param vss_asset source file name in Assets of vertex shader
      * @param fss_asset source file name in Assets of fragment shader
-     * @return
      */
     public static int loadShader(final Context context,
                                  final String vss_asset, final String fss_asset) {
@@ -352,7 +312,6 @@ public final class GLHelper {
      *
      * @param vss source of vertex shader
      * @param fss source of fragment shader
-     * @return
      */
     public static int loadShader(final String vss, final String fss) {
 //		if (DEBUG) Log.v(TAG, "loadShader:");

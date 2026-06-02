@@ -47,9 +47,7 @@ public abstract class EglTask extends MessageTask {
     }
 
     /**
-     * @param flags
-     * @param maxClientVersion
-     * @param sharedContext
+     *
      */
     @Override
     protected void onInit(final int flags,

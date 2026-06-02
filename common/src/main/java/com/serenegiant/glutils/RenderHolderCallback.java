@@ -24,9 +24,9 @@ import android.view.Surface;
  * RenderHolderのコールバックリスナー
  */
 public interface RenderHolderCallback {
-    public void onCreate(Surface surface);
+    void onCreate(Surface surface);
 
-    public void onFrameAvailable();
+    void onFrameAvailable();
 
-    public void onDestroy();
+    void onDestroy();
 }

@@ -49,15 +49,15 @@ public final class RenderHandler extends Handler {
         return createHandler("RenderThread");
     }
 
-    public static final RenderHandler createHandler(final String name) {
+    public static RenderHandler createHandler(final String name) {
 //		if (DEBUG) Log.v(TAG, "createHandler:name=" + name);
         final RenderThread thread = new RenderThread(name);
         thread.start();
         return thread.getHandler();
     }
 
-    public final void setEglContext(final EGLBase.IContext sharedContext,
-                                    final int tex_id, final Object surface, final boolean isRecordable) {
+    public void setEglContext(final EGLBase.IContext sharedContext,
+                              final int tex_id, final Object surface, final boolean isRecordable) {
 //		if (DEBUG) Log.i(TAG, "RenderHandler:setEglContext:");
         if (!(surface instanceof Surface)
                 && !(surface instanceof SurfaceTexture)
@@ -68,19 +68,19 @@ public final class RenderHandler extends Handler {
                 isRecordable ? 1 : 0, 0, new ContextParams(sharedContext, surface)));
     }
 
-    public final void draw() {
+    public void draw() {
         sendMessage(obtainMessage(MSG_RENDER_DRAW, mTexId, 0, null));
     }
 
-    public final void draw(final int tex_id) {
+    public void draw(final int tex_id) {
         sendMessage(obtainMessage(MSG_RENDER_DRAW, tex_id, 0, null));
     }
 
-    public final void draw(final float[] tex_matrix) {
+    public void draw(final float[] tex_matrix) {
         sendMessage(obtainMessage(MSG_RENDER_DRAW, mTexId, 0, tex_matrix));
     }
 
-    public final void draw(final int tex_id, final float[] tex_matrix) {
+    public void draw(final int tex_id, final float[] tex_matrix) {
         sendMessage(obtainMessage(MSG_RENDER_DRAW, tex_id, 0, tex_matrix));
     }
 
@@ -95,7 +95,7 @@ public final class RenderHandler extends Handler {
         }
     }
 
-    public final void release() {
+    public void release() {
 //		if (DEBUG) Log.i(TAG, "release:");
         removeMessages(MSG_RENDER_SET_GLCONTEXT);
         removeMessages(MSG_RENDER_DRAW);
@@ -103,7 +103,7 @@ public final class RenderHandler extends Handler {
     }
 
     @Override
-    public final void handleMessage(final Message msg) {
+    public void handleMessage(final Message msg) {
         switch (msg.what) {
             case MSG_RENDER_SET_GLCONTEXT:
                 final ContextParams params = (ContextParams) msg.obj;
@@ -132,14 +132,7 @@ public final class RenderHandler extends Handler {
         mThread = thread;
     }
 
-    private static final class ContextParams {
-        final EGLBase.IContext sharedContext;
-        final Object surface;
-
-        public ContextParams(final EGLBase.IContext sharedContext, final Object surface) {
-            this.sharedContext = sharedContext;
-            this.surface = surface;
-        }
+    private record ContextParams(EGLBase.IContext sharedContext, Object surface) {
     }
 
     /**
@@ -159,7 +152,7 @@ public final class RenderHandler extends Handler {
             super(name);
         }
 
-        public final RenderHandler getHandler() {
+        public RenderHandler getHandler() {
             synchronized (mSync) {
                 // create rendering thread
                 try {
@@ -173,11 +166,9 @@ public final class RenderHandler extends Handler {
         /**
          * Set shared context and Surface
          *
-         * @param shardContext
-         * @param surface
          */
-        public final void handleSetEglContext(final EGLBase.IContext shardContext,
-                                              final Object surface, final boolean isRecordable) {
+        public void handleSetEglContext(final EGLBase.IContext shardContext,
+                                        final Object surface, final boolean isRecordable) {
 //    		if (DEBUG) Log.i(TAG_THREAD, "setEglContext:");
             release();
             synchronized (mSync) {
@@ -205,8 +196,6 @@ public final class RenderHandler extends Handler {
         /**
          * drawing
          *
-         * @param tex_id
-         * @param tex_matrix
          */
         public void handleDraw(final int tex_id, final float[] tex_matrix) {
 //    		if (DEBUG) Log.i(TAG_THREAD, "draw");
@@ -218,7 +207,7 @@ public final class RenderHandler extends Handler {
         }
 
         @Override
-        public final void run() {
+        public void run() {
 //			if (DEBUG) Log.v(TAG_THREAD, "started");
             Looper.prepare();
             synchronized (mSync) {
@@ -234,7 +223,7 @@ public final class RenderHandler extends Handler {
 //			if (DEBUG) Log.v(TAG_THREAD, "finished");
         }
 
-        private final void release() {
+        private void release() {
 //    		if (DEBUG) Log.v(TAG_THREAD, "release:");
             if (mDrawer != null) {
                 mDrawer.release();
@@ -257,7 +246,7 @@ public final class RenderHandler extends Handler {
         /**
          * Fill black on specific Surface
          */
-        private final void clear() {
+        private void clear() {
 //    		if (DEBUG) Log.v(TAG_THREAD, "clear:");
             mTargetSurface.makeCurrent();
             GLES20.glClearColor(0, 0, 0, 1);

@@ -20,8 +20,8 @@ package com.serenegiant.utils;
  */
 
 public class StorageInfo {
-    public long totalBytes;
-    public long freeBytes;
+    public final long totalBytes;
+    public final long freeBytes;
 
     public StorageInfo(final long total, final long free) {
         totalBytes = total;

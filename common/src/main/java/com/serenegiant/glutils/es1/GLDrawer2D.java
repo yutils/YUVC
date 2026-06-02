@@ -72,7 +72,6 @@ public class GLDrawer2D implements IDrawer2D {
     /**
      * モデルビュー変換行列を取得(内部配列を直接返すので変更時は要注意)
      *
-     * @return
      */
     @Override
     public float[] getMvpMatrix() {
@@ -83,8 +82,6 @@ public class GLDrawer2D implements IDrawer2D {
      * モデルビュー変換行列に行列を割り当てる
      *
      * @param matrix 領域チェックしていないのでoffsetから16個以上必須
-     * @param offset
-     * @return
      */
     @Override
     public IDrawer2D setMvpMatrix(final float[] matrix, final int offset) {
@@ -96,7 +93,6 @@ public class GLDrawer2D implements IDrawer2D {
      * モデルビュー変換行列のコピーを取得
      *
      * @param matrix 領域チェックしていないのでoffsetから16個以上必須
-     * @param offset
      */
     @Override
     public void getMvpMatrix(final float[] matrix, final int offset) {

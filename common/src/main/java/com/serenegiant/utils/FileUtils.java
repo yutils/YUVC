@@ -34,7 +34,7 @@ import java.util.Locale;
 public class FileUtils {
     private static final String TAG = FileUtils.class.getSimpleName();
 
-    public static String DIR_NAME = "UsbWebCamera";
+    public static final String DIR_NAME = "UsbWebCamera";
     private static final SimpleDateFormat mDateTimeFormat = new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US);
 
 
@@ -50,14 +50,14 @@ public class FileUtils {
      * @param ext  .mp4 .png または .jpeg
      * @return 書き込み出来なければnullを返す
      */
-    public static final File getCaptureFile(final Context context,
-                                            final String type, final String ext, final int saveTreeId) {
+    public static File getCaptureFile(final Context context,
+                                      final String type, final String ext, final int saveTreeId) {
 
         return getCaptureFile(context, type, null, ext, saveTreeId);
     }
 
-    public static final File getCaptureFile(final Context context,
-                                            final String type, final String prefix, final String ext, final int saveTreeId) {
+    public static File getCaptureFile(final Context context,
+                                      final String type, final String prefix, final String ext, final int saveTreeId) {
 
         // 保存先のファイル名を生成
         File result = null;
@@ -91,8 +91,8 @@ public class FileUtils {
     }
 
     @SuppressLint("NewApi")
-    public static final File getCaptureDir(final Context context,
-                                           final String type, final int saveTreeId) {
+    public static File getCaptureDir(final Context context,
+                                     final String type, final int saveTreeId) {
 
 //		Log.i(TAG, "getCaptureDir:saveTreeId=" + saveTreeId + ", context=" + context);
         File result = null;
@@ -114,9 +114,8 @@ public class FileUtils {
     /**
      * 現在の日時を表す文字列を取得する
      *
-     * @return
      */
-    public static final String getDateTimeString() {
+    public static String getDateTimeString() {
         final GregorianCalendar now = new GregorianCalendar();
         return mDateTimeFormat.format(now.getTime());
     }
@@ -138,7 +137,7 @@ public class FileUtils {
                 if (line.contains("asec")) continue;
 
                 if (line.contains("fat")) {//external card
-                    final String columns[] = line.split(" ");
+                    final String[] columns = line.split(" ");
                     if (columns != null && (columns.length > 1) && !TextUtils.isEmpty(columns[1])) {
                         externalpath = columns[1];
                         if (!externalpath.endsWith("/")) {
@@ -146,7 +145,7 @@ public class FileUtils {
                         }
                     }
                 } else if (line.contains("fuse")) {//internal storage
-                    final String columns[] = line.split(" ");
+                    final String[] columns = line.split(" ");
                     if (columns != null && columns.length > 1) {
                         internalpath = internalpath.concat("[" + columns[1] + "]");
                     }
@@ -161,18 +160,15 @@ public class FileUtils {
     }
 
     // 外部ストレージの空き容量の制限(1分に10MBとみなす。実際は7〜8MB)
-    public static float FREE_RATIO = 0.03f;                    // 空き領域が3%より大きいならOK
-    public static float FREE_SIZE_OFFSET = 20 * 1024 * 1024;
-    public static float FREE_SIZE = 300 * 1024 * 1024;        // 空き領域が300MB以上ならOK
-    public static float FREE_SIZE_MINUTE = 40 * 1024 * 1024;    // 1分当たりの動画容量(5Mbpsで38MBぐらいなので)
+    public static final float FREE_RATIO = 0.03f;                    // 空き領域が3%より大きいならOK
+    public static final float FREE_SIZE_OFFSET = 20 * 1024 * 1024;
+    public static final float FREE_SIZE = 300 * 1024 * 1024;        // 空き領域が300MB以上ならOK
+    public static final float FREE_SIZE_MINUTE = 40 * 1024 * 1024;    // 1分当たりの動画容量(5Mbpsで38MBぐらいなので)
     public static long CHECK_INTERVAL = 45 * 1000L;    // 空き容量,EOSのチェクする間隔[ミリ秒](=45秒)
 
     /**
      * ストレージの情報を取得
      *
-     * @param context
-     * @param type
-     * @param save_tree_id
      * @return アクセスできなければnull
      */
 
@@ -202,8 +198,8 @@ public class FileUtils {
      *
      * @return 使用可能であればtrue
      */
-    public static final boolean checkFreeSpace(final Context context,
-                                               final long max_duration, final long start_time, final int save_tree_id) {
+    public static boolean checkFreeSpace(final Context context,
+                                         final long max_duration, final long start_time, final int save_tree_id) {
 //		Log.i(TAG, "checkFreeSpace:save_tree_id=" + save_tree_id + ", context=" + context);
         if (context == null) return false;
         return checkFreeSpace(context, FREE_RATIO,
@@ -220,8 +216,8 @@ public class FileUtils {
      * @param minFree 最小空き容量[バイト]
      * @return 使用可能であればtrue
      */
-    public static final boolean checkFreeSpace(final Context context,
-                                               final float ratio, final float minFree, final int save_tree_id) {
+    public static boolean checkFreeSpace(final Context context,
+                                         final float ratio, final float minFree, final int save_tree_id) {
 
 //    	if (DEBUG) Log.v(TAG, String.format("checkFreeSpace:ratio=%f,min=%f", ratio, minFree));
 //		Log.i(TAG, "checkFreeSpace:context=" + context + ", save_tree_id=" + save_tree_id);
@@ -255,13 +251,10 @@ public class FileUtils {
     /**
      * 使用可能な空き容量を取得
      *
-     * @param context
-     * @param type         Environment.DIRECTORY_DCIM等
-     * @param save_tree_id
-     * @return
+     * @param type Environment.DIRECTORY_DCIM等
      */
-    public static final long getAvailableFreeSpace(final Context context,
-                                                   final String type, final int save_tree_id) {
+    public static long getAvailableFreeSpace(final Context context,
+                                             final String type, final int save_tree_id) {
 
         long result = 0;
         if (context != null) {
@@ -276,13 +269,10 @@ public class FileUtils {
     /**
      * 使用可能な空き容量の割合を取得
      *
-     * @param context
-     * @param type         Environment.DIRECTORY_DCIM等
-     * @param save_tree_id
-     * @return
+     * @param type Environment.DIRECTORY_DCIM等
      */
-    public static final float getFreeRatio(final Context context,
-                                           final String type, final int save_tree_id) {
+    public static float getFreeRatio(final Context context,
+                                     final String type, final int save_tree_id) {
 
         if (context != null) {
             final File dir = getCaptureDir(context, type, save_tree_id);
@@ -299,10 +289,8 @@ public class FileUtils {
     /**
      * ファイル名末尾の拡張子を取り除く
      *
-     * @param path
-     * @return
      */
-    public static final String removeFileExtension(final String path) {
+    public static String removeFileExtension(final String path) {
         final int ix = !TextUtils.isEmpty(path) ? path.lastIndexOf(".") : -1;
         if (ix > 0) {
             return path.substring(0, ix);
@@ -316,12 +304,10 @@ public class FileUtils {
      * pathがnullまたは空文字なら何もしない
      * 拡張子がなければ新しい拡張子を付与する
      *
-     * @param path
      * @param newExt ドット付きの拡張子文字列
-     * @return
      */
-    public static final String replaceFileExtension(final String path,
-                                                    final String newExt) {
+    public static String replaceFileExtension(final String path,
+                                              final String newExt) {
         if (!TextUtils.isEmpty(path)) {
             final int ix = path.lastIndexOf(".");
             if (ix > 0) {

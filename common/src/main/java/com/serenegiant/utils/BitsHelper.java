@@ -27,8 +27,6 @@ public final class BitsHelper {
     /**
      * 各ビット列の立っているビット数を数える
      *
-     * @param v
-     * @return
      */
     public static int countBits(byte v) {
         int count = (v & 0x55) + ((v >>> 1) & 0x55);
@@ -39,8 +37,6 @@ public final class BitsHelper {
     /**
      * 各ビット列の立っているビット数を数える
      *
-     * @param v
-     * @return
      */
     public static int countBits(short v) {
         int count = (v & 0x5555) + ((v >>> 1) & 0x5555);
@@ -52,8 +48,6 @@ public final class BitsHelper {
     /**
      * 各ビット列の立っているビット数を数える
      *
-     * @param v
-     * @return
      */
     public static int countBits(int v) {
         int count = (v & 0x55555555) + ((v >>> 1) & 0x55555555);
@@ -66,8 +60,6 @@ public final class BitsHelper {
     /**
      * 各ビット列の立っているビット数を数える
      *
-     * @param v
-     * @return
      */
     public static int countBits(long v) {
         long count = (v & 0x5555555555555555L) + ((v >>> 1) & 0x5555555555555555L);
@@ -81,8 +73,6 @@ public final class BitsHelper {
     /**
      * 最大有効ビット数MSB(Most Significant Bit)を取得
      *
-     * @param v
-     * @return
      */
     public static int MSB(byte v) {
         if (v == 0) return 0;
@@ -95,8 +85,6 @@ public final class BitsHelper {
     /**
      * 最大有効ビット数MSB(Most Significant Bit)を取得
      *
-     * @param v
-     * @return
      */
     public static int MSB(short v) {
         if (v == 0) return 0;
@@ -110,8 +98,6 @@ public final class BitsHelper {
     /**
      * 最大有効ビット数MSB(Most Significant Bit)を取得
      *
-     * @param v
-     * @return
      */
     public static int MSB(int v) {
         if (v == 0) return 0;
@@ -127,8 +113,6 @@ public final class BitsHelper {
      * 最大有効ビット数MSB(Most Significant Bit)を取得</br>
      * 立っているビットの中での最大ビット位置
      *
-     * @param v
-     * @return
      */
     public static int MSB(long v) {
         if (v == 0) return 0;
@@ -145,8 +129,6 @@ public final class BitsHelper {
      * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
      * 立っているビットの最小ビット位置
      *
-     * @param v
-     * @return
      */
     public static int LSB(byte v) {
         if (v == 0) return 0;
@@ -160,8 +142,6 @@ public final class BitsHelper {
      * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
      * 立っているビットの最小ビット位置
      *
-     * @param v
-     * @return
      */
     public static int LSB(short v) {
         if (v == 0) return 0;
@@ -176,8 +156,6 @@ public final class BitsHelper {
      * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
      * 立っているビットの最小ビット位置
      *
-     * @param v
-     * @return
      */
     public static int LSB(int v) {
         if (v == 0) return 0;
@@ -193,8 +171,6 @@ public final class BitsHelper {
      * 最小有効ビット数LSB(Least Significant Bit)を取得</br>
      * 立っているビットの最小ビット位置
      *
-     * @param v
-     * @return
      */
     public static int LSB(long v) {
         if (v == 0) return 0;
@@ -210,8 +186,6 @@ public final class BitsHelper {
     /**
      * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
      *
-     * @param v
-     * @return
      */
     public static int squareBits(byte v) {
         if (v == 0) return 0;
@@ -221,8 +195,6 @@ public final class BitsHelper {
     /**
      * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
      *
-     * @param v
-     * @return
      */
     public static int squareBits(short v) {
         if (v == 0) return 0;
@@ -232,8 +204,6 @@ public final class BitsHelper {
     /**
      * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
      *
-     * @param v
-     * @return
      */
     public static int squareBits(int v) {
         if (v == 0) return 0;
@@ -243,8 +213,6 @@ public final class BitsHelper {
     /**
      * 指定した値をよりも大きいか等しい最小の2のべき乗数を求める
      *
-     * @param v
-     * @return
      */
     public static int squareBits(long v) {
         if (v == 0) return 0;

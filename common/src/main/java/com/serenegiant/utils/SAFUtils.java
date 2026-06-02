@@ -19,7 +19,6 @@ package com.serenegiant.utils;
  */
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -58,20 +57,15 @@ public class SAFUtils {
      * Storage Access Framework関係の処理を行うためのdelegater
      */
     public interface handleOnResultDelegater {
-        public boolean onResult(final int requestCode, final Uri uri, final Intent data);
+        boolean onResult(final int requestCode, final Uri uri, final Intent data);
 
-        public void onFailed(final int requestCode, final Intent data);
+        void onFailed(final int requestCode, final Intent data);
     }
 
     /**
      * ActivityまたはFragmentの#onActivityResultメソッドの処理をdelegaterで
      * 処理するためのヘルパーメソッド
      *
-     * @param context
-     * @param requestCode
-     * @param resultCode
-     * @param data
-     * @param delegater
      * @return true if successfully handled, false otherwise
      */
     public static boolean handleOnResult(final Context context,
@@ -102,8 +96,6 @@ public class SAFUtils {
     /**
      * uriを保存する際に使用する共有プレファレンスのキー名を要求コードから生成する
      *
-     * @param requestCode
-     * @return
      */
 
     private static String getKey(final int requestCode) {
@@ -113,9 +105,6 @@ public class SAFUtils {
     /**
      * uriを共有プレファレンスに保存する
      *
-     * @param context
-     * @param key
-     * @param uri
      */
     private static void saveUri(final Context context,
                                 final String key, final Uri uri) {
@@ -128,9 +117,6 @@ public class SAFUtils {
     /**
      * 共有プレファレンスの保存しているuriを取得する
      *
-     * @param context
-     * @param key
-     * @return
      */
 
     private static Uri loadUri(final Context context, final String key) {
@@ -149,8 +135,6 @@ public class SAFUtils {
     /**
      * 共有プレファレンスに保存しているuriを消去する
      *
-     * @param context
-     * @param key
      */
     private static void clearUri(final Context context, final String key) {
         final SharedPreferences pref = context.getSharedPreferences(context.getPackageName(), 0);
@@ -167,11 +151,8 @@ public class SAFUtils {
      * ファイル読み込み用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param activity
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestOpenDocument(final Activity activity,
                                            final String mime, final int requestCode) {
 
@@ -184,11 +165,8 @@ public class SAFUtils {
      * ファイル読み込み用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param activity
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestOpenDocument(final FragmentActivity activity,
                                            final String mime, final int requestCode) {
 
@@ -201,12 +179,9 @@ public class SAFUtils {
      * ファイル読み込み用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param fragment
-     * @param mime
-     * @param requestCode
      */
     @Deprecated
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestOpenDocument(final android.app.Fragment fragment,
                                            final String mime, final int requestCode) {
 
@@ -219,11 +194,8 @@ public class SAFUtils {
      * ファイル読み込み用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param fragment
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestOpenDocument(final androidx.fragment.app.Fragment fragment,
                                            final String mime, final int requestCode) {
 
@@ -236,10 +208,8 @@ public class SAFUtils {
      * ファイル読み込み用のUriを要求するヘルパーメソッド
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param mime
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     private static Intent prepareOpenDocumentIntent(final String mime) {
         final Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType(mime);
@@ -250,11 +220,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param activity
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final Activity activity,
                                              final String mime, final int requestCode) {
 
@@ -267,12 +234,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param activity
-     * @param mime
-     * @param defaultName
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final Activity activity,
                                              final String mime, final String defaultName, final int requestCode) {
 
@@ -285,11 +248,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param activity
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final FragmentActivity activity,
                                              final String mime, final int requestCode) {
 
@@ -302,12 +262,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param activity
-     * @param mime
-     * @param defaultName
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final FragmentActivity activity,
                                              final String mime, final String defaultName, final int requestCode) {
 
@@ -320,11 +276,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param fragment
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final android.app.Fragment fragment,
                                              final String mime, final int requestCode) {
 
@@ -337,12 +290,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param fragment
-     * @param mime
-     * @param defaultName
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final android.app.Fragment fragment,
                                              final String mime, final String defaultName, final int requestCode) {
 
@@ -355,11 +304,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param fragment
-     * @param mime
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final androidx.fragment.app.Fragment fragment,
                                              final String mime, final int requestCode) {
 
@@ -372,12 +318,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param fragment
-     * @param mime
-     * @param defaultName
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static void requestCreateDocument(final androidx.fragment.app.Fragment fragment,
                                              final String mime, final String defaultName, final int requestCode) {
 
@@ -390,11 +332,8 @@ public class SAFUtils {
      * ファイル保存用のUriを要求するヘルパーメソッド
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param mime
-     * @param defaultName
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     private static Intent prepareCreateDocument(final String mime, final String defaultName) {
         final Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
         intent.setType(mime);
@@ -408,11 +347,8 @@ public class SAFUtils {
      * ファイル削除要求
      * KITKAT以降で個別のファイル毎にパーミッション要求する場合
      *
-     * @param context
-     * @param uri
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static boolean requestDeleteDocument(final Context context, final Uri uri) {
         try {
             return BuildCheck.isKitKat()
@@ -425,11 +361,8 @@ public class SAFUtils {
     /**
      * requestCodeに対応するUriへアクセス可能かどうか
      *
-     * @param context
-     * @param requestCode
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.KITKAT)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.KITKAT)
     public static boolean hasStorageAccess(final Context context,
                                            final int requestCode) {
 
@@ -455,11 +388,9 @@ public class SAFUtils {
     /**
      * requestCodeに対応するUriへのアクセス要求を行う
      *
-     * @param activity
-     * @param requestCode
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final Activity activity,
                                            final int requestCode) {
 
@@ -477,11 +408,9 @@ public class SAFUtils {
     /**
      * requestCodeに対応するUriへのアクセス要求を行う
      *
-     * @param activity
-     * @param requestCode
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final FragmentActivity activity,
                                            final int requestCode) {
 
@@ -499,12 +428,10 @@ public class SAFUtils {
     /**
      * requestCodeに対応するUriへのアクセス要求を行う
      *
-     * @param fragment
-     * @param requestCode
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
     @Deprecated
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final android.app.Fragment fragment,
                                            final int requestCode) {
 
@@ -519,11 +446,9 @@ public class SAFUtils {
     /**
      * requestCodeに対応するUriへのアクセス要求を行う
      *
-     * @param fragment
-     * @param requestCode
      * @return 既にrequestCodeに対応するUriが存在していればそれを返す, 存在していなければパーミッション要求をしてnullを返す
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccess(final androidx.fragment.app.Fragment fragment,
                                            final int requestCode) {
 
@@ -542,11 +467,8 @@ public class SAFUtils {
     /**
      * requestCodeに対応するUriが存在していて恒常的パーミッションがあればそれを返す, なければnullを返す
      *
-     * @param context
-     * @param requestCode
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
 
     public static Uri getStorageUri(final Context context,
                                     final int requestCode) {
@@ -576,9 +498,8 @@ public class SAFUtils {
     /**
      * requestStorageAccessの下請け
      *
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     private static Intent prepareStorageAccessPermission() {
         return new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
     }
@@ -586,12 +507,9 @@ public class SAFUtils {
     /**
      * 恒常的にアクセスできるようにパーミッションを要求する
      *
-     * @param context
-     * @param treeUri
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccessPermission(final Context context,
                                                      final int requestCode, final Uri treeUri) {
 
@@ -603,13 +521,9 @@ public class SAFUtils {
     /**
      * 恒常的にアクセスできるようにパーミッションを要求する
      *
-     * @param context
-     * @param treeUri
-     * @param flags
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static Uri requestStorageAccessPermission(final Context context,
                                                      final int requestCode, final Uri treeUri, final int flags) {
 
@@ -625,10 +539,8 @@ public class SAFUtils {
     /**
      * 恒常的にアクセスできるように取得したパーミッションを開放する
      *
-     * @param context
-     * @param requestCode
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static void releaseStorageAccessPermission(final Context context,
                                                       final int requestCode) {
 
@@ -645,15 +557,12 @@ public class SAFUtils {
 
     //================================================================================
     public interface FileFilter {
-        public boolean accept(final DocumentFile file);
+        boolean accept(final DocumentFile file);
     }
 
     /**
      * 指定したidに対応するUriが存在する時に対応するDocumentFileを返す
      *
-     * @param context
-     * @param treeId
-     * @return
      */
 
     public static DocumentFile getStorage(final Context context,
@@ -666,9 +575,7 @@ public class SAFUtils {
      * 指定したidに対応するUriが存在して書き込み可能であればその下にディレクトリを生成して
      * そのディレクトリを示すDocumentFileオブジェクトを返す
      *
-     * @param context
-     * @param treeId
-     * @param dirs    スラッシュ(`/`)で区切られたパス文字列
+     * @param dirs スラッシュ(`/`)で区切られたパス文字列
      * @return 一番下のディレクトリに対応するDocumentFile, Uriが存在しないときや書き込めない時はnull
      */
 
@@ -710,9 +617,6 @@ public class SAFUtils {
      * 指定したDocumentFileが書き込み可能であればその下にディレクトリを生成して
      * そのディレクトリを示すDocumentFileオブジェクトを返す
      *
-     * @param context
-     * @param parent
-     * @param dirs
      * @return 書き込みができなければnull
      */
     public static DocumentFile getStorage(final Context context,
@@ -747,18 +651,14 @@ public class SAFUtils {
     /**
      * 指定したディレクトリ配下に存在するファイルの一覧を取得
      *
-     * @param context
-     * @param dir
-     * @param filter  nullなら存在するファイルを全て追加
-     * @return
-     * @throws IOException
+     * @param filter nullなら存在するファイルを全て追加
      */
 
     public static Collection<DocumentFile> listFiles(final Context context,
                                                      final DocumentFile dir,
                                                      final SAFUtils.FileFilter filter) throws IOException {
 
-        final Collection<DocumentFile> result = new ArrayList<DocumentFile>();
+        final Collection<DocumentFile> result = new ArrayList<>();
         if (dir.isDirectory()) {
             final DocumentFile[] files = dir.listFiles();
             for (final DocumentFile file : files) {
@@ -774,9 +674,6 @@ public class SAFUtils {
      * 全容量と空き容量を返す
      * ディレクトリでない場合やアクセス出来ない場合はnullを返す
      *
-     * @param context
-     * @param dir
-     * @return
      */
     @SuppressLint("NewApi")
 
@@ -815,14 +712,9 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時に対応するファイルを参照するためのDocumentFileオブジェクトを生成する
      *
-     * @param context
-     * @param treeId
-     * @param mime
-     * @param name
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static DocumentFile getStorageFile(final Context context,
                                               final int treeId, final String mime, final String name) throws IOException {
 
@@ -832,14 +724,9 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時に対応するファイルを参照するためのDocumentFileオブジェクトを生成する
      *
-     * @param context
-     * @param treeId
-     * @param mime
-     * @param name
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static DocumentFile getStorageFile(final Context context,
                                               final int treeId, final String dirs,
                                               final String mime, final String name) throws IOException {
@@ -866,12 +753,6 @@ public class SAFUtils {
      * 指定したDocumentFileの下にファイルを生成する
      * dirsがnullまたは空文字列ならDocumentFile#createFileを呼ぶのと同じ
      *
-     * @param context
-     * @param parent
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
      */
     public static DocumentFile getStorageFile(final Context context,
                                               final DocumentFile parent, final String dirs,
@@ -896,14 +777,8 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
      *
-     * @param context
-     * @param treeId
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static OutputStream getStorageOutputStream(final Context context,
                                                       final int treeId,
                                                       final String mime, final String name) throws IOException {
@@ -914,15 +789,8 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
      *
-     * @param context
-     * @param treeId
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static OutputStream getStorageOutputStream(final Context context,
                                                       final int treeId, final String dirs,
                                                       final String mime, final String name) throws IOException {
@@ -950,13 +818,6 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
      *
-     * @param context
-     * @param parent
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
     public static OutputStream getStorageOutputStream(final Context context,
                                                       final DocumentFile parent, final String dirs,
@@ -983,14 +844,8 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下に入力用ファイルを生成してInputStreamとして返す
      *
-     * @param context
-     * @param treeId
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static InputStream getStorageInputStream(final Context context,
                                                     final int treeId,
                                                     final String mime, final String name) throws IOException {
@@ -1001,15 +856,8 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下の入力用ファイルをInputStreamとして返す
      *
-     * @param context
-     * @param treeId
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static InputStream getStorageInputStream(final Context context,
                                                     final int treeId, final String dirs,
                                                     final String mime, final String name) throws IOException {
@@ -1034,13 +882,6 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下に出力用ファイルを生成してOutputStreamとして返す
      *
-     * @param context
-     * @param parent
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
     public static InputStream getStorageInputStream(final Context context,
                                                     final DocumentFile parent, final String dirs,
@@ -1064,15 +905,8 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下に入力用ファイルを生成して入出力用のファイルディスクリプタを返す
      *
-     * @param context
-     * @param treeId
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
-     * @throws FileNotFoundException
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static ParcelFileDescriptor getStorageFileFD(final Context context,
                                                         final int treeId, final String dirs,
                                                         final String mime, final String name) throws IOException {
@@ -1100,13 +934,6 @@ public class SAFUtils {
     /**
      * 指定したDocumentFileの示すディレクトリが存在していれば入出力用のファイルディスクリプタを返す
      *
-     * @param context
-     * @param parent
-     * @param dirs
-     * @param mime
-     * @param name
-     * @return
-     * @throws IOException
      */
     public static ParcelFileDescriptor getStorageFileFD(final Context context,
                                                         final DocumentFile parent, final String dirs,
@@ -1135,12 +962,9 @@ public class SAFUtils {
     /**
      * 指定したidに対応するUriが存在する時にその下にファイルを生成するためのpathを返す
      *
-     * @param context
-     * @param treeId
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static File createStorageDir(final Context context,
                                         final int treeId) {
 
@@ -1160,14 +984,9 @@ public class SAFUtils {
     /**
      * 指定したidに対応するUriが存在する時にその下に指定したFileを生成して返す
      *
-     * @param context
-     * @param treeId
-     * @param mime
-     * @param fileName
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static File createStorageFile(final Context context,
                                          final int treeId, final String mime, final String fileName) {
 
@@ -1177,14 +996,9 @@ public class SAFUtils {
     /**
      * 指定したUriが存在する時にその下にファイルを生成するためのpathを返す
      *
-     * @param context
-     * @param treeUri
-     * @param mime
-     * @param fileName
-     * @return
      */
 
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static File createStorageFile(final Context context,
                                          final Uri treeUri, final String mime, final String fileName) {
         Log.i(TAG, "createStorageFile:" + fileName);
@@ -1205,13 +1019,8 @@ public class SAFUtils {
     /**
      * 指定したidに対応するUriが存在する時にその下に生成したファイルのrawファイルディスクリプタを返す
      *
-     * @param context
-     * @param treeId
-     * @param mime
-     * @param fileName
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static int createStorageFileFD(final Context context,
                                           final int treeId, final String mime, final String fileName) {
 
@@ -1222,13 +1031,8 @@ public class SAFUtils {
     /**
      * 指定したidに対応するUriが存在する時にその下に生成したファイルのrawファイルディスクリプタを返す
      *
-     * @param context
-     * @param treeUri
-     * @param mime
-     * @param fileName
-     * @return
      */
-    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+    @androidx.annotation.RequiresApi(Build.VERSION_CODES.LOLLIPOP)
     public static int createStorageFileFD(final Context context,
                                           final Uri treeUri, final String mime, final String fileName) {
 
@@ -1253,11 +1057,6 @@ public class SAFUtils {
      * 指定したDocumentFileが指し示すフォルダの下に指定した相対パスのディレクトリ階層を生成する
      * フォルダが存在していない時に書き込み可能でなければIOExceptionを投げる
      *
-     * @param context
-     * @param baseDoc
-     * @param dirs
-     * @return
-     * @throws IOException
      */
     public static DocumentFile getDocumentFile(Context context,
                                                final DocumentFile baseDoc, final String dirs)
@@ -1293,11 +1092,6 @@ public class SAFUtils {
      * 対応するDocumentFileを取得して返す
      * フォルダが存在していない時に書き込み可能でなければIOExceptionを投げる
      *
-     * @param context
-     * @param baseDoc
-     * @param uri
-     * @return
-     * @throws IOException
      */
     public static DocumentFile getDocumentFile(Context context,
                                                final DocumentFile baseDoc, final Uri uri)

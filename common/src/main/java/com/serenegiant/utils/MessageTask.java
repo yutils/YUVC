@@ -44,9 +44,6 @@ public abstract class MessageTask implements Runnable {
 
         /**
          * @param _request minus value is reserved internal use
-         * @param _arg1
-         * @param _arg2
-         * @param _obj
          */
         public Request(final int _request, final int _arg1, final int _arg2, final Object _obj) {
             request = _request;
@@ -100,8 +97,8 @@ public abstract class MessageTask implements Runnable {
      */
     public MessageTask() {
         mMaxRequest = -1;
-        mRequestPool = new LinkedBlockingQueue<Request>();
-        mRequestQueue = new LinkedBlockingDeque<Request>();
+        mRequestPool = new LinkedBlockingQueue<>();
+        mRequestQueue = new LinkedBlockingDeque<>();
     }
 
     /**
@@ -112,8 +109,8 @@ public abstract class MessageTask implements Runnable {
      */
     public MessageTask(final int init_num) {
         mMaxRequest = -1;
-        mRequestPool = new LinkedBlockingQueue<Request>();
-        mRequestQueue = new LinkedBlockingDeque<Request>();
+        mRequestPool = new LinkedBlockingQueue<>();
+        mRequestQueue = new LinkedBlockingDeque<>();
         for (int i = 0; i < init_num; i++) {
             if (!mRequestPool.offer(new Request())) break;
         }
@@ -128,8 +125,8 @@ public abstract class MessageTask implements Runnable {
      */
     public MessageTask(final int max_request, final int init_num) {
         mMaxRequest = max_request;
-        mRequestPool = new LinkedBlockingQueue<Request>(max_request);
-        mRequestQueue = new LinkedBlockingDeque<Request>(max_request);
+        mRequestPool = new LinkedBlockingQueue<>(max_request);
+        mRequestQueue = new LinkedBlockingDeque<>(max_request);
         for (int i = 0; i < init_num; i++) {
             if (!mRequestPool.offer(new Request())) break;
         }
@@ -139,9 +136,6 @@ public abstract class MessageTask implements Runnable {
      * 初期化要求。継承クラスのコンストラクタから呼び出すこと
      * パラメータはonInitに引き渡される
      *
-     * @param arg1
-     * @param arg2
-     * @param obj
      */
     protected void init(final int arg1, final int arg2, final Object obj) {
         mFinished = false;
@@ -201,7 +195,7 @@ public abstract class MessageTask implements Runnable {
 
     public boolean waitReady() {
         synchronized (mSync) {
-            for (; !mIsRunning && !mFinished; ) {
+            while (!mIsRunning && !mFinished) {
                 try {
                     mSync.wait(500);
                 } catch (final InterruptedException e) {
@@ -254,7 +248,7 @@ public abstract class MessageTask implements Runnable {
             }
         }
         LOOP:
-        for (; mIsRunning; ) {
+        while (mIsRunning) {
             try {
                 request = takeRequest();
                 switch (request.request) {
@@ -329,8 +323,6 @@ public abstract class MessageTask implements Runnable {
      * エラー処理。onErrorを呼び出す。
      * trueを返すと要求メッセージ処理ループを終了する
      *
-     * @param e
-     * @return
      */
     protected boolean callOnError(final Exception e) {
         try {
@@ -346,9 +338,6 @@ public abstract class MessageTask implements Runnable {
      * プールが空の場合は新規に生成する
      *
      * @param request minus values and zero are reserved
-     * @param arg1
-     * @param arg2
-     * @param obj
      * @return Request
      */
     protected Request obtain(final int request, final int arg1, final int arg2, final Object obj) {
@@ -368,9 +357,6 @@ public abstract class MessageTask implements Runnable {
      * offer request to run on worker thread
      *
      * @param request minus values and zero are reserved
-     * @param arg1
-     * @param arg2
-     * @param obj
      * @return true if success offer
      */
     public boolean offer(final int request, final int arg1, final int arg2, final Object obj) {
@@ -381,8 +367,6 @@ public abstract class MessageTask implements Runnable {
      * offer request to run on worker thread
      *
      * @param request minus values and zero are reserved
-     * @param arg1
-     * @param obj
      * @return true if success offer
      */
     public boolean offer(final int request, final int arg1, final Object obj) {
@@ -393,19 +377,17 @@ public abstract class MessageTask implements Runnable {
      * offer request to run on worker thread
      *
      * @param request minus values and zero are reserved
-     * @param arg1
-     * @param arg2
-     * @return true if success offer
      */
-    public boolean offer(final int request, final int arg1, final int arg2) {
-        return !mFinished && mIsRunning && mRequestQueue.offer(obtain(request, arg1, arg2, null));
+    public void offer(final int request, final int arg1, final int arg2) {
+        if (!mFinished && mIsRunning) {
+            mRequestQueue.offer(obtain(request, arg1, arg2, null));
+        }
     }
 
     /**
      * offer request to run on worker thread
      *
      * @param request minus values and zero are reserved
-     * @param arg1
      * @return true if success offer
      */
     public boolean offer(final int request, final int arg1) {
@@ -426,7 +408,6 @@ public abstract class MessageTask implements Runnable {
      * offer request to run on worker thread
      *
      * @param request minus values and zero are reserved
-     * @param obj
      * @return true if success offer
      */
     public boolean offer(final int request, final Object obj) {
@@ -437,8 +418,6 @@ public abstract class MessageTask implements Runnable {
      * offer request to run on worker thread on top of the request queue
      *
      * @param request minus values and zero are reserved
-     * @param arg1
-     * @param arg2
      */
     public boolean offerFirst(final int request, final int arg1, final int arg2, final Object obj) {
         return !mFinished && mIsRunning && mRequestQueue.offerFirst(obtain(request, arg1, arg2, obj));
@@ -449,20 +428,15 @@ public abstract class MessageTask implements Runnable {
      * caller thread is blocked until the request finished running on worker thread
      * FIXME このメソッドはMessageTaskを実行中のスレッド上で呼び出すとデッドロックする
      *
-     * @param request
-     * @param arg1
-     * @param arg2
-     * @param obj
-     * @return
      */
-    public Object offerAndWait(final int request, final int arg1, final int arg2, final Object obj) {
+    public void offerAndWait(final int request, final int arg1, final int arg2, final Object obj) {
         if (!mFinished && (request > REQUEST_TASK_NON)) {
             final Request req = obtain(REQUEST_TASK_RUN_AND_WAIT, arg1, arg2, obj);
             synchronized (req) {
                 req.request_for_result = request;
                 req.result = null;
                 mRequestQueue.offer(req);
-                for (; mIsRunning && (req.request_for_result != REQUEST_TASK_NON); ) {
+                while (mIsRunning && (req.request_for_result != REQUEST_TASK_NON)) {
                     try {
                         req.wait(100);
                     } catch (final InterruptedException e) {
@@ -470,16 +444,13 @@ public abstract class MessageTask implements Runnable {
                     }
                 }
             }
-            return req.result;
         } else {
-            return null;
         }
     }
 
     /**
      * request to run on worker thread
      *
-     * @param task
      * @return true if success queue
      */
     public boolean queueEvent(final Runnable task) {
@@ -532,7 +503,7 @@ public abstract class MessageTask implements Runnable {
                         if (interrupt && (mWorkerThread != null)) {
                             mWorkerThread.interrupt();
                         }
-                        for (; !mFinished; ) {
+                        while (!mFinished) {
                             try {
                                 mSync.wait(300);
                             } catch (final InterruptedException e) {
@@ -560,7 +531,6 @@ public abstract class MessageTask implements Runnable {
      * processRequest内でメッセージループを非常終了させるためのヘルパーメソッド
      * 単にTaskBreakをthrowするだけ
      *
-     * @throws TaskBreak
      */
     public void userBreak() throws TaskBreak {
         throw new TaskBreak();

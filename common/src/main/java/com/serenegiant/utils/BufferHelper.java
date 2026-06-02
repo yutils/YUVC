@@ -28,7 +28,7 @@ import java.nio.FloatBuffer;
 
 public class BufferHelper {
 
-    private static final char HEX[] = {
+    private static final char[] HEX = {
             '0', '1', '2', '3',
             '4', '5', '6', '7',
             '8', '9', 'a', 'b',
@@ -36,14 +36,14 @@ public class BufferHelper {
 
     private static final int BUF_LEN = 256;
 
-    public static final void dump(final String tag,
-                                  final ByteBuffer buffer, final int offset, final int size) {
+    public static void dump(final String tag,
+                            final ByteBuffer buffer, final int offset, final int size) {
 
         dump(tag, buffer, offset, size, false);
     }
 
-    public static final void dump(final String tag,
-                                  final ByteBuffer _buffer, final int offset, final int _size, final boolean findAnnexB) {
+    public static void dump(final String tag,
+                            final ByteBuffer _buffer, final int offset, final int _size, final boolean findAnnexB) {
 
         final byte[] dump = new byte[BUF_LEN];
 //		if (DEBUG) Log.i(TAG, "dump:" + buffer);
@@ -74,11 +74,11 @@ public class BufferHelper {
                 } while (index >= 0);
             }
         }
-        Log.i(tag, "dump:" + sb.toString());
+        Log.i(tag, "dump:" + sb);
     }
 
-    public static final void dump(final String tag,
-                                  final byte[] buffer, final int offset, final int _size, final boolean findAnnexB) {
+    public static void dump(final String tag,
+                            final byte[] buffer, final int offset, final int _size, final boolean findAnnexB) {
 
         final int n = buffer != null ? buffer.length : 0;
         if (n == 0) return;
@@ -98,7 +98,7 @@ public class BufferHelper {
                 }
             } while (index >= 0);
         }
-        Log.i(tag, "dump:" + sb.toString());
+        Log.i(tag, "dump:" + sb);
     }
 
     /**
@@ -116,7 +116,7 @@ public class BufferHelper {
      * @param len    検索するバイト数
      * @return 一致した先頭位置、一致しなければ-1
      */
-    public static final int byteComp(final byte[] array, final int offset, final byte[] search, final int len) {
+    public static int byteComp(final byte[] array, final int offset, final byte[] search, final int len) {
         int index = -1;
         final int n0 = array.length;
         final int ns = search.length;
@@ -140,11 +140,9 @@ public class BufferHelper {
      * AnnexBのスタートマーカー(N[00] 00 00 01 (N ≧ 0))を探して先頭インデックスを返す
      * 返り値が0以上の場合は、返り値+3がpayloadの先頭位置(nalu headerのはず)
      *
-     * @param data
-     * @param offset
      * @return 見つからなければ負
      */
-    public static final int findAnnexB(final byte[] data, final int offset) {
+    public static int findAnnexB(final byte[] data, final int offset) {
         if (data != null) {
             final int len5 = data.length - 5;    // 本当はlength-3までだけどpayloadが無いのは無効とみなしてlength-4までとする
             for (int i = offset; i < len5; i++) {
@@ -190,9 +188,6 @@ public class BufferHelper {
     /**
      * 16進文字列をパースしてByteBufferとして返す
      *
-     * @param hexString
-     * @return
-     * @throws NumberFormatException
      */
     public static ByteBuffer from(final String hexString) throws NumberFormatException {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -207,8 +202,6 @@ public class BufferHelper {
     /**
      * byte配列を16進文字列に変換する
      *
-     * @param bytes
-     * @return
      */
     public static String toHexString(final byte[] bytes) {
         final int n = (bytes != null) ? bytes.length : 0;
@@ -224,8 +217,6 @@ public class BufferHelper {
     /**
      * ByteBufferを16進文字列に変換する
      *
-     * @param buffer
-     * @return
      */
     public static String toHexString(final ByteBuffer buffer) {
         if (buffer == null) return null;

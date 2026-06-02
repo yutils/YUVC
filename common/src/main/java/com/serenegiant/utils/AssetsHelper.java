@@ -27,7 +27,7 @@ import java.io.InputStreamReader;
 public class AssetsHelper {
 
     public static String loadString(final AssetManager assets, final String name) throws IOException {
-        final StringBuffer sb = new StringBuffer();
+        final StringBuilder sb = new StringBuilder();
         final char[] buf = new char[1024];
         final BufferedReader reader = new BufferedReader(new InputStreamReader(assets.open(name)));
         int r = reader.read(buf);

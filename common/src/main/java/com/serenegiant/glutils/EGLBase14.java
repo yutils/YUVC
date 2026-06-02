@@ -19,7 +19,6 @@ package com.serenegiant.glutils;
  */
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.graphics.SurfaceTexture;
 import android.opengl.EGL14;
 import android.opengl.EGLConfig;
@@ -40,7 +39,7 @@ import com.serenegiant.utils.BuildCheck;
 /**
  * EGLレンダリングコンテキストを生成＆使用するためのヘルパークラス
  */
-@TargetApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.JELLY_BEAN_MR2)
         /*package*/ class EGLBase14 extends EGLBase {    // API >= 17
     //	private static final boolean DEBUG = false;	// TODO set false on release
     private static final String TAG = "EGLBase14";
@@ -111,9 +110,6 @@ import com.serenegiant.utils.BuildCheck;
         /**
          * 指定した大きさを持つオフスクリーンEglSurface(PBuffer)
          *
-         * @param eglBase
-         * @param width
-         * @param height
          */
         private EglSurface(final EGLBase14 eglBase,
                            final int width, final int height) {
@@ -181,10 +177,6 @@ import com.serenegiant.utils.BuildCheck;
     /**
      * コンストラクタ
      *
-     * @param maxClientVersion
-     * @param sharedContext
-     * @param withDepthBuffer
-     * @param isRecordable
      */
     public EGLBase14(final int maxClientVersion,
                      final Context sharedContext, final boolean withDepthBuffer,
@@ -214,7 +206,6 @@ import com.serenegiant.utils.BuildCheck;
      * 生成したEglSurfaceをmakeCurrentした状態で戻る
      *
      * @param nativeWindow Surface/SurfaceTexture/SurfaceHolder
-     * @return
      */
     @Override
     public EglSurface createFromSurface(final Object nativeWindow) {
@@ -228,9 +219,7 @@ import com.serenegiant.utils.BuildCheck;
      * 指定した大きさのオフスクリーンEglSurfaceを生成する
      * 生成したEglSurfaceをmakeCurrentした状態で戻る
      *
-     * @param width  PBufferオフスクリーンのサイズ(0以下はだめ)
-     * @param height
-     * @return
+     * @param width PBufferオフスクリーンのサイズ(0以下はだめ)
      */
     @Override
     public EglSurface createOffscreen(final int width, final int height) {
@@ -243,8 +232,6 @@ import com.serenegiant.utils.BuildCheck;
     /**
      * GLESに文字列を問い合わせる
      *
-     * @param what
-     * @return
      */
     public String queryString(final int what) {
         return EGL14.eglQueryString(mEglDisplay, what);
@@ -265,7 +252,6 @@ import com.serenegiant.utils.BuildCheck;
      * このEGLBaseインスタンスを使って生成したEglSurfaceをmakeCurrentした状態で
      * eglGetCurrentContextを呼び出すのと一緒
      *
-     * @return
      */
     @Override
     public Context getContext() {
@@ -275,7 +261,6 @@ import com.serenegiant.utils.BuildCheck;
     /**
      * EGLコンフィグを取得する
      *
-     * @return
      */
     @Override
     public Config getConfig() {
@@ -394,10 +379,8 @@ import com.serenegiant.utils.BuildCheck;
 
     /**
      * change context to draw this window surface
-     *
-     * @return
      */
-    private boolean makeCurrent(final EGLSurface surface) {
+    private void makeCurrent(final EGLSurface surface) {
 //		if (DEBUG) Log.v(TAG, "makeCurrent:");
 /*        if (mEglDisplay == null) {
 			if (DEBUG) Log.d(TAG, "makeCurrent:eglDisplay not initialized");
@@ -407,35 +390,29 @@ import com.serenegiant.utils.BuildCheck;
             if (error == EGL14.EGL_BAD_NATIVE_WINDOW) {
                 Log.e(TAG, "makeCurrent:returned EGL_BAD_NATIVE_WINDOW.");
             }
-            return false;
+            return;
         }
         // attach EGL rendering context to specific EGL window surface
         if (!EGL14.eglMakeCurrent(mEglDisplay, surface, surface, mContext.eglContext)) {
             Log.w("TAG", "eglMakeCurrent" + EGL14.eglGetError());
-            return false;
         }
-        return true;
     }
 
-    private int swap(final EGLSurface surface) {
+    private void swap(final EGLSurface surface) {
 //		if (DEBUG) Log.v(TAG, "swap:");
         if (!EGL14.eglSwapBuffers(mEglDisplay, surface)) {
             final int err = EGL14.eglGetError();
 //        	if (DEBUG) Log.w(TAG, "swap:err=" + err);
-            return err;
         }
-        return EGL14.EGL_SUCCESS;
     }
 
-    private int swap(final EGLSurface surface, final long presentationTimeNs) {
+    private void swap(final EGLSurface surface, final long presentationTimeNs) {
 //		if (DEBUG) Log.v(TAG, "swap:");
         EGLExt.eglPresentationTimeANDROID(mEglDisplay, surface, presentationTimeNs);
         if (!EGL14.eglSwapBuffers(mEglDisplay, surface)) {
             final int err = EGL14.eglGetError();
 //        	if (DEBUG) Log.w(TAG, "swap:err=" + err);
-            return err;
         }
-        return EGL14.EGL_SUCCESS;
     }
 
     private EGLContext createContext(final Context sharedContext,
@@ -474,14 +451,14 @@ import com.serenegiant.utils.BuildCheck;
 
     private final int[] mSurfaceDimension = new int[2];
 
-    private final int getSurfaceWidth(final EGLSurface surface) {
+    private int getSurfaceWidth(final EGLSurface surface) {
         final boolean ret = EGL14.eglQuerySurface(mEglDisplay,
                 surface, EGL14.EGL_WIDTH, mSurfaceDimension, 0);
         if (!ret) mSurfaceDimension[0] = 0;
         return mSurfaceDimension[0];
     }
 
-    private final int getSurfaceHeight(final EGLSurface surface) {
+    private int getSurfaceHeight(final EGLSurface surface) {
         final boolean ret = EGL14.eglQuerySurface(mEglDisplay,
                 surface, EGL14.EGL_HEIGHT, mSurfaceDimension, 1);
         if (!ret) mSurfaceDimension[1] = 0;
@@ -491,10 +468,8 @@ import com.serenegiant.utils.BuildCheck;
     /**
      * nativeWindow should be one of the Surface, SurfaceHolder and SurfaceTexture
      *
-     * @param nativeWindow
-     * @return
      */
-    private final EGLSurface createWindowSurface(final Object nativeWindow) {
+    private EGLSurface createWindowSurface(final Object nativeWindow) {
 //		if (DEBUG) Log.v(TAG, "createWindowSurface:nativeWindow=" + nativeWindow);
 
         final int[] surfaceAttribs = {
@@ -523,7 +498,7 @@ import com.serenegiant.utils.BuildCheck;
     /**
      * Creates an EGL surface associated with an offscreen buffer.
      */
-    private final EGLSurface createOffscreenSurface(final int width, final int height) {
+    private EGLSurface createOffscreenSurface(final int width, final int height) {
 //		if (DEBUG) Log.v(TAG, "createOffscreenSurface:");
         final int[] surfaceAttribs = {
                 EGL14.EGL_WIDTH, width,
@@ -538,8 +513,6 @@ import com.serenegiant.utils.BuildCheck;
             if (result == null) {
                 throw new RuntimeException("surface was null");
             }
-        } catch (final IllegalArgumentException e) {
-            Log.e(TAG, "createOffscreenSurface", e);
         } catch (final RuntimeException e) {
             Log.e(TAG, "createOffscreenSurface", e);
         }

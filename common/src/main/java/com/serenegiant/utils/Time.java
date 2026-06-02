@@ -23,7 +23,7 @@ import android.os.SystemClock;
 
 public class Time {
 
-    public static boolean prohibitElapsedRealtimeNanos = true;
+    public static final boolean prohibitElapsedRealtimeNanos = true;
 
     private static Time sTime;
 

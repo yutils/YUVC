@@ -43,7 +43,6 @@ public class FpsCounter {
     /**
      * FPSの値を更新, 1秒程度毎に呼び出す
      *
-     * @return
      */
     public synchronized FpsCounter update() {
         final long t = Time.nanoTime();

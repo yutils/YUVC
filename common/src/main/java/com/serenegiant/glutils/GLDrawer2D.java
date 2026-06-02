@@ -116,7 +116,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
     /**
      * 外部テクスチャを使うかどうか
      *
-     * @return
      */
     public boolean isOES() {
         return mTexTarget == GL_TEXTURE_EXTERNAL_OES;
@@ -125,7 +124,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
     /**
      * モデルビュー変換行列を取得(内部配列を直接返すので変更時は要注意)
      *
-     * @return
      */
     @Override
     public float[] getMvpMatrix() {
@@ -136,8 +134,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
      * モデルビュー変換行列に行列を割り当てる
      *
      * @param matrix 領域チェックしていないのでoffsetから16個以上必須
-     * @param offset
-     * @return
      */
     @Override
     public IDrawer2D setMvpMatrix(final float[] matrix, final int offset) {
@@ -149,7 +145,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
      * モデルビュー変換行列のコピーを取得
      *
      * @param matrix 領域チェックしていないのでoffsetから16個以上必須
-     * @param offset
      */
     @Override
     public void getMvpMatrix(final float[] matrix, final int offset) {
@@ -188,7 +183,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
      * Textureオブジェクトを描画するためのヘルパーメソッド
      * Textureオブジェクトで管理しているテクスチャ名とテクスチャ座標変換行列を使って描画する
      *
-     * @param texture
      */
     @Override
     public void draw(final ITexture texture) {
@@ -198,7 +192,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
     /**
      * TextureOffscreenオブジェクトを描画するためのヘルパーメソッド
      *
-     * @param offscreen
      */
     @Override
     public void draw(final TextureOffscreen offscreen) {
@@ -219,7 +212,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
      * テクスチャ名破棄のヘルパーメソッド
      * GLHelper.deleteTexを呼び出すだけ
      *
-     * @param hTex
      */
     public void deleteTex(final int hTex) {
         GLHelper.deleteTex(hTex);
@@ -267,8 +259,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
      * アトリビュート変数のロケーションを取得
      * glUseProgramが呼ばれた状態で返る
      *
-     * @param name
-     * @return
      */
     @Override
     public int glGetAttribLocation(final String name) {
@@ -280,8 +270,6 @@ public class GLDrawer2D implements IDrawer2dES2 {
      * ユニフォーム変数のロケーションを取得
      * glUseProgramが呼ばれた状態で返る
      *
-     * @param name
-     * @return
      */
     @Override
     public int glGetUniformLocation(final String name) {

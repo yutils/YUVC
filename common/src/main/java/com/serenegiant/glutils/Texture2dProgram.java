@@ -93,7 +93,7 @@ public class Texture2dProgram {
     private int muTouchPositionLoc;
     private int muFlagsLoc;
 
-    private int mTextureTarget;
+    private final int mTextureTarget;
 
     protected boolean mHasKernel2;
     /**
