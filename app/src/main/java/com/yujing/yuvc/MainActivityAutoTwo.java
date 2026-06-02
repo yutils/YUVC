@@ -6,7 +6,6 @@ import android.widget.Toast;
 
 import com.yujing.base.JBaseActivity;
 import com.yujing.utils.YDelay;
-import com.yujing.utils.YToast;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.YUVC;
 import com.yujing.yuvc.databinding.ActivityMain2Binding;
@@ -37,7 +36,7 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
             int id1 = yuvc.getUsbDevice().get(0).getProductId();
             yuvc.add(id1, binding.cameraSurfaceview1, data -> {
             });
-            binding.btAdd1.setOnClickListener(v -> yuvc.reStart(id1));
+            binding.btRestart1.setOnClickListener(v -> yuvc.reStart(id1));
             binding.btStop1.setOnClickListener(v -> yuvc.onStop(id1));
         }
 
@@ -45,7 +44,7 @@ public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
             int id2 = yuvc.getUsbDevice().get(1).getProductId();
             yuvc.add(id2, binding.cameraSurfaceview2, data -> {
             });
-            binding.btAdd2.setOnClickListener(v -> yuvc.reStart(id2));
+            binding.btRestart2.setOnClickListener(v -> yuvc.reStart(id2));
             binding.btStop2.setOnClickListener(v -> yuvc.onStop(id2));
         }
 

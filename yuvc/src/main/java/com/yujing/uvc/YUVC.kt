@@ -166,18 +166,18 @@ class YUVC(private val activity: Activity?) {
         assemblies.add(assembly)
     }
 
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?, yuvcListener: YUVCListener?) {
+    fun add(pId: Int, mCameraView: UVCCameraTextureView?, yUvcListener: YUVCListener?) {
         //去重复
         for (item in assemblies) {
             if (pId == item.pId) {
-                item.yuvcListener = yuvcListener
+                item.yuvcListener = yUvcListener
                 return
             }
         }
         val assembly = Assembly()
         assembly.pId = pId
         assembly.mUVCCameraView = mCameraView
-        assembly.yuvcListener = yuvcListener
+        assembly.yuvcListener = yUvcListener
         initCamera(assembly)
         assemblies.add(assembly)
     }
@@ -212,9 +212,9 @@ class YUVC(private val activity: Activity?) {
         }
     }
 
-    fun setListener(pId: Int, yuvcListener: YUVCListener?) {
+    fun setListener(pId: Int, yUvcListener: YUVCListener?) {
         for (item in assemblies) {
-            if (pId == item.pId) item.yuvcListener = yuvcListener
+            if (pId == item.pId) item.yuvcListener = yUvcListener
         }
     }
 

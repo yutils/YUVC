@@ -45,14 +45,14 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
         YImageDialog.setDefaultFullScreen(true);
 
         yuvc = new YUVC(this);
-        binding.tv1.setText("摄像头列表");
+        binding.tv1.setText("摄像头列表\n");
         Boolean[] grays = new Boolean[yuvc.getUsbDevice().size()];//摄像头颜色
 
         for (int i = 0; i < yuvc.getUsbDevice().size(); i++) {
             final int finalI = i;
             UsbDevice item = yuvc.getUsbDevice().get(finalI);
 
-            binding.tv2.setText(binding.tv2.getText().toString() + "摄像头：" + (finalI + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + "\n");
+            binding.tv1.setText(binding.tv1.getText().toString() + "摄像头：" + (finalI + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + "\n");
             if (finalI <= 4) {
                 //视频宽高
                 int width = 1280, height = 720;
@@ -71,12 +71,12 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
                         grays[finalI] = YBitmapUtil.isGray(bitmap);
                         //显示图片
                         runOnUiThread(() -> {
-                            StringBuilder s = new StringBuilder();
+                            StringBuilder s = new StringBuilder("摄像头类型\n");
                             for (int j = 0; j < grays.length; j++) {
                                 Boolean b = grays[j];
                                 s.append(j + 1).append("号摄像头：").append((b == null) ? "未知" : (b ? "黑白" : "彩色")).append("\n");
                             }
-                            binding.tv3.setText(s.toString());
+                            binding.tv2.setText(s.toString());
                         });
                     }).start();
                 };
@@ -99,7 +99,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
                 assembly.pId = item.getProductId();
                 assembly.mUVCCameraView = UVCCameraTextureViews[finalI];
                 assembly.bitmapYListener = bitmapYListener;
-                //assembly.yuvcListener = yuvcListener;
+                assembly.yuvcListener = yuvcListener;
                 assembly.width = width;
                 assembly.height = height;
 

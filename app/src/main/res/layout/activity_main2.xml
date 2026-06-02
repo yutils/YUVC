@@ -113,7 +113,7 @@
                     android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/bt_add1"
+                        android:id="@+id/bt_restart1"
                         style="@style/CardButtonAccent"
                         android:layout_width="0dp"
                         android:layout_height="36dp"
@@ -189,7 +189,7 @@
                     android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/bt_add2"
+                        android:id="@+id/bt_restart2"
                         style="@style/CardButtonAccent"
                         android:layout_width="0dp"
                         android:layout_height="36dp"
