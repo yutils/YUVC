@@ -237,6 +237,7 @@ public class UVCCamera {
     	stopPreview();
     	if (mNativePtr != 0) {
     		nativeRelease(mNativePtr);
+//    		mNativePtr = 0;	// nativeDestroyを呼ぶのでここでクリアしちゃダメ
     	}
     	if (mCtrlBlock != null) {
 			mCtrlBlock.close();
@@ -247,6 +248,7 @@ public class UVCCamera {
 		mCurrentBandwidthFactor = 0;
 		mSupportedSize = null;
 		mCurrentSizeList = null;
+    	if (DEBUG) Log.v(TAG, "close:finished");
     }
 
 	public UsbDevice getDevice() {
@@ -270,7 +272,7 @@ public class UVCCamera {
 		final List<Size> list = getSupportedSizeList();
 		for (final Size sz: list) {
 			if ((sz.width == mCurrentWidth)
-				&& (sz.height == mCurrentHeight)) {
+				|| (sz.height == mCurrentHeight)) {
 				result =sz;
 				break;
 			}
@@ -555,7 +557,7 @@ public class UVCCamera {
      * @return white blance[%]
      */
 	public synchronized int getWhiteBlance() {
-    	return getWhiteBlance(nativeGetWhiteBlance(mNativePtr));
+    	return getFocus(nativeGetWhiteBlance(mNativePtr));
     }
 
 	public synchronized void resetWhiteBlance() {
@@ -844,7 +846,7 @@ public class UVCCamera {
 
 	public synchronized void resetHue() {
     	if (mNativePtr != 0) {
-    		nativeSetHue(mNativePtr, mHueDef);
+    		nativeSetHue(mNativePtr, mSaturationDef);
     	}
     }
 

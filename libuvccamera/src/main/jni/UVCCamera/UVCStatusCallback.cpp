@@ -21,13 +21,6 @@ UVCStatusCallback::UVCStatusCallback(uvc_device_handle_t *devh)
 UVCStatusCallback::~UVCStatusCallback() {
 
 	ENTER();
-	if (mStatusCallbackObj) {
-		JNIEnv *env = getEnv();
-		if (env) {
-			env->DeleteGlobalRef(mStatusCallbackObj);
-		}
-		mStatusCallbackObj = NULL;
-	}
 	pthread_mutex_destroy(&status_mutex);
 	EXIT();
 }
@@ -71,7 +64,9 @@ void UVCStatusCallback::notifyStatusCallback(JNIEnv* env, uvc_status_class statu
 	{
 		if (mStatusCallbackObj) {
 			jobject buf = env->NewDirectByteBuffer(data, data_len);
-			env->CallVoidMethod(mStatusCallbackObj, istatuscallback_fields.onStatus, (int)status_class, event, selector, (int)status_attribute, buf);
+			if (LIKELY(istatuscallback_fields.onStatus)) {
+				env->CallVoidMethod(mStatusCallbackObj, istatuscallback_fields.onStatus, (int)status_class, event, selector, (int)status_attribute, buf);
+			}
 			env->ExceptionClear();
 			env->DeleteLocalRef(buf);
 		}

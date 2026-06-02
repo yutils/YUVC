@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
 /*
  * libcommon
  * utility/helper classes for myself
@@ -20,7 +19,7 @@
 */
 -->
 <resources>
-	<item type="id" name="icon" />
-	<item type="id" name="name" />
-	<item type="id" name="address" />
+    <item type="id" name="icon" />
+    <item type="id" name="name" />
+    <item type="id" name="address" />
 </resources>

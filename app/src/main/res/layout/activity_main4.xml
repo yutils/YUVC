@@ -1,79 +1,85 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools" >
-<RelativeLayout
-    android:layout_width="match_parent"
-    android:layout_height="match_parent">
-    <LinearLayout
-        android:id="@+id/ll"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:scrollbars="horizontal">
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
 
-        <com.serenegiant.widget.UVCCameraTextureView
-            android:id="@+id/camera_surfaceview1"
-            android:layout_width="400dp"
-            android:layout_height="300dp" />
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
-        <com.serenegiant.widget.UVCCameraTextureView
-            android:id="@+id/camera_surfaceview2"
-            android:layout_width="400dp"
-            android:layout_height="300dp" />
-    </LinearLayout>
+        <LinearLayout
+            android:id="@+id/ll"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:scrollbars="horizontal">
 
-    <TextView
-        android:id="@+id/tv1"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/ll"
-        android:textColor="@color/RED" />
+            <com.serenegiant.widget.UVCCameraTextureView
+                android:id="@+id/camera_surfaceview1"
+                android:layout_width="400dp"
+                android:layout_height="300dp" />
 
-    <TextView
-        android:id="@+id/tv2"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_below="@+id/tv1"
-        android:textColor="@color/GREEN" />
+            <com.serenegiant.widget.UVCCameraTextureView
+                android:id="@+id/camera_surfaceview2"
+                android:layout_width="400dp"
+                android:layout_height="300dp" />
+        </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="150sp"
-        android:layout_height="wrap_content"
-        android:layout_alignParentEnd="true"
-        android:orientation="vertical">
         <TextView
-            android:id="@+id/tv_tips"
-            android:layout_width="match_parent"
+            android:id="@+id/tv1"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="状态"
-            android:textColor="#ff0000"
-            android:textSize="14sp" />
+            android:layout_below="@+id/ll"
+            android:textColor="@color/RED" />
 
-        <Button
-            android:id="@+id/bt_new"
+        <TextView
+            android:id="@+id/tv2"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="返回上一页" />
-        <Button
-            android:id="@+id/bt_add1"
-            android:layout_width="wrap_content"
+            android:layout_below="@+id/tv1"
+            android:textColor="@color/GREEN" />
+
+        <LinearLayout
+            android:layout_width="150sp"
             android:layout_height="wrap_content"
-            android:text="启动摄像头1" />
-        <Button
-            android:id="@+id/bt_add2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="启动摄像头2" />
-        <Button
-            android:id="@+id/bt_remove1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="关闭摄像头1" />
-        <Button
-            android:id="@+id/bt_remove2"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="关闭摄像头2" />
-    </LinearLayout>
-</RelativeLayout>
+            android:layout_alignParentEnd="true"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_tips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="状态"
+                android:textColor="#ff0000"
+                android:textSize="14sp" />
+
+            <Button
+                android:id="@+id/bt_new"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="返回上一页" />
+
+            <Button
+                android:id="@+id/bt_add1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="启动摄像头1" />
+
+            <Button
+                android:id="@+id/bt_add2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="启动摄像头2" />
+
+            <Button
+                android:id="@+id/bt_remove1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="关闭摄像头1" />
+
+            <Button
+                android:id="@+id/bt_remove2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="关闭摄像头2" />
+        </LinearLayout>
+    </RelativeLayout>
 </layout>

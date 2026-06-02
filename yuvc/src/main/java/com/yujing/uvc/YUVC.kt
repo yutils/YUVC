@@ -16,6 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * 摄像头类
@@ -140,7 +141,7 @@ class YUVC(private val activity: Activity?) {
     }
 
     private var mUSBMonitor: USBMonitor? //USB监视器
-    val assemblies: MutableList<Assembly> = ArrayList()
+    val assemblies: MutableList<Assembly> = CopyOnWriteArrayList()
 
     fun add(assembly: Assembly) {
         //去重复
@@ -385,14 +386,17 @@ class YUVC(private val activity: Activity?) {
             if (showLog) Log.v(TAG, "\"■■■■■■■■■■■■■■■■设备onConnect:$device")
             for (item in assemblies) {
                 if (device.productId == item.pId) {
-                    if (item.mHandler == null) {
-                        Log.e(TAG, "open.■■■■■■■■■■■■■■■■■■■■■■■mHandlerR=null■■■■■■■■■■■■■■■■■■■■■■■■■■■")
-                        return
-                    }
-                    if (!item.mHandler.isOpened) {
-                        item.mHandler.open(ctrlBlock)
-                        val st = item.mUVCCameraView.surfaceTexture
-                        if (st != null) item.mHandler.startPreview(Surface(st))
+                    try {
+                        if (item.mHandler == null || item.mHandler.isReleased) {
+                            initCamera(item)
+                        }
+                        if (!item.mHandler.isOpened) {
+                            item.mHandler.open(ctrlBlock)
+                            val st = item.mUVCCameraView.surfaceTexture
+                            if (st != null) item.mHandler.startPreview(Surface(st))
+                        }
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "打开摄像头失败" + t.message)
                     }
                 }
             }

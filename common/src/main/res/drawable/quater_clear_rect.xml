@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
 /*
  * libcommon
  * utility/helper classes for myself
@@ -20,6 +19,6 @@
 */
 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
-	android:shape="rectangle" >
-	<solid android:color="@color/HALF_CLEAR_WHITE" />
+    android:shape="rectangle">
+    <solid android:color="@color/HALF_CLEAR_WHITE" />
 </shape>

@@ -83,13 +83,6 @@ UVCPreview::UVCPreview(uvc_device_handle_t *devh)
 UVCPreview::~UVCPreview() {
 
 	ENTER();
-	if (mFrameCallbackObj) {
-		JNIEnv *env = getEnv();
-		if (env) {
-			env->DeleteGlobalRef(mFrameCallbackObj);
-		}
-		mFrameCallbackObj = NULL;
-	}
 	if (mPreviewWindow)
 		ANativeWindow_release(mPreviewWindow);
 	mPreviewWindow = NULL;
@@ -443,10 +436,7 @@ uvc_frame_t *UVCPreview::waitPreviewFrame() {
 	pthread_mutex_lock(&preview_mutex);
 	{
 		if (!previewFrames.size()) {
-			struct timespec ts;
-			clock_gettime(CLOCK_REALTIME, &ts);
-			ts.tv_sec += 1;
-			pthread_cond_timedwait(&preview_sync, &preview_mutex, &ts);
+			pthread_cond_wait(&preview_sync, &preview_mutex);
 		}
 		if (LIKELY(isRunning() && previewFrames.size() > 0)) {
 			frame = previewFrames.remove(0);
@@ -875,7 +865,9 @@ void UVCPreview::do_capture_callback(JNIEnv *env, uvc_frame_t *frame) {
 				}
 			}
 			jobject buf = env->NewDirectByteBuffer(callback_frame->data, callbackPixelBytes);
-			env->CallVoidMethod(mFrameCallbackObj, iframecallback_fields.onFrame, buf);
+			if (LIKELY(iframecallback_fields.onFrame)) {
+				env->CallVoidMethod(mFrameCallbackObj, iframecallback_fields.onFrame, buf);
+			}
 			env->ExceptionClear();
 			env->DeleteLocalRef(buf);
 		}

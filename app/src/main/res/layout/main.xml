@@ -12,23 +12,24 @@
         android:layout_centerHorizontal="true"
         android:orientation="vertical">
 
-<!--        <Button-->
-<!--            android:id="@+id/bt1"-->
-<!--            android:layout_width="match_parent"-->
-<!--            android:layout_height="wrap_content"-->
-<!--            android:text="单开" />-->
+        <!--        <Button-->
+        <!--            android:id="@+id/bt1"-->
+        <!--            android:layout_width="match_parent"-->
+        <!--            android:layout_height="wrap_content"-->
+        <!--            android:text="单开" />-->
 
-<!--        <Button-->
-<!--            android:id="@+id/bt2"-->
-<!--            android:layout_width="match_parent"-->
-<!--            android:layout_height="wrap_content"-->
-<!--            android:text="双开" />-->
+        <!--        <Button-->
+        <!--            android:id="@+id/bt2"-->
+        <!--            android:layout_width="match_parent"-->
+        <!--            android:layout_height="wrap_content"-->
+        <!--            android:text="双开" />-->
 
         <Button
             android:id="@+id/bt3"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="自动读取摄像头ID" />
+
         <Button
             android:id="@+id/bt_exit"
             android:layout_width="match_parent"

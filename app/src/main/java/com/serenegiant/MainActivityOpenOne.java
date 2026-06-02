@@ -104,7 +104,7 @@
 //                        toast.show();
 //                    }
 //                }));
-////					camera.setPreviewTexture(camera.getSurfaceTexture());
+/// /					camera.setPreviewTexture(camera.getSurfaceTexture());
 //                if (mPreviewSurface != null) {
 //                    mPreviewSurface.release();
 //                    mPreviewSurface = null;

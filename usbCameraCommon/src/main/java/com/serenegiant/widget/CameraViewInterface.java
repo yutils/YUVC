@@ -30,17 +30,27 @@ import android.view.Surface;
 import com.serenegiant.encoder.IVideoEncoder;
 
 public interface CameraViewInterface extends IAspectRatioView {
-	 interface Callback {
-		 void onSurfaceCreated(CameraViewInterface view, Surface surface);
-		 void onSurfaceChanged(CameraViewInterface view, Surface surface, int width, int height);
-		 void onSurfaceDestroy(CameraViewInterface view, Surface surface);
-	}
-	 void onPause();
-	 void onResume();
-	 void setCallback(Callback callback);
-	 SurfaceTexture getSurfaceTexture();
-	 Surface getSurface();
-	 boolean hasSurface();
-	 void setVideoEncoder(final IVideoEncoder encoder);
-	 Bitmap captureStillImage();
+    interface Callback {
+        void onSurfaceCreated(CameraViewInterface view, Surface surface);
+
+        void onSurfaceChanged(CameraViewInterface view, Surface surface, int width, int height);
+
+        void onSurfaceDestroy(CameraViewInterface view, Surface surface);
+    }
+
+    void onPause();
+
+    void onResume();
+
+    void setCallback(Callback callback);
+
+    SurfaceTexture getSurfaceTexture();
+
+    Surface getSurface();
+
+    boolean hasSurface();
+
+    void setVideoEncoder(final IVideoEncoder encoder);
+
+    Bitmap captureStillImage();
 }

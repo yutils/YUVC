@@ -35,7 +35,7 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.6.1'
     implementation project(':libuvccamera')
     implementation project(':usbCameraCommon')
-    implementation project(':common'){
+    implementation project(':common') {
 //        exclude module: 'support-v4'
     }
 //    implementation(name: 'common-2.15.3', ext: 'aar') {

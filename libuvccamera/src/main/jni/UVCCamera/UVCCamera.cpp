@@ -94,7 +94,6 @@ void UVCCamera::clearCameraParams() {
 	mExposureMode.min = mExposureMode.max = mExposureMode.def = 0;
 	mExposurePriority.min = mExposurePriority.max = mExposurePriority.def = 0;
 	mExposureAbs.min = mExposureAbs.max = mExposureAbs.def = 0;
-	mExposureRel.min = mExposureRel.max = mExposureRel.def = 0;
 	mAutoFocus.min = mAutoFocus.max = mAutoFocus.def = 0;
 	mAutoWhiteBlance.min = mAutoWhiteBlance.max = mAutoWhiteBlance.def = 0;
 	mWhiteBlance.min = mWhiteBlance.max = mWhiteBlance.def = 0;
@@ -157,8 +156,10 @@ int UVCCamera::connect(int vid, int pid, int fd, int busnum, int devaddr, const 
 //		result = uvc_find_device2(mContext, &mDevice, vid, pid, NULL, fd);
 		result = uvc_get_device_with_fd(mContext, &mDevice, vid, pid, NULL, fd, busnum, devaddr);
 		if (LIKELY(!result)) {
+			// カメラのopen処理
 			result = uvc_open(mDevice, &mDeviceHandle);
 			if (LIKELY(!result)) {
+				// open出来た時
 #if LOCAL_DEBUG
 				uvc_print_diag(mDeviceHandle, stderr);
 #endif
@@ -166,22 +167,11 @@ int UVCCamera::connect(int vid, int pid, int fd, int busnum, int devaddr, const 
 				mStatusCallback = new UVCStatusCallback(mDeviceHandle);
 				mButtonCallback = new UVCButtonCallback(mDeviceHandle);
 				mPreview = new UVCPreview(mDeviceHandle);
-				if (UNLIKELY(!mStatusCallback || !mButtonCallback || !mPreview)) {
-					LOGE("failed to allocate callback/preview objects");
-					SAFE_DELETE(mStatusCallback);
-					SAFE_DELETE(mButtonCallback);
-					SAFE_DELETE(mPreview);
-					uvc_close(mDeviceHandle);
-					mDeviceHandle = NULL;
-					uvc_unref_device(mDevice);
-					mDevice = NULL;
-					close(fd);
-					mFd = 0;
-					result = UVC_ERROR_NO_MEM;
-				}
 			} else {
+				// open出来なかった時
 				LOGE("could not open camera:err=%d", result);
 				uvc_unref_device(mDevice);
+//				SAFE_DELETE(mDevice);	// 参照カウンタが0ならuvc_unref_deviceでmDeviceがfreeされるから不要 XXX クラッシュ, 既に破棄されているのを再度破棄しようとしたからみたい
 				mDevice = NULL;
 				mDeviceHandle = NULL;
 				close(fd);
@@ -993,7 +983,7 @@ int UVCCamera::updateExposureRelLimit(int &min, int &max, int &def) {
 	ENTER();
 	int ret = UVC_ERROR_IO;
 	if (mPUSupports & CTRL_AE_REL) {
-		UPDATE_CTRL_VALUES(mExposureRel, uvc_get_exposure_rel);
+		UPDATE_CTRL_VALUES(mExposureAbs, uvc_get_exposure_rel);
 	}
 	RETURN(ret, int);
 }
@@ -1121,7 +1111,7 @@ int UVCCamera::setFocusRel(int focus_rel) {
 int UVCCamera::getFocusRel() {
 	ENTER();
 	if (mCtrlSupports & CTRL_FOCUS_REL) {
-		int ret = update_ctrl_values(mDeviceHandle, mFocusRel, uvc_get_focus_rel);
+		int ret = update_ctrl_values(mDeviceHandle, mFocusRel, uvc_get_focus_abs);
 		if (LIKELY(!ret)) {	// 正常に最小・最大値を取得出来た時
 			int8_t focus;
 			uint8_t speed;
@@ -1213,7 +1203,7 @@ int UVCCamera::updateIrisRelLimit(int &min, int &max, int &def) {
 	ENTER();
 	int ret = UVC_ERROR_ACCESS;
 	if (mCtrlSupports & CTRL_IRIS_REL) {
-		UPDATE_CTRL_VALUES(mIrisRel, uvc_get_iris_rel);
+		UPDATE_CTRL_VALUES(mIris, uvc_get_iris_rel);
 	}
 	RETURN(ret, int);
 }
@@ -1223,7 +1213,7 @@ int UVCCamera::setIrisRel(int iris_rel) {
 	ENTER();
 	int ret = UVC_ERROR_ACCESS;
 	if (mCtrlSupports & CTRL_IRIS_REL) {
-		ret = internalSetCtrlValue(mIrisRel, iris_rel, uvc_get_iris_rel, uvc_set_iris_rel);
+		ret = internalSetCtrlValue(mIris, iris_rel, uvc_get_iris_rel, uvc_set_iris_rel);
 	}
 	RETURN(ret, int);
 }
@@ -1232,8 +1222,8 @@ int UVCCamera::setIrisRel(int iris_rel) {
 int UVCCamera::getIrisRel() {
 	ENTER();
 	if (mCtrlSupports & CTRL_IRIS_REL) {
-		int ret = update_ctrl_values(mDeviceHandle, mIrisRel, uvc_get_iris_rel);
-		if (LIKELY(!ret)) {
+		int ret = update_ctrl_values(mDeviceHandle, mIris, uvc_get_iris_rel);
+		if (LIKELY(!ret)) {	// 正常に最小・最大値を取得出来た時
 			uint8_t iris_rel;
 			ret = uvc_get_iris_rel(mDeviceHandle, &iris_rel, UVC_GET_CUR);
 			if (LIKELY(!ret))
@@ -1444,7 +1434,7 @@ int UVCCamera::updatePrivacyLimit(int &min, int &max, int &def) {
 	ENTER();
 	int ret = UVC_ERROR_ACCESS;
 	if (mCtrlSupports & CTRL_PRIVACY) {
-		UPDATE_CTRL_VALUES(mPrivacy, uvc_get_privacy);
+		UPDATE_CTRL_VALUES(mPrivacy, uvc_get_focus_abs);
 	}
 	RETURN(ret, int);
 }
@@ -1636,7 +1626,7 @@ int UVCCamera::updateAutoContrastLimit(int &min, int &max, int &def) {
 	ENTER();
 	int ret = UVC_ERROR_IO;
 	if (mPUSupports & PU_CONTRAST_AUTO) {
-		UPDATE_CTRL_VALUES(mAutoContrast, uvc_get_contrast_auto);
+		UPDATE_CTRL_VALUES(mAutoFocus, uvc_get_contrast_auto);
 	}
 	RETURN(ret, int);
 }
@@ -2045,7 +2035,7 @@ int UVCCamera::setPowerlineFrequency(int frequency) {
 		if (frequency < 0) {
 			uint8_t value;
 			ret = uvc_get_powerline_freqency(mDeviceHandle, &value, UVC_GET_DEF);
-			if (LIKELY(!ret))
+			if LIKELY(ret)
 				frequency = value;
 			else
 				RETURN(ret, int);

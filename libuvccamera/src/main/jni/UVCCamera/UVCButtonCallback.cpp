@@ -21,13 +21,6 @@ UVCButtonCallback::UVCButtonCallback(uvc_device_handle_t *devh)
 UVCButtonCallback::~UVCButtonCallback() {
 
 	ENTER();
-	if (mButtonCallbackObj) {
-		JNIEnv *env = getEnv();
-		if (env) {
-			env->DeleteGlobalRef(mButtonCallbackObj);
-		}
-		mButtonCallbackObj = NULL;
-	}
 	pthread_mutex_destroy(&button_mutex);
 	EXIT();
 }
@@ -70,7 +63,9 @@ void UVCButtonCallback::notifyButtonCallback(JNIEnv* env, int button, int state)
 	pthread_mutex_lock(&button_mutex);
 	{
 		if (mButtonCallbackObj) {
-			env->CallVoidMethod(mButtonCallbackObj, ibuttoncallback_fields.onButton, button, state);
+			if (LIKELY(ibuttoncallback_fields.onButton)) {
+				env->CallVoidMethod(mButtonCallbackObj, ibuttoncallback_fields.onButton, button, state);
+			}
 			env->ExceptionClear();
 		}
 	}

@@ -1,5 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
 /*
  * libcommon
  * utility/helper classes for myself
@@ -20,7 +19,7 @@
 */
 -->
 <resources>
-	<item type="id" name="mediastorephotoadapter" />
-	<item type="id" name="thumbnail" />
-	<item type="id" name="title" />
+    <item type="id" name="mediastorephotoadapter" />
+    <item type="id" name="thumbnail" />
+    <item type="id" name="title" />
 </resources>

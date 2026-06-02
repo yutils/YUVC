@@ -152,7 +152,9 @@ void CallbackPipeline::do_capture(JNIEnv *env) {
 						}
 					}
 					jobject buf = env->NewDirectByteBuffer(callback_frame->data, callbackPixelBytes);
-					env->CallVoidMethod(mFrameCallbackObj, iframecallback_fields.onFrame, buf);
+					if (LIKELY(iframecallback_fields.onFrame)) {
+						env->CallVoidMethod(mFrameCallbackObj, iframecallback_fields.onFrame, buf);
+					}
 					env->ExceptionClear();
 					env->DeleteLocalRef(buf);
 				}

@@ -1,23 +1,23 @@
 D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/obj/local/arm64-v8a/objs/uvc_static/src/ctrl.o: \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../src/ctrl.c \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/libuvc/libuvc.h \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libusb/android/jni/../../libusb/libusb.h \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/libuvc/libuvc_config.h \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../../utilbase.h \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../../localdefines.h \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/libuvc/libuvc_internal.h \
-  D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/utlist.h
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\src\ctrl.c \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\libuvc\libuvc.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libusb\android\jni\..\..\libusb\libusb.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\libuvc\libuvc_config.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\..\utilbase.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\..\localdefines.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\libuvc\libuvc_internal.h \
+  D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\utlist.h
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/libuvc/libuvc.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\libuvc\libuvc.h:
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libusb/android/jni/../../libusb/libusb.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libusb\android\jni\..\..\libusb\libusb.h:
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/libuvc/libuvc_config.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\libuvc\libuvc_config.h:
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../../utilbase.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\..\utilbase.h:
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../../localdefines.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\..\localdefines.h:
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/libuvc/libuvc_internal.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\libuvc\libuvc_internal.h:
 
-D:/Projects/AndroidStudioProjects/lib/YUVC/libuvccamera/src/main/jni/libuvc/android/jni/../../include/utlist.h:
+D:\Projects\AndroidStudioProjects\lib\YUVC\libuvccamera\src\main\jni\libuvc\android\jni\..\..\include\utlist.h:

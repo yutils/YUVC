@@ -3,8 +3,9 @@ package com.serenegiant;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.TextureView;
+
 //API>14
-public class SimpleUVCCameraTextureView extends TextureView    {
+public class SimpleUVCCameraTextureView extends TextureView {
 
     private double mRequestedAspect = -1.0;
 
