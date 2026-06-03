@@ -65,7 +65,7 @@ import java.nio.ByteBuffer;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArraySet;
 
-abstract class AbstractUVCCameraHandler extends Handler {
+public abstract class AbstractUVCCameraHandler extends Handler {
     private static final boolean DEBUG = true;    // TODO set false on release
     private static final String TAG = "AbsUVCCameraHandler";
 
@@ -211,6 +211,19 @@ abstract class AbstractUVCCameraHandler extends Handler {
 
     public void startRecording() {
         checkReleased();
+        final CameraThread thread = mWeakThread.get();
+        if (thread != null) {
+            thread.mRecordingOutputPath = null;
+        }
+        sendEmptyMessage(MSG_CAPTURE_START);
+    }
+
+    public void startRecording(final String outputPath) {
+        checkReleased();
+        final CameraThread thread = mWeakThread.get();
+        if (thread != null) {
+            thread.mRecordingOutputPath = outputPath;
+        }
         sendEmptyMessage(MSG_CAPTURE_START);
     }
 
@@ -365,6 +378,7 @@ abstract class AbstractUVCCameraHandler extends Handler {
          */
         private MediaMuxerWrapper mMuxer;
         private MediaVideoBufferEncoder mVideoEncoder;
+        private volatile String mRecordingOutputPath;
 
         /**
          *
@@ -570,7 +584,14 @@ abstract class AbstractUVCCameraHandler extends Handler {
             if (DEBUG) Log.v(TAG_THREAD, "handleStartRecording:");
             try {
                 if ((mUVCCamera == null) || (mMuxer != null)) return;
-                final MediaMuxerWrapper muxer = new MediaMuxerWrapper(".mp4");    // if you record audio only, ".m4a" is also OK.
+                final String customPath = mRecordingOutputPath;
+                mRecordingOutputPath = null;
+                final MediaMuxerWrapper muxer;
+                if (!TextUtils.isEmpty(customPath)) {
+                    muxer = new MediaMuxerWrapper(new File(customPath));
+                } else {
+                    muxer = new MediaMuxerWrapper(".mp4");    // if you record audio only, ".m4a" is also OK.
+                }
                 MediaVideoBufferEncoder videoEncoder = null;
                 switch (mEncoderType) {
                     case 1:    // for video capturing using MediaVideoEncoder

@@ -8,6 +8,7 @@ import android.widget.Toast
 import com.serenegiant.usb.DeviceFilter
 import com.serenegiant.usb.USBMonitor
 import com.serenegiant.usb.UVCCamera
+import com.serenegiant.usbcameracommon.AbstractUVCCameraHandler
 import com.serenegiant.usbcameracommon.UVCCameraHandler
 import com.serenegiant.widget.UVCCameraTextureView
 import com.yujing.uvc.Utils.nv21ToBitmap
@@ -21,7 +22,14 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import android.content.Context
+import android.os.Environment
+import java.io.File
+import java.io.FileInputStream
 import java.nio.ByteBuffer
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -34,17 +42,6 @@ import java.util.concurrent.CopyOnWriteArrayList
 用法
 <uses-permission android:name="android.permission.RECORD_AUDIO" />
 <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
-
-ndk {
-    moduleName "app"
-    abiFilters "armeabi-v7a"
-}
-
-libs/vuc/common-2.15.3.aar
-libs/vuc/libuvccamera-release.aar
-libs/vuc/usbCameraCommon-release.aar
-libs/vuc/yuvc-1.0.5-sources.jar
-libs/vuc/yuvc-1.0.5.jar
 
 implementation fileTree(dir: "libs/uvc", include: ['*.jar', '*.aar'])
 
@@ -146,12 +143,90 @@ class YUVC(private val activity: Activity?) {
         private const val TAG = "YUVC"
         /** 待处理帧队列上限，超出时丢弃最旧帧 */
         private const val FRAME_QUEUE_CAPACITY = 3
+        private val VIDEO_NAME_FORMAT = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
+
+        /** 默认录制文件名：video_ + 日期时间，如 video_2026-06-03-15-49-45.mp4 */
+        @JvmStatic
+        fun defaultVideoFileName(): String = "video_${VIDEO_NAME_FORMAT.format(Date())}.mp4"
+
+        @JvmStatic
+        fun normalizeVideoFileName(fileName: String?): String {
+            val raw = fileName?.trim().orEmpty()
+            val name = if (raw.isEmpty()) defaultVideoFileName()
+            else if (raw.endsWith(".mp4", true)) raw else "$raw.mp4"
+            return name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        }
+
+        /** 可选的录制保存目录（Download、Pictures 等可写公共目录） */
+        @JvmStatic
+        fun getRecordDirectoryOptions(context: Context): MutableList<RecordDirOption> {
+            val list = mutableListOf<RecordDirOption>()
+            val seen = mutableSetOf<String>()
+            val pairs = arrayOf(
+                "Download" to Environment.DIRECTORY_DOWNLOADS,
+                "Pictures" to Environment.DIRECTORY_PICTURES,
+                "Movies" to Environment.DIRECTORY_MOVIES,
+                "DCIM" to Environment.DIRECTORY_DCIM,
+                "Documents" to Environment.DIRECTORY_DOCUMENTS,
+            )
+            for ((label, type) in pairs) {
+                addRecordDir(list, seen, label, Environment.getExternalStoragePublicDirectory(type))
+            }
+            addRecordDir(list, seen, "Download", context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS))
+            addRecordDir(list, seen, "Movies", context.getExternalFilesDir(Environment.DIRECTORY_MOVIES))
+            if (list.isEmpty()) {
+                addRecordDir(list, seen, "App", context.filesDir)
+            }
+            return list
+        }
+
+        private fun addRecordDir(
+            list: MutableList<RecordDirOption>,
+            seen: MutableSet<String>,
+            label: String,
+            dir: File?,
+        ) {
+            if (dir == null) return
+            val key = dir.absolutePath
+            if (!seen.add(key)) return
+            try {
+                dir.mkdirs()
+                if (dir.exists() && dir.canWrite()) {
+                    list.add(RecordDirOption(label, dir))
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        /** 在指定目录下生成录制文件的完整路径 */
+        @JvmStatic
+        fun buildRecordFile(directory: File?, fileName: String?): File? {
+            if (directory == null) return null
+            directory.mkdirs()
+            if (!directory.canWrite()) return null
+            return File(directory, normalizeVideoFileName(fileName))
+        }
+
+        @JvmStatic
+        fun formatRecordDuration(seconds: Long): String {
+            val h = seconds / 3600
+            val m = (seconds % 3600) / 60
+            val s = seconds % 60
+            return if (h > 0) String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+            else String.format(Locale.US, "%02d:%02d", m, s)
+        }
     }
 
     private var mUSBMonitor: USBMonitor? //USB监视器
     val assemblies: MutableList<Assembly> = CopyOnWriteArrayList()
     private val frameScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val frameWorkers = mutableMapOf<Int, AssemblyFrameWorker>()
+    private val recordListeners = mutableMapOf<Int, YUVCRecordListener>()
+    private val recordCallbacks = mutableMapOf<Int, AbstractUVCCameraHandler.CameraCallback>()
+    private val pendingRecords = mutableMapOf<Int, PendingRecord>()
+    private val pendingRecordJobs = mutableMapOf<Int, Job>()
+
+    private data class PendingRecord(val outputPath: String, val listener: YUVCRecordListener?)
 
     /** 单路摄像头帧队列：预览线程只入队，协程里做转换与回调 */
     private inner class AssemblyFrameWorker(private val assembly: Assembly) {
@@ -280,6 +355,118 @@ class YUVC(private val activity: Activity?) {
         }
     }
 
+    fun isRecording(pId: Int): Boolean {
+        val assembly = findAssembly(pId) ?: return false
+        return assembly.mHandler?.isRecording == true
+    }
+
+    fun hasPendingRecording(pId: Int): Boolean = pendingRecords.containsKey(pId)
+
+    /**
+     * 开始录制到指定文件路径
+     * @return true 已开始录制；false 摄像头尚未就绪，已排队等待连接后自动开始
+     */
+    @JvmOverloads
+    fun startRecording(pId: Int, outputPath: String, listener: YUVCRecordListener? = null): Boolean {
+        val assembly = findAssembly(pId) ?: return false
+        val handler = assembly.mHandler ?: return false
+        if (handler.isRecording) return true
+        if (!handler.isOpened) {
+            pendingRecords[pId] = PendingRecord(outputPath, listener)
+            watchPendingRecording(pId)
+            return false
+        }
+        startRecordingNow(pId, outputPath, listener)
+        return true
+    }
+
+    private fun startRecordingNow(pId: Int, outputPath: String, listener: YUVCRecordListener?) {
+        val handler = findAssembly(pId)?.mHandler ?: return
+        if (handler.isRecording) return
+        listener?.let { recordListeners[pId] = it }
+        val callback = object : AbstractUVCCameraHandler.CameraCallback {
+            override fun onOpen() {}
+            override fun onClose() {}
+            override fun onStartPreview() {}
+            override fun onStopPreview() {}
+            override fun onStartRecording() {
+                activity?.runOnUiThread { recordListeners[pId]?.onStartRecording() }
+            }
+            override fun onStopRecording() {
+                activity?.runOnUiThread {
+                    recordListeners[pId]?.onStopRecording(outputPath)
+                    clearRecordCallback(pId)
+                }
+            }
+            override fun onError(e: Exception) {
+                activity?.runOnUiThread {
+                    recordListeners[pId]?.onError(e)
+                    clearRecordCallback(pId)
+                }
+            }
+        }
+        recordCallbacks[pId]?.let { handler.removeCallback(it) }
+        recordCallbacks[pId] = callback
+        handler.addCallback(callback)
+        handler.startRecording(outputPath)
+    }
+
+    private fun watchPendingRecording(pId: Int) {
+        pendingRecordJobs[pId]?.cancel()
+        pendingRecordJobs[pId] = frameScope.launch {
+            repeat(40) {
+                delay(500)
+                if (!isActive) return@launch
+                if (tryStartPendingRecording(pId)) return@launch
+            }
+            val pending = pendingRecords.remove(pId) ?: return@launch
+            pendingRecordJobs.remove(pId)
+            activity?.runOnUiThread {
+                pending.listener?.onError(IllegalStateException("摄像头连接超时"))
+            }
+        }
+    }
+
+    private fun tryStartPendingRecording(pId: Int): Boolean {
+        val pending = pendingRecords[pId] ?: return false
+        val handler = findAssembly(pId)?.mHandler ?: return false
+        if (!handler.isOpened) return false
+        pendingRecords.remove(pId)
+        pendingRecordJobs.remove(pId)?.cancel()
+        activity?.runOnUiThread { startRecordingNow(pId, pending.outputPath, pending.listener) }
+        return true
+    }
+
+    private fun cancelPendingRecording(pId: Int) {
+        pendingRecords.remove(pId)
+        pendingRecordJobs.remove(pId)?.cancel()
+    }
+
+    /** 结束录制（含取消等待中的录制） */
+    fun stopRecording(pId: Int) {
+        cancelPendingRecording(pId)
+        findAssembly(pId)?.mHandler?.stopRecording()
+    }
+
+    private fun findAssembly(pId: Int): Assembly? {
+        for (item in assemblies) if (pId == item.pId) return item
+        return null
+    }
+
+    private fun clearRecordCallback(pId: Int) {
+        val assembly = findAssembly(pId)
+        recordCallbacks.remove(pId)?.let { assembly?.mHandler?.removeCallback(it) }
+        recordListeners.remove(pId)
+    }
+
+    private fun stopAllRecording() {
+        pendingRecords.keys.toList().forEach { cancelPendingRecording(it) }
+        for (item in assemblies) {
+            if (item.mHandler?.isRecording == true) item.mHandler?.stopRecording()
+            clearRecordCallback(item.pId)
+        }
+    }
+
     fun setListener(pId: Int, width: Int, height: Int, bitmapYListener: BitmapListener?) {
         for (item in assemblies) {
             if (pId == item.pId) {
@@ -292,6 +479,8 @@ class YUVC(private val activity: Activity?) {
 
     //关闭并移除摄像头
     fun remove(pId: Int) {
+        stopRecording(pId)
+        clearRecordCallback(pId)
         stopFrameWorker(pId)
         for (item in assemblies) {
             if (pId == item.pId) {
@@ -309,6 +498,7 @@ class YUVC(private val activity: Activity?) {
 
     //关闭并移除全部摄像头
     fun removeAll() {
+        stopAllRecording()
         stopAllFrameWorkers()
         for (item in assemblies) {
             if (item.mHandler != null) {
@@ -391,6 +581,7 @@ class YUVC(private val activity: Activity?) {
 
     fun onStop(pId: Int) {
         try {
+            stopRecording(pId)
             for (obj in assemblies) {
                 if (pId == obj.pId) {
                     obj.mHandler.close()
@@ -403,6 +594,7 @@ class YUVC(private val activity: Activity?) {
 
     fun onStop() {
         try {
+            stopAllRecording()
             for (item in assemblies) {
                 if (item.mHandler != null) item.mHandler.close()
 
@@ -419,6 +611,7 @@ class YUVC(private val activity: Activity?) {
 
     fun onDestroy() {
         try {
+            stopAllRecording()
             stopAllFrameWorkers()
             frameScope.cancel()
             for (item in assemblies) {
@@ -463,6 +656,7 @@ class YUVC(private val activity: Activity?) {
                             val st = item.mUVCCameraView.surfaceTexture
                             if (st != null) item.mHandler.startPreview(Surface(st))
                         }
+                        tryStartPendingRecording(item.pId)
                     } catch (t: Throwable) {
                         Log.e(TAG, "打开摄像头失败" + t.message)
                     }

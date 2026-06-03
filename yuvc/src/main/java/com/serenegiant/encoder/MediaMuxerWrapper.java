@@ -68,6 +68,21 @@ public class MediaMuxerWrapper {
         mIsStarted = false;
     }
 
+    /**
+     * @param outputFile 输出视频文件（父目录不存在时会自动创建）
+     */
+    public MediaMuxerWrapper(final File outputFile) throws IOException {
+        if (outputFile == null) throw new IllegalArgumentException("outputFile is null");
+        final File parent = outputFile.getParentFile();
+        if (parent != null && !parent.exists() && !parent.mkdirs()) {
+            throw new IOException("failed to create parent dir: " + parent);
+        }
+        mOutputPath = outputFile.getAbsolutePath();
+        mMediaMuxer = new MediaMuxer(mOutputPath, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+        mEncoderCount = mStatredCount = 0;
+        mIsStarted = false;
+    }
+
     public String getOutputPath() {
         return mOutputPath;
     }

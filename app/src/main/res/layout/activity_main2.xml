@@ -88,13 +88,23 @@
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <View
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
+                    <TextView
+                        android:id="@+id/tv_record_time1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_alignParentTop="true"
                         android:layout_alignParentEnd="true"
-                        android:layout_margin="10dp"
-                        android:background="@color/accent_green" />
+                        android:layout_margin="8dp"
+                        android:background="#CC000000"
+                        android:paddingStart="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="4dp"
+                        android:text="00:00"
+                        android:textColor="@color/accent_red"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </RelativeLayout>
 
                 <LinearLayout
@@ -105,15 +115,26 @@
                     android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/bt_restart1"
-                        style="@style/CardButtonAccent"
+                        android:id="@+id/bt_record1"
+                        style="@style/CardButton"
                         android:layout_width="0dp"
                         android:layout_height="36dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:padding="0dp"
-                        android:text="重启摄像头"
+                        android:text="录制视频"
                         android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/bt_restart1"
+                        style="@style/CardButtonAccent"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:padding="0dp"
+                        android:text="重启"
+                        android:textSize="12sp" />
 
                     <Button
                         android:id="@+id/bt_stop1"
@@ -164,13 +185,23 @@
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <View
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
+                    <TextView
+                        android:id="@+id/tv_record_time2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:layout_alignParentTop="true"
                         android:layout_alignParentEnd="true"
-                        android:layout_margin="10dp"
-                        android:background="@color/accent_blue" />
+                        android:layout_margin="8dp"
+                        android:background="#CC000000"
+                        android:paddingStart="8dp"
+                        android:paddingTop="4dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="4dp"
+                        android:text="00:00"
+                        android:textColor="@color/accent_red"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </RelativeLayout>
 
                 <LinearLayout
@@ -181,15 +212,26 @@
                     android:orientation="horizontal">
 
                     <Button
-                        android:id="@+id/bt_restart2"
-                        style="@style/CardButtonAccent"
+                        android:id="@+id/bt_record2"
+                        style="@style/CardButton"
                         android:layout_width="0dp"
                         android:layout_height="36dp"
                         android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:padding="0dp"
-                        android:text="重启摄像头"
+                        android:text="录制视频"
                         android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/bt_restart2"
+                        style="@style/CardButtonAccent"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:padding="0dp"
+                        android:text="重启"
+                        android:textSize="12sp" />
 
                     <Button
                         android:id="@+id/bt_stop2"
