@@ -42,6 +42,7 @@
 #include "libuvc/libuvc.h"
 #include "libuvc/libuvc_internal.h"
 #include <jpeglib.h>
+#include <jerror.h>
 #include <setjmp.h>
 
 extern uvc_error_t uvc_ensure_frame_size(uvc_frame_t *frame, size_t need_bytes);
@@ -49,6 +50,7 @@ extern uvc_error_t uvc_ensure_frame_size(uvc_frame_t *frame, size_t need_bytes);
 struct error_mgr {
 	struct jpeg_error_mgr super;
 	jmp_buf jmp;
+	int corrupt;	// 解码过程中检测到损坏/截断数据时置为1
 };
 
 static void _error_exit(j_common_ptr dinfo) {
@@ -64,6 +66,30 @@ static void _error_exit(j_common_ptr dinfo) {
 #endif
 #endif
 	longjmp(myerr->jmp, 1);
+}
+
+/**
+ * libjpeg 在遇到截断/损坏的 MJPEG 数据时不会调用 error_exit 终止，
+ * 而是以"警告"(msg_level < 0)的形式通知，并用中性灰(0x80,即#808080)
+ * 填充缺失的 MCU 块后继续，导致输出一张下半部为灰色的"完整"图像。
+ * 这里只记录真正会造成数据缺失(灰块)的截断类警告，调用方据此判定
+ * 该帧损坏并丢弃，避免灰色画面。
+ * 注意: JWRN_EXTRANEOUS_DATA(末尾多余字节)等属于无害警告，部分 UVC
+ * 相机在完整帧上也会触发，不能据此丢帧，否则会误杀好帧导致掉帧。
+ */
+static void _emit_message(j_common_ptr dinfo, int msg_level) {
+	if (msg_level < 0) {
+		struct error_mgr *myerr = (struct error_mgr *) dinfo->err;
+		switch (dinfo->err->msg_code) {
+		case JWRN_HIT_MARKER:	// 数据段过早结束，后续 MCU 缺失
+		case JWRN_JPEG_EOF:		// JPEG 文件过早结束(帧被截断)
+		case JWRN_MUST_RESYNC:	// 数据损坏需要重新同步，存在缺失
+			myerr->corrupt = 1;
+			break;
+		default:
+			break;
+		}
+	}
 }
 
 /* ISO/IEC 10918-1:1993(E) K.3.3. Default Huffman tables used by MJPEG UVC devices
@@ -193,6 +219,8 @@ uvc_error_t uvc_mjpeg2rgb(uvc_frame_t *in, uvc_frame_t *out) {
 
 	dinfo.err = jpeg_std_error(&jerr.super);
 	jerr.super.error_exit = _error_exit;
+	jerr.super.emit_message = _emit_message;
+	jerr.corrupt = 0;
 
 	if (setjmp(jerr.jmp)) {
 		goto fail;
@@ -224,7 +252,8 @@ uvc_error_t uvc_mjpeg2rgb(uvc_frame_t *in, uvc_frame_t *out) {
 	}
 	jpeg_finish_decompress(&dinfo);
 	jpeg_destroy_decompress(&dinfo);
-	return lines_read == out->height ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
+	// 数据损坏(截断)时丢弃该帧，避免出现灰色画面
+	return (lines_read == out->height && !jerr.corrupt) ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
 
 fail:
 	jpeg_destroy_decompress(&dinfo);
@@ -263,6 +292,8 @@ uvc_error_t uvc_mjpeg2bgr(uvc_frame_t *in, uvc_frame_t *out) {
 
 	dinfo.err = jpeg_std_error(&jerr.super);
 	jerr.super.error_exit = _error_exit;
+	jerr.super.emit_message = _emit_message;
+	jerr.corrupt = 0;
 
 	if (setjmp(jerr.jmp)) {
 		goto fail;
@@ -298,7 +329,8 @@ uvc_error_t uvc_mjpeg2bgr(uvc_frame_t *in, uvc_frame_t *out) {
 	}
 	jpeg_finish_decompress(&dinfo);
 	jpeg_destroy_decompress(&dinfo);
-	return lines_read == out->height ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
+	// 数据损坏(截断)时丢弃该帧，避免出现灰色画面
+	return (lines_read == out->height && !jerr.corrupt) ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
 
 fail:
 	jpeg_destroy_decompress(&dinfo);
@@ -337,6 +369,8 @@ uvc_error_t uvc_mjpeg2rgb565(uvc_frame_t *in, uvc_frame_t *out) {
 
 	dinfo.err = jpeg_std_error(&jerr.super);
 	jerr.super.error_exit = _error_exit;
+	jerr.super.emit_message = _emit_message;
+	jerr.corrupt = 0;
 
 	if (setjmp(jerr.jmp)) {
 		goto fail;
@@ -372,7 +406,8 @@ uvc_error_t uvc_mjpeg2rgb565(uvc_frame_t *in, uvc_frame_t *out) {
 	}
 	jpeg_finish_decompress(&dinfo);
 	jpeg_destroy_decompress(&dinfo);
-	return lines_read == out->height ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
+	// 数据损坏(截断)时丢弃该帧，避免出现灰色画面
+	return (lines_read == out->height && !jerr.corrupt) ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
 
 fail:
 	jpeg_destroy_decompress(&dinfo);
@@ -414,6 +449,8 @@ uvc_error_t uvc_mjpeg2rgbx(uvc_frame_t *in, uvc_frame_t *out) {
 
 	dinfo.err = jpeg_std_error(&jerr.super);
 	jerr.super.error_exit = _error_exit;
+	jerr.super.emit_message = _emit_message;
+	jerr.corrupt = 0;
 
 	if (setjmp(jerr.jmp)) {
 		goto fail;
@@ -445,7 +482,8 @@ uvc_error_t uvc_mjpeg2rgbx(uvc_frame_t *in, uvc_frame_t *out) {
 	}
 	jpeg_finish_decompress(&dinfo);
 	jpeg_destroy_decompress(&dinfo);
-	return lines_read == out->height ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
+	// 数据损坏(截断)时丢弃该帧，避免出现灰色画面
+	return (lines_read == out->height && !jerr.corrupt) ? UVC_SUCCESS : UVC_ERROR_OTHER;	// XXX
 
 fail:
 	jpeg_destroy_decompress(&dinfo);
@@ -490,6 +528,8 @@ uvc_error_t uvc_mjpeg2yuyv(uvc_frame_t *in, uvc_frame_t *out) {
 	struct error_mgr jerr;
 	dinfo.err = jpeg_std_error(&jerr.super);
 	jerr.super.error_exit = _error_exit;
+	jerr.super.emit_message = _emit_message;
+	jerr.corrupt = 0;
 
 	if (setjmp(jerr.jmp)) {
 		goto fail;
@@ -543,10 +583,12 @@ uvc_error_t uvc_mjpeg2yuyv(uvc_frame_t *in, uvc_frame_t *out) {
 
 	jpeg_finish_decompress(&dinfo);
 	jpeg_destroy_decompress(&dinfo);
-	return lines_read == out->height ? UVC_SUCCESS : UVC_ERROR_OTHER;
+	// 数据损坏(截断)时丢弃该帧，避免出现灰色画面
+	return (lines_read == out->height && !jerr.corrupt) ? UVC_SUCCESS : UVC_ERROR_OTHER;
 
 fail:
 	jpeg_destroy_decompress(&dinfo);
-	return lines_read == out->height ? UVC_SUCCESS : UVC_ERROR_OTHER+1;
+	// 数据损坏(截断)时丢弃该帧，避免出现灰色画面
+	return (lines_read == out->height && !jerr.corrupt) ? UVC_SUCCESS : UVC_ERROR_OTHER+1;
 }
 
