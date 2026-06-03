@@ -55,7 +55,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
             binding.tv1.setText(binding.tv1.getText().toString() + "摄像头：" + (finalI + 1) + " 供应商ID：" + item.getVendorId() + " 设备ID：" + item.getProductId() + " 驱动名称：" + item.getDeviceName() + (i < yuvc.getUsbDevice().size() - 1 ? "\n" : ""));
             if (finalI <= 4) {
                 //视频宽高
-                int width = 1280, height = 720;
+                int width = 640, height = 480;
                 //每帧图片
                 BitmapListener bitmapYListener = bitmap -> {
                     if ((boolean) btTakePictures[finalI].getTag()) {
@@ -99,7 +99,7 @@ public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
                 assembly.pId = item.getProductId();
                 assembly.mUVCCameraView = UVCCameraTextureViews[finalI];
                 assembly.bitmapYListener = bitmapYListener;
-                assembly.yuvcListener = yuvcListener;
+                //assembly.yuvcListener = yuvcListener;
                 assembly.width = width;
                 assembly.height = height;
 

@@ -13,7 +13,13 @@ import com.serenegiant.widget.UVCCameraTextureView
 import com.yujing.uvc.Utils.nv21ToBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.nio.ByteBuffer
 import java.util.concurrent.CopyOnWriteArrayList
@@ -138,10 +144,66 @@ class YUVC(private val activity: Activity?) {
     companion object {
         var showLog: Boolean = false
         private const val TAG = "YUVC"
+        /** 待处理帧队列上限，超出时丢弃最旧帧 */
+        private const val FRAME_QUEUE_CAPACITY = 3
     }
 
     private var mUSBMonitor: USBMonitor? //USB监视器
     val assemblies: MutableList<Assembly> = CopyOnWriteArrayList()
+    private val frameScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val frameWorkers = mutableMapOf<Int, AssemblyFrameWorker>()
+
+    /** 单路摄像头帧队列：预览线程只入队，协程里做转换与回调 */
+    private inner class AssemblyFrameWorker(private val assembly: Assembly) {
+        private val channel = Channel<ByteArray>(
+            FRAME_QUEUE_CAPACITY,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+        private var consumerJob: Job? = null
+
+        fun start() {
+            stop()
+            consumerJob = frameScope.launch {
+                for (data in channel) {
+                    if (!isActive) break
+                    dispatchFrame(data)
+                }
+            }
+        }
+
+        /** 预览回调线程调用，尽快返回 */
+        fun offer(nv21: ByteArray) {
+            channel.trySend(nv21.copyOf())
+        }
+
+        private fun dispatchFrame(data: ByteArray) {
+            assembly.yuvcListener?.result(data)
+            assembly.bitmapYListener?.let { listener ->
+                val bitmap = nv21ToBitmap(data, assembly.width, assembly.height)
+                listener.value(bitmap)
+            }
+        }
+
+        fun stop() {
+            consumerJob?.cancel()
+            consumerJob = null
+            while (channel.tryReceive().isSuccess) { /* drain */ }
+        }
+    }
+
+    private fun startFrameWorker(assembly: Assembly) {
+        frameWorkers[assembly.pId]?.stop()
+        frameWorkers[assembly.pId] = AssemblyFrameWorker(assembly).also { it.start() }
+    }
+
+    private fun stopFrameWorker(pId: Int) {
+        frameWorkers.remove(pId)?.stop()
+    }
+
+    private fun stopAllFrameWorkers() {
+        frameWorkers.values.forEach { it.stop() }
+        frameWorkers.clear()
+    }
 
     fun add(assembly: Assembly) {
         //去重复
@@ -230,6 +292,7 @@ class YUVC(private val activity: Activity?) {
 
     //关闭并移除摄像头
     fun remove(pId: Int) {
+        stopFrameWorker(pId)
         for (item in assemblies) {
             if (pId == item.pId) {
                 if (item.mHandler != null) {
@@ -246,6 +309,7 @@ class YUVC(private val activity: Activity?) {
 
     //关闭并移除全部摄像头
     fun removeAll() {
+        stopAllFrameWorkers()
         for (item in assemblies) {
             if (item.mHandler != null) {
                 item.mHandler!!.close()
@@ -280,13 +344,12 @@ class YUVC(private val activity: Activity?) {
             inputBuffer.put(frame)
             if (inputBuffer.hasArray()) {
                 assembly.runSuccess = true
-                if (assembly.yuvcListener != null) assembly.yuvcListener.result(inputBuffer.array())
-                if (assembly.bitmapYListener != null) {
-                    val bitmap = nv21ToBitmap(inputBuffer.array(), assembly.width, assembly.height)
-                    assembly.bitmapYListener.value(bitmap)
+                if (assembly.yuvcListener != null || assembly.bitmapYListener != null) {
+                    frameWorkers[assembly.pId]?.offer(inputBuffer.array())
                 }
             }
         }
+        startFrameWorker(assembly)
     }
 
     fun reStart(pId: Int) {
@@ -356,6 +419,8 @@ class YUVC(private val activity: Activity?) {
 
     fun onDestroy() {
         try {
+            stopAllFrameWorkers()
+            frameScope.cancel()
             for (item in assemblies) {
                 if (item.mHandler != null) {
                     item.mHandler!!.close()
