@@ -25,6 +25,10 @@
         </activity>
         <activity android:name=".MainActivityAutoOne" />
         <activity android:name=".MainActivityAutoTwo" />
+        <activity android:name=".TestMenuActivity" />
+        <activity android:name=".TestActivity01" />
+        <activity android:name=".TestActivity02" />
+        <activity android:name=".TestActivity03" />
     </application>
 
 </manifest>

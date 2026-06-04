@@ -319,6 +319,26 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         throw new IllegalStateException();
     }
 
+    /** 摄像头已 open 后可查询；未连接时返回 null */
+    public String getSupportedSize() {
+        checkReleased();
+        final CameraThread thread = mWeakThread.get();
+        if (thread == null) return null;
+        synchronized (thread.mSync) {
+            return thread.mUVCCamera != null ? thread.mUVCCamera.getSupportedSize() : null;
+        }
+    }
+
+    /** 摄像头已 open 后可查询；未连接时返回 null */
+    public java.util.List<com.serenegiant.usb.Size> getSupportedSizeList() {
+        checkReleased();
+        final CameraThread thread = mWeakThread.get();
+        if (thread == null) return null;
+        synchronized (thread.mSync) {
+            return thread.mUVCCamera != null ? thread.mUVCCamera.getSupportedSizeList() : null;
+        }
+    }
+
     @Override
     public void handleMessage(final Message msg) {
         final CameraThread thread = mWeakThread.get();
