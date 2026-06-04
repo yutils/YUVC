@@ -419,8 +419,12 @@ public abstract class MediaEncoder implements Runnable {
                         // muxer is not ready...this will prrograming failure.
                         throw new RuntimeException("drain:muxer hasn't started");
                     }
-                    // write encoded data to muxer(need to adjust presentationTimeUs.
-                    mBufferInfo.presentationTimeUs = getPTSUs();
+                    // Use the timestamp assigned when the frame entered MediaCodec.
+                    // Replacing it with drain time compresses recordings if output is
+                    // flushed later, for example when stopping the muxer.
+                    if (mBufferInfo.presentationTimeUs < prevOutputPTSUs) {
+                        mBufferInfo.presentationTimeUs = prevOutputPTSUs;
+                    }
                     muxer.writeSampleData(mTrackIndex, encodedData, mBufferInfo);
                     prevOutputPTSUs = mBufferInfo.presentationTimeUs;
                 }

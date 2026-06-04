@@ -673,8 +673,8 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                     videoEncoder = mVideoEncoder;
                 }
                 if (videoEncoder != null) {
-                    videoEncoder.frameAvailableSoon();
                     videoEncoder.encode(frame);
+                    videoEncoder.frameAvailableSoon();
                 }
             }
         };
