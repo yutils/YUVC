@@ -34,6 +34,11 @@
         <activity android:name=".TestActivity02" />
         <activity android:name=".TestActivity03" />
         <activity android:name=".TestActivity04" />
+        <activity
+            android:name=".UsbCameraActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/AppTheme" />
     </application>
 
 </manifest>

@@ -1,0 +1,392 @@
+package com.yujing.yuvc
+
+import android.hardware.usb.UsbDevice
+import android.os.Handler
+import android.os.Looper
+import android.view.LayoutInflater
+import android.view.View
+import android.widget.PopupMenu
+import android.widget.SeekBar
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import com.serenegiant.glutils.IRendererCommon
+import com.serenegiant.usb.Size
+import com.serenegiant.usb.UVCCamera
+import com.yujing.base.JBaseActivity
+import com.yujing.uvc.CameraKey
+import com.yujing.uvc.RecordDirOption
+import com.yujing.uvc.YUVC
+import com.yujing.uvc.YUVC.Companion.buildRecordFile
+import com.yujing.uvc.YUVC.Companion.defaultVideoFileName
+import com.yujing.uvc.YUVC.Companion.getRecordDirectoryOptions
+import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
+import com.yujing.uvc.YUVCDeviceListenerAdapter
+import com.yujing.uvc.YUVCPhotoListener
+import com.yujing.uvc.YUVCRecordListener
+import com.yujing.yuvc.TestUvcHelper.CameraSlot
+import com.yujing.yuvc.TestUvcHelper.firstDevice
+import com.yujing.yuvc.TestUvcHelper.keyFrom
+import com.yujing.yuvc.TestUvcHelper.listSlots
+import com.yujing.yuvc.databinding.ActivityUsbCameraBinding
+import com.yujing.yuvc.databinding.DialogAdjustImageBinding
+import com.yujing.yuvc.databinding.DialogRecordSaveBinding
+import java.io.File
+
+/**
+ * 全屏 UVC 摄像头播放页：
+ * - 默认横屏，1920x1080；无设备时显示「未检测到摄像头」，插入即自动开播
+ * - 右上角半透明设置按钮弹出菜单：分辨率 / 切换摄像头 / 调节画面 / 拍照 / 录制
+ */
+class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.activity_usb_camera) {
+
+    private var yuvc: YUVC? = null
+    private var cameraKey: CameraKey? = null
+    private var usbDevice: UsbDevice? = null
+    private var cameraSlots: List<CameraSlot> = emptyList()
+    private var currentSlotIndex = 0
+
+    // 默认分辨率 1920x1080；如摄像头不支持则用其协商出的实际尺寸
+    private var previewWidth: Int = 1920
+    private var previewHeight: Int = 1080
+
+    private var recording = false
+    private var recordingPath: String? = null
+    private var recordingStartMs: Long = 0L
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val recordingTick: Runnable = object : Runnable {
+        override fun run() {
+            if (!recording) return
+            val elapsed = (System.currentTimeMillis() - recordingStartMs) / 1000
+            binding?.tvRecordingTime?.text = "REC ${YUVC.formatRecordDuration(elapsed)}"
+            mainHandler.postDelayed(this, 500)
+        }
+    }
+
+    private val deviceListener = object : YUVCDeviceListenerAdapter() {
+        override fun onAttach(device: UsbDevice) {
+            // 插入新设备：若当前没有摄像头，自动开播
+            if (cameraKey == null) tryBindFirstAvailable()
+        }
+
+        override fun onDetach(device: UsbDevice) {
+            // 当前设备被拔出：若还有其他设备，切到下一个；否则回到占位状态
+            if (cameraKey == null) return
+            val stillConnected = cameraSlots.any { it.device.deviceId == device.deviceId }
+            if (!stillConnected) {
+                currentSlotIndex = 0
+                switchToNextCameraOrPlaceholder()
+            }
+        }
+    }
+
+    override fun init() {
+        yuvc = YUVC(this).also { it.setDeviceListener(deviceListener) }
+        binding!!.btSettings.setOnClickListener { showSettingsMenu(it) }
+
+        tryBindFirstAvailable()
+    }
+
+    /** 尝试绑定当前枚举到的第一个 UVC 设备；失败则显示占位 */
+    private fun tryBindFirstAvailable() {
+        cameraSlots = listSlots(yuvc ?: return)
+        val device = firstDevice(yuvc!!.usbDevice) ?: run {
+            showPlaceholder("未检测到摄像头")
+            return
+        }
+        val key = keyFrom(device) ?: run {
+            showPlaceholder("未检测到摄像头")
+            return
+        }
+        cameraKey = key
+        usbDevice = device
+        currentSlotIndex = cameraSlots.indexOfFirst { it.key == key }.coerceAtLeast(0)
+        bindCurrentCamera()
+    }
+
+    private fun showPlaceholder(text: String) {
+        binding?.let {
+            it.tvPlaceholder.text = text
+            it.tvPlaceholder.visibility = View.VISIBLE
+        }
+    }
+
+    private fun hidePlaceholder() {
+        binding?.tvPlaceholder?.visibility = View.GONE
+    }
+
+    private fun bindCurrentCamera() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        val cfg = defaults().setPreviewSize(previewWidth, previewHeight)
+        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        cfg.bandwidthFactor = 0.5f
+        y.add(key, binding!!.cameraView, null, null, cfg)
+        hidePlaceholder()
+    }
+
+    private fun showSettingsMenu(anchor: View) {
+        val popup = PopupMenu(this, anchor)
+        popup.menuInflater.inflate(R.menu.menu_usb_camera, popup.menu)
+        // 录制菜单项文字按状态切换
+        popup.menu.findItem(R.id.menu_record)?.setTitle(if (recording) "停止录制" else "录制")
+        // 没有摄像头时禁用大部分选项
+        val enabled = cameraKey != null
+        popup.menu.findItem(R.id.menu_resolution)?.isEnabled = enabled
+        popup.menu.findItem(R.id.menu_switch_camera)?.isEnabled = enabled && cameraSlots.size > 1
+        popup.menu.findItem(R.id.menu_adjust)?.isEnabled = enabled
+        popup.menu.findItem(R.id.menu_capture)?.isEnabled = enabled
+        popup.menu.findItem(R.id.menu_record)?.isEnabled = enabled
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_resolution -> { showResolutionPicker(); true }
+                R.id.menu_switch_camera -> { switchToNextCameraOrPlaceholder(); true }
+                R.id.menu_adjust -> { showAdjustDialog(); true }
+                R.id.menu_capture -> { captureStill(); true }
+                R.id.menu_record -> { toggleRecording(); true }
+                else -> false
+            }
+        }
+        popup.show()
+    }
+
+    // region 分辨率
+    private fun showResolutionPicker() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        TestUvcHelper.pickResolution(this, y, key) { size -> applyResolution(size) }
+    }
+
+    private fun applyResolution(size: Size) {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        previewWidth = size.width
+        previewHeight = size.height
+        val cfg = defaults().setPreviewSize(size.width, size.height)
+        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        cfg.bandwidthFactor = 0.5f
+        y.setCameraConfig(key, cfg, true)
+        Toast.makeText(this, "已切换分辨率: ${size.width}×${size.height}", Toast.LENGTH_SHORT).show()
+    }
+    // endregion
+
+    // region 切换摄像头
+    private fun switchToNextCameraOrPlaceholder() {
+        cameraSlots = listSlots(yuvc ?: return)
+        if (cameraSlots.isEmpty()) {
+            cameraKey = null
+            usbDevice = null
+            showPlaceholder("未检测到摄像头")
+            return
+        }
+        cameraKey?.let { yuvc?.remove(it) }
+        currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
+        val slot = cameraSlots[currentSlotIndex]
+        cameraKey = slot.key
+        usbDevice = slot.device
+        bindCurrentCamera()
+        yuvc!!.requestPermission(usbDevice!!)
+        Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
+    }
+    // endregion
+
+    // region 调节画面
+    private fun showAdjustDialog() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_adjust_image, null, false)
+        val b = DialogAdjustImageBinding.bind(view)
+        var brightnessSupported = false
+        var contrastSupported = false
+        b.btMirrorNormal.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_NORMAL) }
+        b.btMirrorH.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_HORIZONTAL) }
+        b.btMirrorV.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_VERTICAL) }
+
+        val dlg = AlertDialog.Builder(this)
+            .setTitle("调节画面")
+            .setView(view)
+            .setNegativeButton("关闭", null)
+            .create()
+        dlg.setOnShowListener {
+            brightnessSupported = y.isControlSupported(key, UVCCamera.PU_BRIGHTNESS)
+            contrastSupported = y.isControlSupported(key, UVCCamera.PU_CONTRAST)
+            if (brightnessSupported) {
+                try {
+                    val v0 = y.getBrightness(key)
+                    b.tvBrightness.text = "亮度：$v0"
+                    b.sbBrightness.progress = v0.coerceIn(0, 255)
+                } catch (_: Exception) {
+                    b.tvBrightness.text = "亮度：不支持"
+                    b.sbBrightness.isEnabled = false
+                }
+            } else {
+                b.tvBrightness.text = "亮度：设备不支持"
+                b.sbBrightness.isEnabled = false
+            }
+            if (contrastSupported) {
+                try {
+                    val v0 = y.getContrast(key)
+                    b.tvContrast.text = "对比度：$v0"
+                    b.sbContrast.progress = v0.coerceIn(0, 255)
+                } catch (_: Exception) {
+                    b.tvContrast.text = "对比度：不支持"
+                    b.sbContrast.isEnabled = false
+                }
+            } else {
+                b.tvContrast.text = "对比度：设备不支持"
+                b.sbContrast.isEnabled = false
+            }
+            b.sbBrightness.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser && brightnessSupported) {
+                        val v = y.setBrightness(key, progress)
+                        b.tvBrightness.text = "亮度：$v"
+                    }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+            b.sbContrast.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (fromUser && contrastSupported) {
+                        val v = y.setContrast(key, progress)
+                        b.tvContrast.text = "对比度：$v"
+                    }
+                }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        dlg.show()
+    }
+    // endregion
+
+    // region 拍照
+    private fun captureStill() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        if (!y.isOpened(key)) {
+            Toast.makeText(this, "摄像头未就绪", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)
+        val out = com.yujing.uvc.YUVC.buildPhotoFile(dir, com.yujing.uvc.YUVC.defaultPhotoFileName())
+        if (out == null) {
+            Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
+            return
+        }
+        y.captureStill(key, out.absolutePath, object : YUVCPhotoListener {
+            override fun onCaptureSuccess(outputPath: String) {
+                runOnUiThread {
+                    Toast.makeText(this@UsbCameraActivity, "已保存：$outputPath", Toast.LENGTH_LONG).show()
+                }
+            }
+            override fun onCaptureError(error: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this@UsbCameraActivity, "拍照失败：${error.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        })
+    }
+    // endregion
+
+    // region 录制
+    private fun toggleRecording() {
+        if (recording) stopRecording() else showRecordSaveDialog()
+    }
+
+    private fun showRecordSaveDialog() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        if (!y.isOpened(key)) {
+            Toast.makeText(this, "摄像头未就绪", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_record_save, null, false)
+        val b = DialogRecordSaveBinding.bind(view)
+        val dirs = getRecordDirectoryOptions(this)
+        val labels = dirs.map { it.label }.toTypedArray()
+        b.spDir.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
+        b.spDir.setSelection(0)
+        b.etFileName.setText(defaultVideoFileName())
+
+        val dlg = AlertDialog.Builder(this)
+            .setView(view)
+            .setCancelable(true)
+            .create()
+        b.btCancel.setOnClickListener { dlg.dismiss() }
+        b.btStart.setOnClickListener {
+            val dirOpt: RecordDirOption = dirs.getOrNull(b.spDir.selectedItemPosition) ?: dirs[0]
+            val out: File = buildRecordFile(dirOpt.directory, b.etFileName.text.toString())
+                ?: run {
+                    Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+            dlg.dismiss()
+            startRecording(out.absolutePath)
+        }
+        dlg.show()
+    }
+
+    private fun startRecording(path: String) {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        recordingPath = path
+        recordingStartMs = System.currentTimeMillis()
+        binding?.tvRecordingTime?.text = "REC 00:00"
+        binding?.layoutRecordingIndicator?.visibility = View.VISIBLE
+        mainHandler.post(recordingTick)
+        val ok = y.startRecording(key, path, object : YUVCRecordListener {
+            override fun onStartRecording() {
+                recording = true
+            }
+            override fun onStopRecording(outputPath: String) {
+                recording = false
+                mainHandler.removeCallbacks(recordingTick)
+                binding?.layoutRecordingIndicator?.visibility = View.GONE
+                runOnUiThread {
+                    Toast.makeText(this@UsbCameraActivity, "已保存：$outputPath", Toast.LENGTH_LONG).show()
+                }
+            }
+            override fun onError(e: Exception) {
+                recording = false
+                mainHandler.removeCallbacks(recordingTick)
+                binding?.layoutRecordingIndicator?.visibility = View.GONE
+                runOnUiThread {
+                    Toast.makeText(this@UsbCameraActivity, "录制失败：${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
+        })
+        if (!ok) {
+            // 未就绪：YUVC 内部会排队，连接成功后自动开始；此处仅给个提示
+            Toast.makeText(this, "等待摄像头就绪后开始录制", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun stopRecording() {
+        val key = cameraKey ?: return
+        yuvc?.stopRecording(key)
+    }
+    // endregion
+
+    // region 生命周期
+    override fun onStart() {
+        super.onStart()
+        yuvc?.onStart()
+    }
+
+    override fun onStop() {
+        if (recording) stopRecording()
+        yuvc?.onStop()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(recordingTick)
+        if (recording) yuvc?.let { cameraKey?.let { k -> it.stopRecording(k) } }
+        yuvc?.onDestroy()
+        super.onDestroy()
+    }
+
+    // endregion
+}

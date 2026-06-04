@@ -81,6 +81,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:text="局域网推流（VLC 播放）" />
+
+                <Button
+                    android:id="@+id/bt_usb_camera"
+                    style="@style/CardButtonAccent"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:text="USB 摄像头（全屏播放）" />
             </LinearLayout>
         </ScrollView>
     </LinearLayout>
