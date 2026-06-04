@@ -19,9 +19,11 @@ class RtspH264Streamer(
     private val width: Int = 640,
     private val height: Int = 480,
     private val fps: Int = 15,
-    private val bitrate: Int = 1_200_000,
+    bitrate: Int? = null,
     private val connectChecker: ConnectChecker? = null,
 ) : UvcStreamPublisher {
+
+    private val bitrate: Int = bitrate ?: H264Bitstream.estimateBitrate(width, height, fps)
 
     override val protocol = StreamProtocol.RTSP_H264
 
@@ -72,12 +74,26 @@ class RtspH264Streamer(
             fps = fps,
             bitrate = bitrate,
             onConfig = { sps, pps ->
-                server.setVideoInfo(sps, pps, null)
+                val spsNal = H264Bitstream.extractConfigNal(sps)
+                val ppsNal = pps?.let { H264Bitstream.extractConfigNal(it) }
+                server.setVideoInfo(ByteBuffer.wrap(spsNal), ppsNal?.let { ByteBuffer.wrap(it) }, null)
             },
             onEncoded = { data, info ->
-                val dupInfo = MediaCodec.BufferInfo()
-                dupInfo.set(info.offset, info.size, info.presentationTimeUs, info.flags)
-                server.sendVideo(data, dupInfo)
+                val raw = ByteArray(info.size)
+                data.duplicate().apply {
+                    position(info.offset)
+                    limit(info.offset + info.size)
+                    get(raw)
+                }
+                val nals = H264Bitstream.splitAccessUnitToAnnexBNals(raw)
+                if (nals.isEmpty()) return@Nv21H264Encoder
+                for (nal in nals) {
+                    val key = H264Bitstream.isKeyframeNal(nal)
+                    val flags = if (key) info.flags or MediaCodec.BUFFER_FLAG_KEY_FRAME else info.flags
+                    val dupInfo = MediaCodec.BufferInfo()
+                    dupInfo.set(0, nal.size, info.presentationTimeUs, flags)
+                    server.sendVideo(ByteBuffer.wrap(nal), dupInfo)
+                }
             },
         )
         if (!enc.start()) {

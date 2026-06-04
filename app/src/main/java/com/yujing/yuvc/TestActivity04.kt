@@ -71,9 +71,9 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
         binding!!.btBack.setOnClickListener { finish() }
         binding!!.btSwitchCamera.setOnClickListener { switchToNextCamera() }
         binding!!.btSwitchResolution.setOnClickListener { showResolutionPicker() }
-        binding!!.btStartStream.setOnClickListener { startStreaming() }
-        binding!!.btStopStream.setOnClickListener { stopStreaming() }
+        binding!!.btStartStream.setOnClickListener { toggleStreaming() }
         binding!!.btCopyUrl.setOnClickListener { copyStreamUrl() }
+        updateStreamControls()
         binding!!.rgStreamFormat.setOnCheckedChangeListener { _: RadioGroup?, _ ->
             updateHintForProtocol()
         }
@@ -170,6 +170,17 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
         }
     }
 
+    private fun toggleStreaming() {
+        if (streaming) stopStreaming() else startStreaming()
+    }
+
+    private fun updateStreamControls() {
+        binding?.let { b ->
+            b.btStartStream.text = if (streaming) "停止推流" else "开始推流"
+            b.btCopyUrl.isEnabled = streaming
+        }
+    }
+
     private fun startStreaming() {
         if (streaming) return
         val key = cameraKey ?: return
@@ -202,11 +213,9 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
         val url = pub.currentUrl() ?: "—"
         binding!!.tvStreamUrl.text = url
         binding!!.tvStatus.text = "状态：${pub.protocol.label} 推流中（等待出帧…）"
-        binding!!.btStartStream.isEnabled = false
-        binding!!.btStopStream.isEnabled = true
-        binding!!.btCopyUrl.isEnabled = true
         setFormatControlsEnabled(false)
         updateSwitchButton()
+        updateStreamControls()
 
         Toast.makeText(this, "推流已启动", Toast.LENGTH_SHORT).show()
     }
@@ -238,11 +247,9 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
 
         binding!!.tvStreamUrl.text = "—"
         binding!!.tvStatus.text = "状态：已停止"
-        binding!!.btStartStream.isEnabled = true
-        binding!!.btStopStream.isEnabled = false
-        binding!!.btCopyUrl.isEnabled = false
         setFormatControlsEnabled(true)
         updateSwitchButton()
+        updateStreamControls()
     }
 
     private fun copyStreamUrl() {
