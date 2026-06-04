@@ -4,6 +4,7 @@ import android.hardware.usb.UsbDevice
 import android.os.Handler
 import android.os.Looper
 import android.view.LayoutInflater
+import android.view.Surface
 import android.view.View
 import android.widget.PopupMenu
 import android.widget.SeekBar
@@ -13,6 +14,7 @@ import androidx.lifecycle.Lifecycle
 import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
+import com.serenegiant.widget.CameraViewInterface
 import com.yujing.base.JBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
@@ -98,8 +100,14 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         binding?.cameraView?.postDelayed({
             if (gen != applyResolutionGeneration || cameraKey == null) return@postDelayed
             val y = yuvc ?: return@postDelayed
-            val raw = y.getSupportedSizeList(cameraKey!!)
+            val key = cameraKey!!
+            val raw = y.getSupportedSizeList(key)
             if (raw.isNullOrEmpty()) {
+                scheduleApplyBestResolution(attempt + 1)
+                return@postDelayed
+            }
+            // 预览尚未真正启动时不要 remove+add，否则会把刚拉起的流拆掉
+            if (!y.isOpened(key) || y.getPreviewSize(key) == null) {
                 scheduleApplyBestResolution(attempt + 1)
                 return@postDelayed
             }
@@ -118,8 +126,52 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         yuvc = YUVC(this).also { it.setDeviceListener(deviceListener) }
         binding!!.btBack.setOnClickListener { finish() }
         binding!!.btSettings.setOnClickListener { showSettingsMenu(it) }
+        binding!!.cameraView.setCallback(cameraSurfaceCallback)
 
         tryBindFirstAvailable()
+    }
+
+    /**
+     * TextureView 的 Surface 在 onStart 之后才就绪；过早 requestPermission 会导致
+     * [YUVC] startPreview 因 surfaceTexture==null 直接 return，页面一直黑屏。
+     */
+    private val cameraSurfaceCallback = object : CameraViewInterface.Callback {
+        override fun onSurfaceCreated(view: CameraViewInterface, surface: Surface) {
+            requestPermissionWhenSurfaceReady()
+        }
+
+        override fun onSurfaceChanged(view: CameraViewInterface, surface: Surface, width: Int, height: Int) {}
+
+        override fun onSurfaceDestroy(view: CameraViewInterface, surface: Surface) {}
+    }
+
+    private fun requestPermissionWhenSurfaceReady() {
+        val device = usbDevice ?: return
+        val y = yuvc ?: return
+        val view = binding?.cameraView ?: return
+        if (view.hasSurface() && view.surfaceTexture != null) {
+            y.ensureUsbMonitorRegistered()
+            y.requestPermission(device)
+            return
+        }
+        var attempts = 0
+        val retry = object : Runnable {
+            override fun run() {
+                if (isFinishing || usbDevice == null || yuvc == null) return
+                val v = binding?.cameraView ?: return
+                if (v.hasSurface() && v.surfaceTexture != null) {
+                    yuvc?.ensureUsbMonitorRegistered()
+                    yuvc?.requestPermission(usbDevice!!)
+                    return
+                }
+                if (++attempts < 40) {
+                    v.postDelayed(this, 50)
+                } else {
+                    yuvc?.requestPermission(usbDevice!!)
+                }
+            }
+        }
+        view.post(retry)
     }
 
     /** 尝试绑定当前枚举到的第一个 UVC 设备；失败则显示占位 */
@@ -137,9 +189,8 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         usbDevice = device
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == key }.coerceAtLeast(0)
         bindCurrentCamera()
-        // init 阶段由 onStart 统一 requestPermission；热插拔时 Activity 已在前台则立即申请
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            yuvc!!.requestPermission(device)
+            requestPermissionWhenSurfaceReady()
         }
     }
 
@@ -204,7 +255,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         cfg.bandwidthFactor = 0.5f
         y.remove(key)
         y.add(key, binding!!.cameraView, null, null, cfg)
-        y.requestPermission(device)
+        requestPermissionWhenSurfaceReady()
     }
 
     private fun showSettingsMenu(anchor: View) {
@@ -271,7 +322,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         previewWidth = DEFAULT_W
         previewHeight = DEFAULT_H
         bindCurrentCamera()
-        yuvc!!.requestPermission(usbDevice!!)
+        requestPermissionWhenSurfaceReady()
         Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
     }
     // endregion
@@ -463,8 +514,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     override fun onStart() {
         super.onStart()
         yuvc?.onStart()
-        // 在 onStart 后再申请权限/拉流，避免 init 阶段 TextureView 未就绪或与 setCameraConfig 竞态
-        usbDevice?.let { yuvc?.requestPermission(it) }
+        requestPermissionWhenSurfaceReady()
     }
 
     override fun onStop() {
