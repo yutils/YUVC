@@ -56,7 +56,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     private val recordingTick: Runnable = object : Runnable {
         override fun run() {
-            if (!recording) return
+            // 注意：onStartRecording 回调在 CameraThread 上异步触发，recording 标志
+            // 可能晚于 tick 首次执行；所以无条件刷新并 re-post，由 onStopRecording / stopRecording 中的
+            // removeCallbacks 统一停止 tick。
             val elapsed = (System.currentTimeMillis() - recordingStartMs) / 1000
             binding?.tvRecordingTime?.text = "REC ${YUVC.formatRecordDuration(elapsed)}"
             mainHandler.postDelayed(this, 500)
@@ -69,6 +71,12 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             if (cameraKey == null) tryBindFirstAvailable()
         }
 
+        override fun onConnect(device: UsbDevice) {
+            // 摄像头连接成功，但 onConnect 早于 startPreviewForAssembly，supportedSizeList
+            // 通常还要再等几百毫秒才填充；用延迟重试让 applyBestResolution 真正拿到列表
+            if (isCurrentDevice(device)) scheduleApplyBestResolution(0)
+        }
+
         override fun onDetach(device: UsbDevice) {
             // 当前设备被拔出：若还有其他设备，切到下一个；否则回到占位状态
             if (cameraKey == null) return
@@ -78,6 +86,28 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
                 switchToNextCameraOrPlaceholder()
             }
         }
+    }
+
+    private fun scheduleApplyBestResolution(attempt: Int) {
+        if (attempt >= 6) return
+        binding?.cameraView?.postDelayed({
+            if (cameraKey == null) return@postDelayed
+            val y = yuvc ?: return@postDelayed
+            val raw = y.getSupportedSizeList(cameraKey!!)
+            if (raw.isNullOrEmpty()) {
+                // supportedSizeList 还没准备好，下一档延迟再试
+                scheduleApplyBestResolution(attempt + 1)
+                return@postDelayed
+            }
+            applyBestResolution()
+        }, 400L + attempt * 300L)
+    }
+
+    private fun isCurrentDevice(device: UsbDevice): Boolean {
+        val d = usbDevice ?: return false
+        return d.vendorId == device.vendorId &&
+            d.productId == device.productId &&
+            d.deviceId == device.deviceId
     }
 
     override fun init() {
@@ -102,17 +132,26 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         usbDevice = device
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == key }.coerceAtLeast(0)
         bindCurrentCamera()
+        // 关键：库的 onAttach 只在已存在 matching assembly 时才 requestPermission；
+        // 而我们的 assembly 是在 onAttach 回调里才创建的，所以库不会替我们发起授权。
+        // 这里必须显式请求一次，否则摄像头不会进入 onConnect → 永远停在占位。
+        yuvc!!.requestPermission(device)
     }
 
     private fun showPlaceholder(text: String) {
         binding?.let {
             it.tvPlaceholder.text = text
             it.tvPlaceholder.visibility = View.VISIBLE
+            // 摄像头断开/未连接时，texture view 仍保留最后一帧，需要用黑底遮罩盖住
+            it.blackOverlay.visibility = View.VISIBLE
         }
     }
 
     private fun hidePlaceholder() {
-        binding?.tvPlaceholder?.visibility = View.GONE
+        binding?.let {
+            it.tvPlaceholder.visibility = View.GONE
+            it.blackOverlay.visibility = View.GONE
+        }
     }
 
     private fun bindCurrentCamera() {
@@ -123,6 +162,33 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         cfg.bandwidthFactor = 0.5f
         y.add(key, binding!!.cameraView, null, null, cfg)
         hidePlaceholder()
+    }
+
+    /**
+     * 默认目标 1920x1080；若当前摄像头不支持，则切换到它支持的最大分辨率。
+     * 由 deviceListener.onConnect 在 mHandler 就绪后调用，确保 getSupportedSizeList 拿到真实列表。
+     */
+    private fun applyBestResolution() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        val raw = y.getSupportedSizeList(key) ?: return
+        if (raw.isEmpty()) return
+        val sortedDesc = raw
+            .distinctBy { it.width to it.height }
+            .sortedWith(
+                compareByDescending<com.serenegiant.usb.Size> { it.width.toLong() * it.height }
+                    .thenByDescending { it.width }
+                    .thenByDescending { it.height }
+            )
+        val best = sortedDesc.firstOrNull { it.width == DEFAULT_W && it.height == DEFAULT_H }
+            ?: sortedDesc.first()
+        if (best.width == previewWidth && best.height == previewHeight) return
+        previewWidth = best.width
+        previewHeight = best.height
+        val cfg = defaults().setPreviewSize(best.width, best.height)
+        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        cfg.bandwidthFactor = 0.5f
+        y.setCameraConfig(key, cfg, true)
     }
 
     private fun showSettingsMenu(anchor: View) {
@@ -184,6 +250,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val slot = cameraSlots[currentSlotIndex]
         cameraKey = slot.key
         usbDevice = slot.device
+        // 切换时重置为默认分辨率；不支持时由 onConnect 回调里的 applyBestResolution 自动校准
+        previewWidth = DEFAULT_W
+        previewHeight = DEFAULT_H
         bindCurrentCamera()
         yuvc!!.requestPermission(usbDevice!!)
         Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
@@ -365,6 +434,10 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     private fun stopRecording() {
         val key = cameraKey ?: return
+        // 主动停止：UI 立即收敛，避免 onStopRecording 回调到达前 tick 还在跑
+        mainHandler.removeCallbacks(recordingTick)
+        binding?.layoutRecordingIndicator?.visibility = View.GONE
+        recording = false
         yuvc?.stopRecording(key)
     }
     // endregion
@@ -389,4 +462,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     }
 
     // endregion
+
+    companion object {
+        private const val DEFAULT_W = 1920
+        private const val DEFAULT_H = 1080
+    }
 }
