@@ -1,8 +1,6 @@
 package com.yujing.yuvc.stream
 
 import android.graphics.Bitmap
-import com.yujing.yuvc.LanIpHelper
-import com.yujing.yuvc.MjpegHttpStreamServer
 import java.io.ByteArrayOutputStream
 
 class MjpegHttpStreamer(

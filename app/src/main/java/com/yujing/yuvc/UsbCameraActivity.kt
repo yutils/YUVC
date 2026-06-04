@@ -24,13 +24,14 @@ import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
 import com.yujing.uvc.YUVCDeviceListenerAdapter
 import com.yujing.uvc.YUVCPhotoListener
 import com.yujing.uvc.YUVCRecordListener
-import com.yujing.yuvc.TestUvcHelper.CameraSlot
-import com.yujing.yuvc.TestUvcHelper.firstDevice
-import com.yujing.yuvc.TestUvcHelper.keyFrom
-import com.yujing.yuvc.TestUvcHelper.listSlots
+import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
+import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
+import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
+import com.yujing.yuvc.utils.TestUvcHelper.listSlots
 import com.yujing.yuvc.databinding.ActivityUsbCameraBinding
 import com.yujing.yuvc.databinding.DialogAdjustImageBinding
 import com.yujing.yuvc.databinding.DialogRecordSaveBinding
+import com.yujing.yuvc.utils.TestUvcHelper
 import java.io.File
 
 /**

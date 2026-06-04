@@ -14,18 +14,19 @@ import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
 import com.yujing.uvc.YUVCListener
-import com.yujing.yuvc.TestUvcHelper.CameraSlot
-import com.yujing.yuvc.TestUvcHelper.deviceInfo
-import com.yujing.yuvc.TestUvcHelper.firstDevice
-import com.yujing.yuvc.TestUvcHelper.keyFrom
-import com.yujing.yuvc.TestUvcHelper.listSlots
-import com.yujing.yuvc.TestUvcHelper.slotLabel
-import com.yujing.yuvc.TestUvcHelper.switchButtonLabel
+import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
+import com.yujing.yuvc.utils.TestUvcHelper.deviceInfo
+import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
+import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
+import com.yujing.yuvc.utils.TestUvcHelper.listSlots
+import com.yujing.yuvc.utils.TestUvcHelper.slotLabel
+import com.yujing.yuvc.utils.TestUvcHelper.switchButtonLabel
 import com.yujing.yuvc.databinding.ActivityTest04Binding
 import com.yujing.yuvc.stream.MjpegHttpStreamer
 import com.yujing.yuvc.stream.RtspH264Streamer
 import com.yujing.yuvc.stream.StreamProtocol
 import com.yujing.yuvc.stream.UvcStreamPublisher
+import com.yujing.yuvc.utils.TestUvcHelper
 
 /**
  * 测试：UVC 预览 + 局域网推流（HTTP MJPEG / RTSP H.264），VLC 打开网络串流播放。

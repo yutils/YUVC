@@ -47,21 +47,51 @@
         android:background="@drawable/bg_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingTop="8dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="自动识别摄像头并预览"
+            android:text="USB摄像头"
             android:textColor="@color/text_primary"
             android:textSize="15sp" />
 
         <Button
-            android:id="@+id/bt3"
+            android:id="@+id/bt_usb"
             style="@style/CardButtonAccent"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="36dp"
+            android:text="启动" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="360dp"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:background="@drawable/bg_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingTop="8dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="多路摄像头"
+            android:textColor="@color/text_primary"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/bt_more"
+            style="@style/CardButtonAccent"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
             android:text="启动" />
     </LinearLayout>
 
@@ -72,13 +102,16 @@
         android:background="@drawable/bg_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingTop="8dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="功能测试（YUVC API）"
+            android:text="功能测试"
             android:textColor="@color/text_primary"
             android:textSize="15sp" />
 
@@ -86,7 +119,7 @@
             android:id="@+id/bt_test"
             style="@style/CardButtonAccent"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="36dp"
             android:text="进入" />
     </LinearLayout>
 
@@ -96,7 +129,10 @@
         android:background="@drawable/bg_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:paddingTop="8dp"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:layout_width="0dp"
@@ -110,7 +146,7 @@
             android:id="@+id/bt_exit"
             style="@style/CardButtonDanger"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="36dp"
             android:text="退出" />
     </LinearLayout>
 

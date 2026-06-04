@@ -1,6 +1,7 @@
-package com.yujing.yuvc
+package com.yujing.yuvc.stream
 
 import java.io.IOException
+import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
@@ -139,7 +140,7 @@ class MjpegHttpStreamServer(
         }
     }
 
-    private fun writeIndexPage(out: java.io.OutputStream) {
+    private fun writeIndexPage(out: OutputStream) {
         val url = streamUrl ?: "http://<ip>:$port$path"
         val body = (
             "<html><body><h3>UVC MJPEG Stream</h3>" +

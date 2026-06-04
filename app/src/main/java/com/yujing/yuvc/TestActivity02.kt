@@ -17,14 +17,16 @@ import com.yujing.uvc.YUVC.Companion.defaultPhotoFileName
 import com.yujing.uvc.YUVC.Companion.getRecordDirectoryOptions
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
 import com.yujing.uvc.YUVCPhotoListener
-import com.yujing.yuvc.TestUvcHelper.CameraSlot
-import com.yujing.yuvc.TestUvcHelper.deviceInfo
-import com.yujing.yuvc.TestUvcHelper.firstDevice
-import com.yujing.yuvc.TestUvcHelper.keyFrom
-import com.yujing.yuvc.TestUvcHelper.listSlots
-import com.yujing.yuvc.TestUvcHelper.slotLabel
-import com.yujing.yuvc.TestUvcHelper.switchButtonLabel
+import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
+import com.yujing.yuvc.utils.TestUvcHelper.deviceInfo
+import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
+import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
+import com.yujing.yuvc.utils.TestUvcHelper.listSlots
+import com.yujing.yuvc.utils.TestUvcHelper.slotLabel
+import com.yujing.yuvc.utils.TestUvcHelper.switchButtonLabel
 import com.yujing.yuvc.databinding.ActivityTest02Binding
+import com.yujing.yuvc.utils.TestUvcFramePreview
+import com.yujing.yuvc.utils.TestUvcHelper
 import kotlin.math.max
 import kotlin.math.min
 

@@ -1,4 +1,4 @@
-package com.yujing.yuvc
+package com.yujing.yuvc.utils
 
 import android.app.Activity
 import android.os.Handler

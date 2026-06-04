@@ -1,4 +1,4 @@
-package com.yujing.yuvc
+package com.yujing.yuvc.stream
 
 import java.net.Inet4Address
 import java.net.NetworkInterface
