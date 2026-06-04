@@ -231,6 +231,13 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         sendEmptyMessage(MSG_CAPTURE_STOP);
     }
 
+    public void setRecordAudioEnabled(final boolean enabled) {
+        final CameraThread thread = mWeakThread.get();
+        if (thread != null) {
+            thread.setRecordAudioEnabled(enabled);
+        }
+    }
+
     public void release() {
         mReleased = true;
         close();
@@ -379,6 +386,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         private MediaMuxerWrapper mMuxer;
         private MediaVideoBufferEncoder mVideoEncoder;
         private volatile String mRecordingOutputPath;
+        private volatile boolean mRecordAudioEnabled;
 
         /**
          *
@@ -500,6 +508,10 @@ public abstract class AbstractUVCCameraHandler extends Handler {
             this.yIFrameCallback = iFrameCallback;
         }
 
+        public void setRecordAudioEnabled(final boolean enabled) {
+            mRecordAudioEnabled = enabled;
+        }
+
         public void handleStartPreview(final Object surface) {
             if (DEBUG) Log.v(TAG_THREAD, "handleStartPreview:");
             if ((mUVCCamera == null) || mIsPreviewing) return;
@@ -611,8 +623,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                         new MediaSurfaceEncoder(muxer, getWidth(), getHeight(), mMediaEncoderListener);
                         break;
                 }
-                if (true) {
-                    // for audio capturing
+                if (mRecordAudioEnabled) {
                     new MediaAudioEncoder(muxer, mMediaEncoderListener);
                 }
                 muxer.prepare();
@@ -673,6 +684,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                     videoEncoder = mVideoEncoder;
                 }
                 if (videoEncoder != null) {
+                    videoEncoder.frameAvailableSoon();
                     videoEncoder.encode(frame);
                     videoEncoder.frameAvailableSoon();
                 }

@@ -226,6 +226,13 @@ class YUVC(private val activity: Activity?) {
     private val pendingRecords = mutableMapOf<Int, PendingRecord>()
     private val pendingRecordJobs = mutableMapOf<Int, Job>()
 
+    /** 是否录制音轨，默认 false。双 USB 摄像头场景建议保持关闭以减少编码压力。 */
+    var recordAudioEnabled: Boolean = false
+        set(value) {
+            field = value
+            assemblies.forEach { it.mHandler?.setRecordAudioEnabled(value) }
+        }
+
     private data class PendingRecord(val outputPath: String, val listener: YUVCRecordListener?)
 
     /** 单路摄像头帧队列：预览线程只入队，协程里做转换与回调 */
@@ -383,6 +390,7 @@ class YUVC(private val activity: Activity?) {
     private fun startRecordingNow(pId: Int, outputPath: String, listener: YUVCRecordListener?) {
         val handler = findAssembly(pId)?.mHandler ?: return
         if (handler.isRecording) return
+        handler.setRecordAudioEnabled(recordAudioEnabled)
         listener?.let { recordListeners[pId] = it }
         val callback = object : AbstractUVCCameraHandler.CameraCallback {
             override fun onOpen() {}
@@ -538,6 +546,7 @@ class YUVC(private val activity: Activity?) {
                 }
             }
         }
+        assembly.mHandler?.setRecordAudioEnabled(recordAudioEnabled)
         startFrameWorker(assembly)
     }
 
