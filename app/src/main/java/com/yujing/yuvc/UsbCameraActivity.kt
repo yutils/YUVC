@@ -9,6 +9,7 @@ import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.Lifecycle
 import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
@@ -53,6 +54,8 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     private var recordingPath: String? = null
     private var recordingStartMs: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
+    /** 递增以作废尚未执行的 applyBestResolution 延迟任务（切换摄像头时） */
+    private var applyResolutionGeneration = 0
 
     private val recordingTick: Runnable = object : Runnable {
         override fun run() {
@@ -90,12 +93,12 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     private fun scheduleApplyBestResolution(attempt: Int) {
         if (attempt >= 6) return
+        val gen = applyResolutionGeneration
         binding?.cameraView?.postDelayed({
-            if (cameraKey == null) return@postDelayed
+            if (gen != applyResolutionGeneration || cameraKey == null) return@postDelayed
             val y = yuvc ?: return@postDelayed
             val raw = y.getSupportedSizeList(cameraKey!!)
             if (raw.isNullOrEmpty()) {
-                // supportedSizeList 还没准备好，下一档延迟再试
                 scheduleApplyBestResolution(attempt + 1)
                 return@postDelayed
             }
@@ -132,10 +135,10 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         usbDevice = device
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == key }.coerceAtLeast(0)
         bindCurrentCamera()
-        // 关键：库的 onAttach 只在已存在 matching assembly 时才 requestPermission；
-        // 而我们的 assembly 是在 onAttach 回调里才创建的，所以库不会替我们发起授权。
-        // 这里必须显式请求一次，否则摄像头不会进入 onConnect → 永远停在占位。
-        yuvc!!.requestPermission(device)
+        // init 阶段由 onStart 统一 requestPermission；热插拔时 Activity 已在前台则立即申请
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            yuvc!!.requestPermission(device)
+        }
     }
 
     private fun showPlaceholder(text: String) {
@@ -166,11 +169,15 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     /**
      * 默认目标 1920x1080；若当前摄像头不支持，则切换到它支持的最大分辨率。
-     * 由 deviceListener.onConnect 在 mHandler 就绪后调用，确保 getSupportedSizeList 拿到真实列表。
+     * 须在 onConnect 且 supportedSizeList 就绪后调用。
+     *
+     * 不用 [YUVC.setCameraConfig]：预览已启动时 reinit 会与 Handler.close 竞态，画面会冻在最后一帧；
+     * 与「切换摄像头」相同，走 remove + add + requestPermission 完整重建。
      */
     private fun applyBestResolution() {
         val key = cameraKey ?: return
         val y = yuvc ?: return
+        val device = usbDevice ?: return
         val raw = y.getSupportedSizeList(key) ?: return
         if (raw.isEmpty()) return
         val sortedDesc = raw
@@ -182,13 +189,20 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             )
         val best = sortedDesc.firstOrNull { it.width == DEFAULT_W && it.height == DEFAULT_H }
             ?: sortedDesc.first()
-        if (best.width == previewWidth && best.height == previewHeight) return
+        val current = y.getPreviewSize(key)
+        if (current != null && current[0] == best.width && current[1] == best.height) {
+            previewWidth = best.width
+            previewHeight = best.height
+            return
+        }
         previewWidth = best.width
         previewHeight = best.height
         val cfg = defaults().setPreviewSize(best.width, best.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
-        y.setCameraConfig(key, cfg, true)
+        y.remove(key)
+        y.add(key, binding!!.cameraView, null, null, cfg)
+        y.requestPermission(device)
     }
 
     private fun showSettingsMenu(anchor: View) {
@@ -238,6 +252,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     // region 切换摄像头
     private fun switchToNextCameraOrPlaceholder() {
+        applyResolutionGeneration++
         cameraSlots = listSlots(yuvc ?: return)
         if (cameraSlots.isEmpty()) {
             cameraKey = null
@@ -446,6 +461,8 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     override fun onStart() {
         super.onStart()
         yuvc?.onStart()
+        // 在 onStart 后再申请权限/拉流，避免 init 阶段 TextureView 未就绪或与 setCameraConfig 竞态
+        usbDevice?.let { yuvc?.requestPermission(it) }
     }
 
     override fun onStop() {
@@ -464,7 +481,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     // endregion
 
     companion object {
-        private const val DEFAULT_W = 1920
-        private const val DEFAULT_H = 1080
+        private const val DEFAULT_W = 1280
+        private const val DEFAULT_H = 720
     }
 }
