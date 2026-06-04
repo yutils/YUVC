@@ -105,6 +105,7 @@ class Nv21H264Encoder(
                         onConfig(sps.duplicate(), pps?.duplicate())
                     }
                 }
+
                 outIndex >= 0 -> {
                     if (bufferInfo.size > 0) {
                         val out = c.getOutputBuffer(outIndex) ?: continue

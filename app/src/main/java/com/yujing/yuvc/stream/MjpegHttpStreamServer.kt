@@ -106,11 +106,11 @@ class MjpegHttpStreamServer(
                 return
             }
             val header = (
-                "HTTP/1.0 200 OK\r\n" +
-                    "Cache-Control: no-cache, no-store, must-revalidate\r\n" +
-                    "Pragma: no-cache\r\n" +
-                    "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n\r\n"
-                ).toByteArray(Charsets.US_ASCII)
+                    "HTTP/1.0 200 OK\r\n" +
+                            "Cache-Control: no-cache, no-store, must-revalidate\r\n" +
+                            "Pragma: no-cache\r\n" +
+                            "Content-Type: multipart/x-mixed-replace; boundary=--frame\r\n\r\n"
+                    ).toByteArray(Charsets.US_ASCII)
             out.write(header)
             out.flush()
             while (running && !socket.isClosed) {
@@ -120,10 +120,10 @@ class MjpegHttpStreamServer(
                     continue
                 }
                 val partHeader = (
-                    "--frame\r\n" +
-                        "Content-Type: image/jpeg\r\n" +
-                        "Content-Length: ${jpeg.size}\r\n\r\n"
-                    ).toByteArray(Charsets.US_ASCII)
+                        "--frame\r\n" +
+                                "Content-Type: image/jpeg\r\n" +
+                                "Content-Length: ${jpeg.size}\r\n\r\n"
+                        ).toByteArray(Charsets.US_ASCII)
                 out.write(partHeader)
                 out.write(jpeg)
                 out.write("\r\n".toByteArray(Charsets.US_ASCII))
@@ -143,14 +143,14 @@ class MjpegHttpStreamServer(
     private fun writeIndexPage(out: OutputStream) {
         val url = streamUrl ?: "http://<ip>:$port$path"
         val body = (
-            "<html><body><h3>UVC MJPEG Stream</h3>" +
-                "<p><a href=\"$path\">$path</a></p>" +
-                "<p>VLC: $url</p></body></html>"
-            ).toByteArray(Charsets.UTF_8)
+                "<html><body><h3>UVC MJPEG Stream</h3>" +
+                        "<p><a href=\"$path\">$path</a></p>" +
+                        "<p>VLC: $url</p></body></html>"
+                ).toByteArray(Charsets.UTF_8)
         val head = (
-            "HTTP/1.0 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
-                "Content-Length: ${body.size}\r\n\r\n"
-            ).toByteArray(Charsets.US_ASCII)
+                "HTTP/1.0 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
+                        "Content-Length: ${body.size}\r\n\r\n"
+                ).toByteArray(Charsets.US_ASCII)
         out.write(head)
         out.write(body)
         out.flush()

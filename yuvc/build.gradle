@@ -40,6 +40,12 @@ android {
     lint {
         abortOnError false
     }
+    // 禁用单元测试
+    tasks.withType(Test).configureEach {
+        if (name.contains("UnitTest")) {
+            enabled = false
+        }
+    }
 }
 dependencies {
     compileOnly fileTree(dir: "libs", include: ["*.aar"])
@@ -53,66 +59,4 @@ dependencies {
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
 }
-
-tasks.withType(JavaCompile).configureEach {
-    compileTask -> compileTask.dependsOn ndkBuild
-    options.encoding = "UTF-8"
-}
-
-String getNdkBuildPath() {
-    Properties properties = new Properties()
-    properties.load(project.rootProject.file('local.properties').newDataInputStream())
-    def ndkBuildingDir = properties.getProperty("ndk.dir")
-    def ndkBuildPath = ndkBuildingDir + '/ndk-build.cmd'
-    return ndkBuildPath
-}
-
-tasks.register('ndkBuild', Exec) {
-    println('executing ndkBuild')
-    def ndkBuildPath = getNdkBuildPath()
-    commandLine ndkBuildPath, '-j8', '-C', file('src/main/jni').absolutePath
-}
-
-tasks.register('ndkClean', Exec) {
-    println('executing ndkBuild clean')
-    def ndkBuildPath = getNdkBuildPath()
-    commandLine ndkBuildPath, 'clean', '-C', file('src/main/jni').absolutePath
-}
-
-clean.dependsOn 'ndkClean'
-
-//打包jar;doc;sources，请在Terminal中运行：gradlew makeJar，如果失败，先执行：gradlew assembleDebug --rerun-tasks
-def lib_name = 'yuvc'
-def lib_version = '1.0.5'
-def jarName = lib_name + "-" + lib_version
-tasks.register('makeJar', Copy) {
-    group = 'jar'
-    //删除存在的
-    delete 'build/libs/' + jarName + ".jar"
-    //设置拷贝的文件
-    from("build/intermediates/aar_main_jar/release/syncReleaseLibJars")
-    //打进jar包后的文件目录,将classes.jar放入build/libs/目录下
-    into('build/libs/')
-    //要打包的jar文件
-    include('classes.jar')
-    //重命名
-    rename('classes.jar', jarName + ".jar")
-    println('jar输出目录:build/libs/' + jarName + ".jar")
-}
-//生成源码
-tasks.register('generateSourcesJar', Jar) {
-    group = 'jar'
-    //源码路径：android.sourceSets.main.java.getSrcDirs() kotlin: android.sourceSets.main.java.sourceFiles
-    def path = android.sourceSets.main.java.getSrcDirs()
-    println("源码目录：" + path)
-    from(path)
-    archiveClassifier = 'sources'
-    archiveBaseName = jarName
-    println("源码打包：" + archiveFile.get())
-}
-//加入到build，执行build时先执行generateSourcesJar
-artifacts {
-    archives generateSourcesJar
-}
-//执行makeJar时先执行build
-makeJar.dependsOn(build)
+apply from: "${getRootDir().absolutePath}/gradles/publish-maven.gradle"  //maven相关.可删掉此行

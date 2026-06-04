@@ -4,10 +4,10 @@ import android.app.Activity
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import com.yujing.utils.YImageDialog
 import com.yujing.uvc.BitmapListener
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
-import com.yujing.utils.YImageDialog
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** 测试页：取一帧 Bitmap 并弹窗预览 */

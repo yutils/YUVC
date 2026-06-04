@@ -46,7 +46,7 @@ internal object H264Bitstream {
     private fun looksLikeAnnexB(data: ByteArray): Boolean {
         if (data.size < 4) return false
         return data[0] == 0.toByte() && data[1] == 0.toByte() &&
-            (data[2] == 1.toByte() || (data[2] == 0.toByte() && data[3] == 1.toByte()))
+                (data[2] == 1.toByte() || (data[2] == 0.toByte() && data[3] == 1.toByte()))
     }
 
     private fun splitAvcc(avcc: ByteArray): List<ByteArray> {
@@ -88,6 +88,7 @@ internal object H264Bitstream {
                         i += 4
                         continue
                     }
+
                     data[i + 2] == 1.toByte() -> {
                         list.add(i)
                         i += 3
@@ -118,8 +119,8 @@ internal object H264Bitstream {
 
     private fun readBe32(data: ByteArray, offset: Int): Int {
         return ((data[offset].toInt() and 0xFF) shl 24) or
-            ((data[offset + 1].toInt() and 0xFF) shl 16) or
-            ((data[offset + 2].toInt() and 0xFF) shl 8) or
-            (data[offset + 3].toInt() and 0xFF)
+                ((data[offset + 1].toInt() and 0xFF) shl 16) or
+                ((data[offset + 2].toInt() and 0xFF) shl 8) or
+                (data[offset + 3].toInt() and 0xFF)
     }
 }

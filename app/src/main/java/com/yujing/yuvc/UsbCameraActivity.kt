@@ -26,14 +26,14 @@ import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
 import com.yujing.uvc.YUVCDeviceListenerAdapter
 import com.yujing.uvc.YUVCPhotoListener
 import com.yujing.uvc.YUVCRecordListener
-import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
-import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
-import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
-import com.yujing.yuvc.utils.TestUvcHelper.listSlots
 import com.yujing.yuvc.databinding.ActivityUsbCameraBinding
 import com.yujing.yuvc.databinding.DialogAdjustImageBinding
 import com.yujing.yuvc.databinding.DialogRecordSaveBinding
 import com.yujing.yuvc.utils.TestUvcHelper
+import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
+import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
+import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
+import com.yujing.yuvc.utils.TestUvcHelper.listSlots
 import java.io.File
 
 /**
@@ -57,6 +57,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     private var recordingPath: String? = null
     private var recordingStartMs: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
+
     /** 递增以作废尚未执行的 applyBestResolution 延迟任务（切换摄像头时） */
     private var applyResolutionGeneration = 0
 
@@ -118,8 +119,8 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     private fun isCurrentDevice(device: UsbDevice): Boolean {
         val d = usbDevice ?: return false
         return d.vendorId == device.vendorId &&
-            d.productId == device.productId &&
-            d.deviceId == device.deviceId
+                d.productId == device.productId &&
+                d.deviceId == device.deviceId
     }
 
     override fun init() {
@@ -272,11 +273,26 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         popup.menu.findItem(R.id.menu_record)?.isEnabled = enabled
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                R.id.menu_resolution -> { showResolutionPicker(); true }
-                R.id.menu_switch_camera -> { switchToNextCameraOrPlaceholder(); true }
-                R.id.menu_adjust -> { showAdjustDialog(); true }
-                R.id.menu_capture -> { captureStill(); true }
-                R.id.menu_record -> { toggleRecording(); true }
+                R.id.menu_resolution -> {
+                    showResolutionPicker(); true
+                }
+
+                R.id.menu_switch_camera -> {
+                    switchToNextCameraOrPlaceholder(); true
+                }
+
+                R.id.menu_adjust -> {
+                    showAdjustDialog(); true
+                }
+
+                R.id.menu_capture -> {
+                    captureStill(); true
+                }
+
+                R.id.menu_record -> {
+                    toggleRecording(); true
+                }
+
                 else -> false
             }
         }
@@ -380,6 +396,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
                         b.tvBrightness.text = "亮度：$v"
                     }
                 }
+
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
@@ -390,6 +407,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
                         b.tvContrast.text = "对比度：$v"
                     }
                 }
+
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
@@ -418,6 +436,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
                     Toast.makeText(this@UsbCameraActivity, "已保存：$outputPath", Toast.LENGTH_LONG).show()
                 }
             }
+
             override fun onCaptureError(error: Exception) {
                 runOnUiThread {
                     Toast.makeText(this@UsbCameraActivity, "拍照失败：${error.message}", Toast.LENGTH_LONG).show()
@@ -477,6 +496,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             override fun onStartRecording() {
                 recording = true
             }
+
             override fun onStopRecording(outputPath: String) {
                 recording = false
                 mainHandler.removeCallbacks(recordingTick)
@@ -485,6 +505,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
                     Toast.makeText(this@UsbCameraActivity, "已保存：$outputPath", Toast.LENGTH_LONG).show()
                 }
             }
+
             override fun onError(e: Exception) {
                 recording = false
                 mainHandler.removeCallbacks(recordingTick)

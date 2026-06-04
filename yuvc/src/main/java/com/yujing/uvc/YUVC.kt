@@ -191,6 +191,7 @@ class YUVC {
         /** lastNv21 对应的尺寸，拍照时用其反推实际宽高，避免与 assembly.width/height 不一致导致 nv21ToBitmap 越界 */
         @Volatile
         var lastNv21Width: Int = 0
+
         @Volatile
         var lastNv21Height: Int = 0
 
