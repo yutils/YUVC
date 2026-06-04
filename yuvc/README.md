@@ -5,6 +5,21 @@
 
 ---
 
+引用：
+```
+//settings.gradle
+dependencyResolutionManagement {
+    repositories {
+        maven { url 'http://maven.kotlinx.com:8081/repository/maven-public/'; allowInsecureProtocol = true }
+    }
+}
+```
+
+```
+//引用
+implementation 'com.kotlinx:yuvc:1.0.6'
+```
+---
 ## 依赖与权限
 
 ### Gradle

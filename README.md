@@ -10,7 +10,21 @@ Android 平台上的 **USB UVC 摄像头** 解决方案：底层基于 [serenegi
 库模块详细 API 见 **[yuvc/README.md](yuvc/README.md)**。
 
 ---
+引用：
+```
+//settings.gradle
+dependencyResolutionManagement {
+    repositories {
+        maven { url 'http://maven.kotlinx.com:8081/repository/maven-public/'; allowInsecureProtocol = true }
+    }
+}
+```
 
+```
+//引用
+implementation 'com.kotlinx:yuvc:1.0.6'
+```
+---
 ## 环境要求
 
 - Android Studio，Gradle 8.x
