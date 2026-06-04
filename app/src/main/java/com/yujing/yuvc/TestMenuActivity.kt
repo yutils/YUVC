@@ -12,5 +12,6 @@ class TestMenuActivity : JBaseActivity<ActivityTestMenuBinding?>(R.layout.activi
         binding!!.btTest01.setOnClickListener({ v -> startActivity(TestActivity01::class.java) })
         binding!!.btTest02.setOnClickListener({ v -> startActivity(TestActivity02::class.java) })
         binding!!.btTest03.setOnClickListener({ v -> startActivity(TestActivity03::class.java) })
+        binding!!.btTest04.setOnClickListener({ v -> startActivity(TestActivity04::class.java) })
     }
 }
