@@ -2,8 +2,9 @@ package com.yujing.yuvc
 
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.graphics.Bitmap
 import android.hardware.usb.UsbDevice
+import android.os.Build
+import android.widget.RadioGroup
 import android.widget.Toast
 import com.serenegiant.usb.UVCCamera
 import com.yujing.base.JBaseActivity
@@ -11,69 +12,87 @@ import com.yujing.uvc.BitmapListener
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
+import com.yujing.uvc.YUVCListener
+import com.yujing.yuvc.TestUvcHelper.CameraSlot
 import com.yujing.yuvc.TestUvcHelper.deviceInfo
 import com.yujing.yuvc.TestUvcHelper.firstDevice
 import com.yujing.yuvc.TestUvcHelper.keyFrom
+import com.yujing.yuvc.TestUvcHelper.listSlots
+import com.yujing.yuvc.TestUvcHelper.slotLabel
+import com.yujing.yuvc.TestUvcHelper.switchButtonLabel
 import com.yujing.yuvc.databinding.ActivityTest04Binding
-import java.io.ByteArrayOutputStream
+import com.yujing.yuvc.stream.MjpegHttpStreamer
+import com.yujing.yuvc.stream.RtspH264Streamer
+import com.yujing.yuvc.stream.StreamProtocol
+import com.yujing.yuvc.stream.UvcStreamPublisher
 
 /**
- * 测试：UVC 预览 + 局域网 HTTP MJPEG 推流，VLC 打开网络串流播放。
+ * 测试：UVC 预览 + 局域网推流（HTTP MJPEG / RTSP H.264），VLC 打开网络串流播放。
  */
 class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_test04) {
 
     companion object {
-        private const val STREAM_PORT = 8088
-        private const val STREAM_PATH = "/stream"
-        private const val PREVIEW_W = 640
-        private const val PREVIEW_H = 480
-        private const val JPEG_QUALITY = 72
-        /** 推流最高帧率间隔（ms） */
-        private const val MIN_FRAME_INTERVAL_MS = 50L
+        private const val PREVIEW_W = 1280
+        private const val PREVIEW_H = 720
     }
 
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
     private var usbDevice: UsbDevice? = null
-    private var streamServer: MjpegHttpStreamServer? = null
-    private var streaming = false
-    private var lastFramePushMs = 0L
-    private val jpegBuffer = ByteArrayOutputStream(256 * 1024)
+    private var cameraSlots: List<CameraSlot> = emptyList()
+    private var currentSlotIndex = 0
 
-    private val streamBitmapListener = BitmapListener { bitmap ->
+    private var publisher: UvcStreamPublisher? = null
+    private var streaming = false
+    private val httpBitmapListener = BitmapListener { bitmap ->
         if (!streaming) return@BitmapListener
-        val server = streamServer ?: return@BitmapListener
-        val now = System.currentTimeMillis()
-        if (now - lastFramePushMs < MIN_FRAME_INTERVAL_MS) return@BitmapListener
-        lastFramePushMs = now
-        val jpeg = bitmapToJpeg(bitmap) ?: return@BitmapListener
-        server.updateFrame(jpeg)
+        publisher?.onBitmapFrame(bitmap)
+    }
+
+    private val rtspNv21Listener = YUVCListener { nv21 ->
+        if (!streaming || nv21 == null) return@YUVCListener
+        publisher?.onNv21Frame(nv21)
     }
 
     override fun init() {
         yuvc = YUVC(this)
-        val devices = yuvc!!.usbDevice
-        usbDevice = firstDevice(devices)
+        cameraSlots = listSlots(yuvc!!)
+        usbDevice = firstDevice(yuvc!!.usbDevice)
         cameraKey = keyFrom(usbDevice)
-        binding!!.tvDevice.text = "设备：\n${deviceInfo(usbDevice)}"
 
         if (cameraKey == null) {
             Toast.makeText(this, "未检测到 UVC 摄像头", Toast.LENGTH_LONG).show()
             binding!!.tvStatus.text = "状态：无设备"
             return
         }
-
-        bindCameraPreview()
+        currentSlotIndex = cameraSlots.indexOfFirst { it.key == cameraKey }.coerceAtLeast(0)
+        updateDeviceLabel()
+        bindCameraForCurrentSlot()
 
         binding!!.btBack.setOnClickListener { finish() }
+        binding!!.btSwitchCamera.setOnClickListener { switchToNextCamera() }
         binding!!.btStartStream.setOnClickListener { startStreaming() }
         binding!!.btStopStream.setOnClickListener { stopStreaming() }
         binding!!.btCopyUrl.setOnClickListener { copyStreamUrl() }
+        binding!!.rgStreamFormat.setOnCheckedChangeListener { _: RadioGroup?, _ ->
+            updateHintForProtocol()
+        }
+        updateSwitchButton()
+        updateHintForProtocol()
 
         yuvc!!.autoRestart()
     }
 
-    private fun bindCameraPreview() {
+    private fun selectedProtocol(): StreamProtocol {
+        return if (binding!!.rbRtsp.isChecked) StreamProtocol.RTSP_H264 else StreamProtocol.HTTP_MJPEG
+    }
+
+    private fun updateHintForProtocol() {
+        binding!!.tvHint.text =
+            "手机与电脑同一 WiFi。\n${selectedProtocol().vlcHint}"
+    }
+
+    private fun bindCameraForCurrentSlot() {
         val key = cameraKey ?: return
         val cfg = defaults().setPreviewSize(PREVIEW_W, PREVIEW_H)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
@@ -81,55 +100,123 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
         yuvc!!.add(key, binding!!.cameraView, null, null, cfg)
     }
 
+    private fun updateDeviceLabel() {
+        val slot = cameraSlots.getOrNull(currentSlotIndex)
+        val info = deviceInfo(usbDevice)
+        val extra = if (slot != null && cameraSlots.isNotEmpty()) {
+            "\n" + slotLabel(slot, cameraSlots.size)
+        } else ""
+        binding!!.tvDevice.text = "设备：\n$info$extra"
+    }
+
+    private fun updateSwitchButton() {
+        binding!!.btSwitchCamera.isEnabled = cameraSlots.size > 1
+        binding!!.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
+    }
+
+    private fun setFormatControlsEnabled(enabled: Boolean) {
+        binding!!.rbHttp.isEnabled = enabled
+        binding!!.rbRtsp.isEnabled = enabled
+    }
+
+    private fun switchToNextCamera() {
+        if (cameraSlots.size <= 1) return
+        val resumeStream = streaming
+        if (streaming) stopStreaming()
+
+        cameraSlots = listSlots(yuvc!!)
+        if (cameraSlots.isEmpty()) return
+        cameraKey?.let { yuvc?.remove(it) }
+        currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
+        val slot = cameraSlots[currentSlotIndex]
+        cameraKey = slot.key
+        usbDevice = slot.device
+        updateDeviceLabel()
+        bindCameraForCurrentSlot()
+        yuvc!!.requestPermission(usbDevice!!)
+        updateSwitchButton()
+        Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
+
+        if (resumeStream) {
+            binding!!.cameraView.postDelayed({
+                if (!isFinishing && cameraKey != null) startStreaming()
+            }, 1500)
+        }
+    }
+
     private fun startStreaming() {
         if (streaming) return
         val key = cameraKey ?: return
         val y = yuvc ?: return
 
-        val ip = LanIpHelper.getLanIpv4()
-        if (ip == null) {
-            Toast.makeText(this, "无法获取 WiFi IP，请确认已连接局域网", Toast.LENGTH_LONG).show()
+        if (selectedProtocol() == StreamProtocol.RTSP_H264 && Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP) {
+            Toast.makeText(this, "RTSP 需要 Android 5.0+", Toast.LENGTH_LONG).show()
             return
         }
 
-        val server = MjpegHttpStreamServer(STREAM_PORT, STREAM_PATH)
-        if (!server.start()) {
-            Toast.makeText(this, "推流服务启动失败（端口 $STREAM_PORT 可能被占用）", Toast.LENGTH_LONG).show()
+        val pub: UvcStreamPublisher = when (selectedProtocol()) {
+            StreamProtocol.HTTP_MJPEG -> MjpegHttpStreamer()
+            StreamProtocol.RTSP_H264 -> RtspH264Streamer(
+                width = PREVIEW_W,
+                height = PREVIEW_H,
+            )
+        }
+
+        val result = pub.start()
+        if (!result.ok) {
+            Toast.makeText(this, result.message ?: "推流启动失败", Toast.LENGTH_LONG).show()
+            pub.stop()
             return
         }
 
-        streamServer = server
+        publisher = pub
         streaming = true
-        lastFramePushMs = 0L
+        attachFrameListener(key, y, pub.protocol)
 
-        y.setListener(key, PREVIEW_W, PREVIEW_H, streamBitmapListener)
-
-        val url = server.streamUrl ?: "http://$ip:$STREAM_PORT$STREAM_PATH"
+        val url = pub.currentUrl() ?: "—"
         binding!!.tvStreamUrl.text = url
-        binding!!.tvStatus.text = "状态：推流中（等待摄像头出帧…）"
+        binding!!.tvStatus.text = "状态：${pub.protocol.label} 推流中（等待出帧…）"
         binding!!.btStartStream.isEnabled = false
         binding!!.btStopStream.isEnabled = true
         binding!!.btCopyUrl.isEnabled = true
+        setFormatControlsEnabled(false)
+        updateSwitchButton()
 
-        Toast.makeText(this, "推流已启动，可用 VLC 打开网络串流", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "推流已启动", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun attachFrameListener(key: CameraKey, y: YUVC, protocol: StreamProtocol) {
+        when (protocol) {
+            StreamProtocol.HTTP_MJPEG ->
+                y.setListener(key, PREVIEW_W, PREVIEW_H, httpBitmapListener)
+
+            StreamProtocol.RTSP_H264 -> {
+                y.setListener(key, PREVIEW_W, PREVIEW_H, null)
+                y.setListener(key, rtspNv21Listener)
+            }
+        }
+    }
+
+    private fun detachFrameListener() {
+        val key = cameraKey ?: return
+        yuvc?.setListener(key, PREVIEW_W, PREVIEW_H, null)
+        yuvc?.setListener(key, null as YUVCListener?)
     }
 
     private fun stopStreaming() {
         if (!streaming) return
         streaming = false
-        val key = cameraKey
-        if (key != null) {
-            yuvc?.setListener(key, PREVIEW_W, PREVIEW_H, null)
-        }
-        streamServer?.stop()
-        streamServer = null
+        detachFrameListener()
+        publisher?.stop()
+        publisher = null
 
         binding!!.tvStreamUrl.text = "—"
         binding!!.tvStatus.text = "状态：已停止"
         binding!!.btStartStream.isEnabled = true
         binding!!.btStopStream.isEnabled = false
         binding!!.btCopyUrl.isEnabled = false
-        Toast.makeText(this, "推流已停止", Toast.LENGTH_SHORT).show()
+        setFormatControlsEnabled(true)
+        updateSwitchButton()
     }
 
     private fun copyStreamUrl() {
@@ -141,18 +228,6 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
         val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newPlainText("uvc_stream_url", url))
         Toast.makeText(this, "已复制到剪贴板", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun bitmapToJpeg(bitmap: Bitmap): ByteArray? {
-        return try {
-            jpegBuffer.reset()
-            if (!bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, jpegBuffer)) {
-                return null
-            }
-            jpegBuffer.toByteArray()
-        } catch (_: Exception) {
-            null
-        }
     }
 
     override fun onStart() {

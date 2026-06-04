@@ -866,7 +866,7 @@ class YUVC {
             repeat(maxAttempts.coerceAtLeast(1)) { attempt ->
                 delay(millisecond.toLong())
                 if (config.autoRestartOnlyWhenResumed && !activityResumed.get()) return@launch
-                for (item in assemblies) {
+        for (item in assemblies) {
                     if (!item.runSuccess) {
                         config.errorListener?.onAutoRestart(item.getCameraKey(), attempt + 1)
                         reStart(item.pId, item.vendorId)
@@ -934,7 +934,7 @@ class YUVC {
         for (item in assemblies) {
             item.mHandler?.close()
             item.mHandler?.release()
-            item.mHandler = null
+                item.mHandler = null
         }
         assemblies.clear()
     }
@@ -954,7 +954,7 @@ class YUVC {
     private fun initCamera(assembly: Assembly) {
         assembly.mHandler?.close()
         assembly.mHandler?.release()
-        assembly.mHandler = null
+            assembly.mHandler = null
 
         assembly.mUVCCameraView?.let { view ->
             view.aspectRatio = (assembly.width / assembly.height.toFloat()).toDouble()
@@ -978,8 +978,8 @@ class YUVC {
             val pos = frame.position()
             frame.get(arr)
             frame.position(pos)
-            assembly.runSuccess = true
-            if (assembly.yuvcListener != null || assembly.bitmapYListener != null) {
+                assembly.runSuccess = true
+                if (assembly.yuvcListener != null || assembly.bitmapYListener != null) {
                 frameWorkers[assemblyKeyOf(assembly)]?.offer(arr)
             }
         }
@@ -1028,7 +1028,7 @@ class YUVC {
     fun findAssembly(pId: Int): Assembly? = findAssembly(CameraKey.legacy(pId))
 
     fun findAssembly(key: CameraKey): Assembly? {
-        for (item in assemblies) {
+            for (item in assemblies) {
             if (key.matches(item)) return item
         }
         return null
@@ -1135,7 +1135,7 @@ class YUVC {
             pendingRecordJobs.remove(k)?.cancel()
         }
         pendingRecords.clear()
-        for (item in assemblies) {
+            for (item in assemblies) {
             if (item.mHandler?.isRecording == true) item.mHandler?.stopRecording()
         }
     }
@@ -1171,57 +1171,57 @@ class YUVC {
      */
     private val mOnDeviceConnectListener: USBMonitor.OnDeviceConnectListener =
         object : USBMonitor.OnDeviceConnectListener {
-            override fun onAttach(device: UsbDevice) {
-                if (showLog) Log.v(TAG, "设备onAttach:$device")
+        override fun onAttach(device: UsbDevice) {
+            if (showLog) Log.v(TAG, "设备onAttach:$device")
                 runOnUi { config.deviceListener?.onAttach(device) }
-                var isFound = false
-                for (item in assemblies) {
+            var isFound = false
+            for (item in assemblies) {
                     if (deviceMatches(device, item)) isFound = true
-                }
-                if (isFound) mUSBMonitor?.requestPermission(device)
             }
+                if (isFound) mUSBMonitor?.requestPermission(device)
+        }
 
-            override fun onConnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?, createNew: Boolean) {
+        override fun onConnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?, createNew: Boolean) {
                 if (showLog) Log.v(TAG, "设备onConnect:$device")
                 runOnUi {
                     config.deviceListener?.onConnect(device)
-                    for (item in assemblies) {
+            for (item in assemblies) {
                         if (!deviceMatches(device, item)) continue
                         try {
                             startPreviewForAssembly(item, ctrlBlock)
                             tryStartPendingRecording(item.getCameraKey())
-                        } catch (t: Throwable) {
+                    } catch (t: Throwable) {
                             Log.e(TAG, "打开摄像头失败${t.message}")
                             config.errorListener?.onOpenFailed(
                                 item.getCameraKey(),
                                 t as? Exception ?: Exception(t),
                             )
-                        }
                     }
                 }
             }
+        }
 
-            override fun onDisconnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?) {
-                if (showLog) Log.v(TAG, "设备onDisconnect:$device")
+        override fun onDisconnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?) {
+            if (showLog) Log.v(TAG, "设备onDisconnect:$device")
                 runOnUi {
                     config.deviceListener?.onDisconnect(device)
-                    for (item in assemblies) {
+            for (item in assemblies) {
                         if (!deviceMatches(device, item)) continue
-                        if (item.mHandler == null) {
+                    if (item.mHandler == null) {
                             Log.e(TAG, "onDisconnect: mHandler=null")
                             return@runOnUi
-                        }
-                        try {
+                    }
+                    try {
                             item.mHandler?.close()
-                        } catch (t: Throwable) {
+                    } catch (t: Throwable) {
                             Log.e(TAG, "断开摄像头失败${t.message}")
-                        }
                     }
                 }
             }
+        }
 
-            override fun onDettach(device: UsbDevice?) {
-                if (showLog) Log.v(TAG, "摄像头已断开:$device")
+        override fun onDettach(device: UsbDevice?) {
+            if (showLog) Log.v(TAG, "摄像头已断开:$device")
                 runOnUi {
                     if (device != null) config.deviceListener?.onDetach(device)
                     if (config.showDetachToast && device != null) {
@@ -1231,13 +1231,13 @@ class YUVC {
                         }
                     }
                 }
-            }
-
-            override fun onCancel(device: UsbDevice?) {
-                if (showLog) Log.v(TAG, "设备onCancel:$device")
-                if (device != null) runOnUi { config.deviceListener?.onCancel(device) }
-            }
         }
+
+        override fun onCancel(device: UsbDevice?) {
+            if (showLog) Log.v(TAG, "设备onCancel:$device")
+                if (device != null) runOnUi { config.deviceListener?.onCancel(device) }
+        }
+    }
 
     // endregion
 }

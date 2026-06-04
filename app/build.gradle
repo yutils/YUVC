@@ -109,4 +109,7 @@ dependencies {
     implementation 'com.kotlinx:yhttp:1.1.4'
     //gson <!-- https://mvnrepository.com/artifact/com.google.code.gson/gson -->
     implementation 'com.google.code.gson:gson:2.14.0'
+    // 局域网 RTSP 服务（VLC 播放）
+    implementation 'com.github.pedroSG94:RTSP-Server:1.4.1'
+    implementation 'com.github.pedroSG94.RootEncoder:library:2.7.2'
 }
