@@ -65,7 +65,9 @@ object TestUvcHelper {
             Toast.makeText(activity, "请先连接摄像头或该设备无可用分辨率", Toast.LENGTH_LONG).show()
             return
         }
-        val sizes = raw.sortedWith(compareBy({ it.width.toLong() * it.height }, { it.width }, { it.height }))
+        val sizes = raw
+            .distinctBy { it.width to it.height }
+            .sortedWith(compareBy({ it.width.toLong() * it.height }, { it.width }, { it.height }))
         val current = yuvc.getPreviewSize(key)
         val labels = sizes.map { size ->
             val mark = if (current != null && current[0] == size.width && current[1] == size.height) " ✓ 当前" else ""
