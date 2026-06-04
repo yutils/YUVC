@@ -452,7 +452,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
 
         public boolean isRecording() {
             synchronized (mSync) {
-                return (mUVCCamera != null) && (mMuxer != null);
+                return (mUVCCamera != null) && ((mMuxer != null) || mIsRecording);
             }
         }
 
@@ -592,6 +592,12 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                 } else {
                     muxer = new MediaMuxerWrapper(".mp4");    // if you record audio only, ".m4a" is also OK.
                 }
+                muxer.setOnStopped(new Runnable() {
+                    @Override
+                    public void run() {
+                        handleRecordingStopped(muxer.getOutputPath());
+                    }
+                });
                 MediaVideoBufferEncoder videoEncoder = null;
                 switch (mEncoderType) {
                     case 1:    // for video capturing using MediaVideoEncoder
@@ -642,11 +648,21 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                 // ignore
             }
             if (muxer != null) {
+                if (mUVCCamera != null) {
+                    mUVCCamera.setFrameCallback(null, 0);
+                }
                 muxer.stopRecording();
-                mUVCCamera.setFrameCallback(null, 0);
-                // you should not wait here
-                callOnStopRecording();
             }
+        }
+
+        private void handleRecordingStopped(final String path) {
+            synchronized (mSync) {
+                mIsRecording = false;
+            }
+            if (!TextUtils.isEmpty(path) && mHandler != null) {
+                mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_MEDIA_UPDATE, path), 1000);
+            }
+            callOnStopRecording();
         }
 
         private final IFrameCallback mIFrameCallback = new IFrameCallback() {
@@ -687,12 +703,16 @@ public abstract class AbstractUVCCameraHandler extends Handler {
 
         public void handleRelease() {
             if (DEBUG) Log.v(TAG_THREAD, "handleRelease:mIsRecording=" + mIsRecording);
+            if (mIsRecording) {
+                if (mHandler != null) {
+                    mHandler.sendEmptyMessageDelayed(MSG_RELEASE, 100);
+                }
+                return;
+            }
             handleClose();
             mCallbacks.clear();
-            if (!mIsRecording) {
-                mHandler.mReleased = true;
-                Looper.myLooper().quit();
-            }
+            mHandler.mReleased = true;
+            Looper.myLooper().quit();
             if (DEBUG) Log.v(TAG_THREAD, "handleRelease:finished");
         }
 
@@ -722,7 +742,6 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                 if ((encoder instanceof MediaVideoEncoder)
                         || (encoder instanceof MediaSurfaceEncoder))
                     try {
-                        mIsRecording = false;
                         final Activity parent = mWeakParent.get();
                         mWeakCameraView.get().setVideoEncoder(null);
                         synchronized (mSync) {
@@ -730,14 +749,9 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                                 mUVCCamera.stopCapture();
                             }
                         }
-                        final String path = encoder.getOutputPath();
-                        if (!TextUtils.isEmpty(path)) {
-                            mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_MEDIA_UPDATE, path), 1000);
-                        } else {
-                            final boolean released = (mHandler == null) || mHandler.mReleased;
-                            if (released || parent == null || parent.isDestroyed()) {
-                                handleRelease();
-                            }
+                        final boolean released = (mHandler == null) || mHandler.mReleased;
+                        if (released || parent == null || parent.isDestroyed()) {
+                            handleRelease();
                         }
                     } catch (final Exception e) {
                         Log.e(TAG, "onPrepared:", e);

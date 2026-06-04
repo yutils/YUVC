@@ -49,6 +49,7 @@ public class MediaMuxerWrapper {
     private int mEncoderCount, mStatredCount;
     private boolean mIsStarted;
     private MediaEncoder mVideoEncoder, mAudioEncoder;
+    private Runnable mOnStopped;
 
     /**
      * Constructor
@@ -85,6 +86,10 @@ public class MediaMuxerWrapper {
 
     public String getOutputPath() {
         return mOutputPath;
+    }
+
+    public synchronized void setOnStopped(final Runnable onStopped) {
+        mOnStopped = onStopped;
     }
 
     public void prepare() throws IOException {
@@ -166,7 +171,7 @@ public class MediaMuxerWrapper {
      * request stop recording from encoder when encoder received EOS
      */
     /*package*/
-    synchronized void stop() {
+    synchronized boolean stop() {
         if (DEBUG) Log.v(TAG, "stop:mStatredCount=" + mStatredCount);
         mStatredCount--;
         if ((mEncoderCount > 0) && (mStatredCount <= 0)) {
@@ -177,7 +182,14 @@ public class MediaMuxerWrapper {
             }
             mIsStarted = false;
             if (DEBUG) Log.v(TAG, "MediaMuxer stopped:");
+            final Runnable onStopped = mOnStopped;
+            mOnStopped = null;
+            if (onStopped != null) {
+                onStopped.run();
+            }
+            return true;
         }
+        return false;
     }
 
     /**

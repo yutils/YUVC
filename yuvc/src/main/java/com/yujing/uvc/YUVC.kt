@@ -463,7 +463,6 @@ class YUVC(private val activity: Activity?) {
         pendingRecords.keys.toList().forEach { cancelPendingRecording(it) }
         for (item in assemblies) {
             if (item.mHandler?.isRecording == true) item.mHandler?.stopRecording()
-            clearRecordCallback(item.pId)
         }
     }
 

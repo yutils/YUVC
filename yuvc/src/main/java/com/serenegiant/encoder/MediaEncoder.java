@@ -216,11 +216,6 @@ public abstract class MediaEncoder implements Runnable {
      */
     protected void release() {
         if (DEBUG) Log.d(TAG, "release:");
-        try {
-            mListener.onStopped(this);
-        } catch (final Exception e) {
-            Log.e(TAG, "failed onStopped", e);
-        }
         mIsCapturing = false;
         if (mMediaCodec != null) {
             try {
@@ -240,6 +235,11 @@ public abstract class MediaEncoder implements Runnable {
                     Log.e(TAG, "failed stopping muxer", e);
                 }
             }
+        }
+        try {
+            mListener.onStopped(this);
+        } catch (final Exception e) {
+            Log.e(TAG, "failed onStopped", e);
         }
         mBufferInfo = null;
     }
