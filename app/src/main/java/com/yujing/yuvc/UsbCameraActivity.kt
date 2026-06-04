@@ -115,6 +115,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     override fun init() {
         yuvc = YUVC(this).also { it.setDeviceListener(deviceListener) }
+        binding!!.btBack.setOnClickListener { finish() }
         binding!!.btSettings.setOnClickListener { showSettingsMenu(it) }
 
         tryBindFirstAvailable()

@@ -31,12 +31,28 @@
             android:textSize="20sp"
             android:visibility="gone" />
 
+        <ImageButton
+            android:id="@+id/bt_back"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_gravity="top|start"
+            android:layout_margin="16dp"
+            android:background="@drawable/bg_settings_button"
+            android:contentDescription="返回"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_back"
+            app:tint="@color/text_primary" />
+
         <LinearLayout
             android:id="@+id/layout_recording_indicator"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="top|start"
-            android:layout_margin="16dp"
+            android:layout_marginStart="72dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="16dp"
             android:background="#80000000"
             android:orientation="horizontal"
             android:paddingStart="12dp"
@@ -69,9 +85,9 @@
             android:layout_margin="16dp"
             android:background="@drawable/bg_settings_button"
             android:contentDescription="设置"
-            android:padding="10dp"
+            android:padding="12dp"
             android:scaleType="fitCenter"
-            android:src="@android:drawable/ic_menu_preferences"
+            android:src="@drawable/ic_settings"
             app:tint="@color/text_primary" />
     </FrameLayout>
 </layout>
