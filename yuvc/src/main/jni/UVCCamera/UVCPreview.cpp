@@ -566,26 +566,11 @@ void UVCPreview::do_preview(uvc_stream_ctrl_t *ctrl) {
 }
 
 static void copyFrame(const uint8_t *src, uint8_t *dest, const int width, int height, const int stride_src, const int stride_dest) {
-	const int h8 = height % 8;
-	for (int i = 0; i < h8; i++) {
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-	}
-	for (int i = 0; i < height; i += 8) {
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
-		memcpy(dest, src, width);
-		dest += stride_dest; src += stride_src;
+	// 原实现用 8 行展开 + 余数前置循环，但两个循环都从 src[0] 开始，
+	// 当前 h8 行被重复拷，总行数 = h8 + 8*floor(height/8)，
+	// 当 height % 8 != 0 时（如 540）会越界读 src 触发 SIGSEGV。
+	// 简化为单循环：行数与 height 严格一致，避免重叠与越界。
+	for (int i = 0; i < height; i++) {
 		memcpy(dest, src, width);
 		dest += stride_dest; src += stride_src;
 	}

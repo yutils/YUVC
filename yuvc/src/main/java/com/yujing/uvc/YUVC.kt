@@ -173,9 +173,12 @@ class YUVC {
      * - [offer] 使用 [Channel.trySend]，队列满时按 [BufferOverflow.DROP_OLDEST] 丢旧帧
      * - [lastNv21] 供 [captureStillFromLastFrame] 在无 TextureView 时保存 PNG
      */
+    /** 帧数据 + 出生时的尺寸打包，避免 dispatchFrame 时被 setCameraConfig 改写 assembly 尺寸导致越界 */
+    private data class Frame(val data: ByteArray, val width: Int, val height: Int)
+
     private inner class AssemblyFrameWorker(private val assembly: Assembly) {
         private val capacity = config.frameQueueCapacity.coerceAtLeast(1)
-        private val channel = Channel<ByteArray>(
+        private val channel = Channel<Frame>(
             capacity,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
@@ -185,29 +188,37 @@ class YUVC {
         @Volatile
         var lastNv21: ByteArray? = null
 
+        /** lastNv21 对应的尺寸，拍照时用其反推实际宽高，避免与 assembly.width/height 不一致导致 nv21ToBitmap 越界 */
+        @Volatile
+        var lastNv21Width: Int = 0
+        @Volatile
+        var lastNv21Height: Int = 0
+
         fun start() {
             stop()
             consumerJob = frameScope.launch {
-                for (data in channel) {
+                for (frame in channel) {
                     if (!isActive) break
-                    dispatchFrame(data)
+                    dispatchFrame(frame)
                 }
             }
         }
 
         /** 预览回调线程调用，须尽快返回；队列满时丢弃最旧帧 */
-        fun offer(nv21: ByteArray) {
+        fun offer(nv21: ByteArray, width: Int, height: Int) {
             lastNv21 = nv21
-            channel.trySend(nv21)
+            lastNv21Width = width
+            lastNv21Height = height
+            channel.trySend(Frame(nv21, width, height))
         }
 
-        private fun dispatchFrame(data: ByteArray) {
-            assembly.yuvcListener?.result(data)
+        private fun dispatchFrame(frame: Frame) {
+            assembly.yuvcListener?.result(frame.data)
             assembly.bitmapYListener?.let { listener ->
                 val bitmap = if (config.useRenderScriptForBitmap) {
-                    nv21ToBitmap(data, assembly.width, assembly.height, requireContext())
+                    nv21ToBitmap(frame.data, frame.width, frame.height, requireContext())
                 } else {
-                    nv21ToBitmap(data, assembly.width, assembly.height)
+                    nv21ToBitmap(frame.data, frame.width, frame.height)
                 }
                 listener.value(bitmap)
             }
@@ -217,6 +228,8 @@ class YUVC {
             consumerJob?.cancel()
             consumerJob = null
             lastNv21 = null
+            lastNv21Width = 0
+            lastNv21Height = 0
             while (channel.tryReceive().isSuccess) { /* drain */
             }
         }
@@ -356,15 +369,17 @@ class YUVC {
     fun setListener(pId: Int, width: Int, height: Int, bitmapYListener: BitmapListener?) {
         val a = findAssembly(CameraKey.legacy(pId)) ?: return
         a.bitmapYListener = bitmapYListener
-        a.width = width
-        a.height = height
+        // 不再用 w/h 覆盖 assembly.width/height，避免 BitmapListener 传入旧尺寸
+        // 导致后续帧用错误宽高生成 Bitmap/触发 nv21ToBitmap 越界。
+        // 实际帧尺寸以 Handler 协商结果为准，由 createHandler / applyConfig 设置。
     }
 
     fun setListener(key: CameraKey, width: Int, height: Int, bitmapYListener: BitmapListener?) {
         val a = findAssembly(key) ?: return
         a.bitmapYListener = bitmapYListener
-        a.width = width
-        a.height = height
+        // 不再用 w/h 覆盖 assembly.width/height，避免 BitmapListener 传入旧尺寸
+        // 导致后续帧用错误宽高生成 Bitmap/触发 nv21ToBitmap 越界。
+        // 实际帧尺寸以 Handler 协商结果为准，由 createHandler / applyConfig 设置。
     }
 
     fun setDeviceListener(listener: YUVCDeviceListener?) {
@@ -665,15 +680,24 @@ class YUVC {
         val key = assembly.getCameraKey()
         frameScope.launch {
             try {
-                val data = frameWorkers[assemblyKeyOf(assembly)]?.lastNv21
+                val worker = frameWorkers[assemblyKeyOf(assembly)]
+                val data = worker?.lastNv21
                 if (data == null) {
                     notifyPhotoError(key, listener, IllegalStateException("尚无可用帧"))
                     return@launch
                 }
+                // 用 lastNv21 自带的尺寸，避免 setCameraConfig 改写 assembly.width/height 后
+                // 旧帧被新尺寸 Bitmap 解码而越界
+                val w = worker.lastNv21Width
+                val h = worker.lastNv21Height
+                if (w <= 0 || h <= 0 || data.size != w * h * 3 / 2) {
+                    notifyPhotoError(key, listener, IllegalStateException("最后一帧尺寸无效: ${w}x$h, size=${data.size}"))
+                    return@launch
+                }
                 val bitmap = if (config.useRenderScriptForBitmap) {
-                    nv21ToBitmap(data, assembly.width, assembly.height, requireContext())
+                    nv21ToBitmap(data, w, h, requireContext())
                 } else {
-                    nv21ToBitmap(data, assembly.width, assembly.height)
+                    nv21ToBitmap(data, w, h)
                 }
                 BufferedOutputStream(FileOutputStream(path)).use { os ->
                     bitmap.compress(Bitmap.CompressFormat.PNG, 100, os)
@@ -866,7 +890,7 @@ class YUVC {
             repeat(maxAttempts.coerceAtLeast(1)) { attempt ->
                 delay(millisecond.toLong())
                 if (config.autoRestartOnlyWhenResumed && !activityResumed.get()) return@launch
-        for (item in assemblies) {
+                for (item in assemblies) {
                     if (!item.runSuccess) {
                         config.errorListener?.onAutoRestart(item.getCameraKey(), attempt + 1)
                         reStart(item.pId, item.vendorId)
@@ -934,7 +958,7 @@ class YUVC {
         for (item in assemblies) {
             item.mHandler?.close()
             item.mHandler?.release()
-                item.mHandler = null
+            item.mHandler = null
         }
         assemblies.clear()
     }
@@ -954,7 +978,7 @@ class YUVC {
     private fun initCamera(assembly: Assembly) {
         assembly.mHandler?.close()
         assembly.mHandler?.release()
-            assembly.mHandler = null
+        assembly.mHandler = null
 
         assembly.mUVCCameraView?.let { view ->
             view.aspectRatio = (assembly.width / assembly.height.toFloat()).toDouble()
@@ -978,9 +1002,17 @@ class YUVC {
             val pos = frame.position()
             frame.get(arr)
             frame.position(pos)
-                assembly.runSuccess = true
-                if (assembly.yuvcListener != null || assembly.bitmapYListener != null) {
-                frameWorkers[assemblyKeyOf(assembly)]?.offer(arr)
+            // 在帧出生时锁定尺寸：setCameraConfig 之后可能短暂出现旧尺寸帧
+            // 与新 assembly.width/height 不一致；若不匹配则丢弃，绝不猜测，
+            // 避免 dispatchFrame 阶段再去读 assembly 造成越界
+            val w = assembly.width
+            val h = assembly.height
+            if (w <= 0 || h <= 0 || arr.size != w * h * 3 / 2) {
+                return@createHandler
+            }
+            assembly.runSuccess = true
+            if (assembly.yuvcListener != null || assembly.bitmapYListener != null) {
+                frameWorkers[assemblyKeyOf(assembly)]?.offer(arr, w, h)
             }
         }
         assembly.mHandler?.setRecordAudioEnabled(recordAudioEnabled)
@@ -1028,7 +1060,7 @@ class YUVC {
     fun findAssembly(pId: Int): Assembly? = findAssembly(CameraKey.legacy(pId))
 
     fun findAssembly(key: CameraKey): Assembly? {
-            for (item in assemblies) {
+        for (item in assemblies) {
             if (key.matches(item)) return item
         }
         return null
@@ -1135,7 +1167,7 @@ class YUVC {
             pendingRecordJobs.remove(k)?.cancel()
         }
         pendingRecords.clear()
-            for (item in assemblies) {
+        for (item in assemblies) {
             if (item.mHandler?.isRecording == true) item.mHandler?.stopRecording()
         }
     }
@@ -1171,57 +1203,57 @@ class YUVC {
      */
     private val mOnDeviceConnectListener: USBMonitor.OnDeviceConnectListener =
         object : USBMonitor.OnDeviceConnectListener {
-        override fun onAttach(device: UsbDevice) {
-            if (showLog) Log.v(TAG, "设备onAttach:$device")
+            override fun onAttach(device: UsbDevice) {
+                if (showLog) Log.v(TAG, "设备onAttach:$device")
                 runOnUi { config.deviceListener?.onAttach(device) }
-            var isFound = false
-            for (item in assemblies) {
+                var isFound = false
+                for (item in assemblies) {
                     if (deviceMatches(device, item)) isFound = true
-            }
+                }
                 if (isFound) mUSBMonitor?.requestPermission(device)
-        }
+            }
 
-        override fun onConnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?, createNew: Boolean) {
+            override fun onConnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?, createNew: Boolean) {
                 if (showLog) Log.v(TAG, "设备onConnect:$device")
                 runOnUi {
                     config.deviceListener?.onConnect(device)
-            for (item in assemblies) {
+                    for (item in assemblies) {
                         if (!deviceMatches(device, item)) continue
                         try {
                             startPreviewForAssembly(item, ctrlBlock)
                             tryStartPendingRecording(item.getCameraKey())
-                    } catch (t: Throwable) {
+                        } catch (t: Throwable) {
                             Log.e(TAG, "打开摄像头失败${t.message}")
                             config.errorListener?.onOpenFailed(
                                 item.getCameraKey(),
                                 t as? Exception ?: Exception(t),
                             )
+                        }
                     }
                 }
             }
-        }
 
-        override fun onDisconnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?) {
-            if (showLog) Log.v(TAG, "设备onDisconnect:$device")
+            override fun onDisconnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?) {
+                if (showLog) Log.v(TAG, "设备onDisconnect:$device")
                 runOnUi {
                     config.deviceListener?.onDisconnect(device)
-            for (item in assemblies) {
+                    for (item in assemblies) {
                         if (!deviceMatches(device, item)) continue
-                    if (item.mHandler == null) {
+                        if (item.mHandler == null) {
                             Log.e(TAG, "onDisconnect: mHandler=null")
                             return@runOnUi
-                    }
-                    try {
+                        }
+                        try {
                             item.mHandler?.close()
-                    } catch (t: Throwable) {
+                        } catch (t: Throwable) {
                             Log.e(TAG, "断开摄像头失败${t.message}")
+                        }
                     }
                 }
             }
-        }
 
-        override fun onDettach(device: UsbDevice?) {
-            if (showLog) Log.v(TAG, "摄像头已断开:$device")
+            override fun onDettach(device: UsbDevice?) {
+                if (showLog) Log.v(TAG, "摄像头已断开:$device")
                 runOnUi {
                     if (device != null) config.deviceListener?.onDetach(device)
                     if (config.showDetachToast && device != null) {
@@ -1231,13 +1263,13 @@ class YUVC {
                         }
                     }
                 }
-        }
+            }
 
-        override fun onCancel(device: UsbDevice?) {
-            if (showLog) Log.v(TAG, "设备onCancel:$device")
+            override fun onCancel(device: UsbDevice?) {
+                if (showLog) Log.v(TAG, "设备onCancel:$device")
                 if (device != null) runOnUi { config.deviceListener?.onCancel(device) }
+            }
         }
-    }
 
     // endregion
 }

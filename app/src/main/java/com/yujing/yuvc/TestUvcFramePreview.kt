@@ -24,8 +24,6 @@ object TestUvcFramePreview {
         activity: Activity,
         yuvc: YUVC,
         key: CameraKey,
-        width: Int = 640,
-        height: Int = 480,
     ) {
         if (!capturing.compareAndSet(false, true)) {
             Toast.makeText(activity, "正在取帧，请稍候", Toast.LENGTH_SHORT).show()
@@ -34,6 +32,15 @@ object TestUvcFramePreview {
         if (!yuvc.isRunSuccess(key)) {
             capturing.set(false)
             Toast.makeText(activity, "请等待摄像头就绪（runSuccess）", Toast.LENGTH_SHORT).show()
+            return
+        }
+        // 取当前摄像头实际预览尺寸，避免分辨率切换后传入旧尺寸导致 Bitmap 错乱
+        val size = yuvc.getPreviewSize(key)
+        val width = size?.get(0) ?: 0
+        val height = size?.get(1) ?: 0
+        if (width <= 0 || height <= 0) {
+            capturing.set(false)
+            Toast.makeText(activity, "未获取到当前预览尺寸", Toast.LENGTH_SHORT).show()
             return
         }
 

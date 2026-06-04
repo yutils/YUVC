@@ -6,6 +6,7 @@ import android.hardware.usb.UsbDevice
 import android.os.Build
 import android.widget.RadioGroup
 import android.widget.Toast
+import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.yujing.base.JBaseActivity
 import com.yujing.uvc.BitmapListener
@@ -31,16 +32,14 @@ import com.yujing.yuvc.stream.UvcStreamPublisher
  */
 class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_test04) {
 
-    companion object {
-        private const val PREVIEW_W = 1280
-        private const val PREVIEW_H = 720
-    }
-
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
     private var usbDevice: UsbDevice? = null
     private var cameraSlots: List<CameraSlot> = emptyList()
     private var currentSlotIndex = 0
+
+    private var previewWidth: Int = 1280
+    private var previewHeight: Int = 720
 
     private var publisher: UvcStreamPublisher? = null
     private var streaming = false
@@ -71,6 +70,7 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
 
         binding!!.btBack.setOnClickListener { finish() }
         binding!!.btSwitchCamera.setOnClickListener { switchToNextCamera() }
+        binding!!.btSwitchResolution.setOnClickListener { showResolutionPicker() }
         binding!!.btStartStream.setOnClickListener { startStreaming() }
         binding!!.btStopStream.setOnClickListener { stopStreaming() }
         binding!!.btCopyUrl.setOnClickListener { copyStreamUrl() }
@@ -94,10 +94,36 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
 
     private fun bindCameraForCurrentSlot() {
         val key = cameraKey ?: return
-        val cfg = defaults().setPreviewSize(PREVIEW_W, PREVIEW_H)
+        val cfg = defaults().setPreviewSize(previewWidth, previewHeight)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
         yuvc!!.add(key, binding!!.cameraView, null, null, cfg)
+    }
+
+    private fun showResolutionPicker() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        TestUvcHelper.pickResolution(this, y, key) { size -> applyResolution(size) }
+    }
+
+    private fun applyResolution(size: Size) {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        val resumeStream = streaming
+        if (streaming) stopStreaming()
+        previewWidth = size.width
+        previewHeight = size.height
+        val cfg = defaults().setPreviewSize(size.width, size.height)
+        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        cfg.bandwidthFactor = 0.5f
+        y.setCameraConfig(key, cfg, true)
+        Toast.makeText(this, "已切换分辨率: ${size.width}x${size.height}", Toast.LENGTH_SHORT).show()
+
+        if (resumeStream) {
+            binding!!.cameraView.postDelayed({
+                if (!isFinishing && cameraKey != null) startStreaming()
+            }, 1500)
+        }
     }
 
     private fun updateDeviceLabel() {
@@ -157,8 +183,8 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
         val pub: UvcStreamPublisher = when (selectedProtocol()) {
             StreamProtocol.HTTP_MJPEG -> MjpegHttpStreamer()
             StreamProtocol.RTSP_H264 -> RtspH264Streamer(
-                width = PREVIEW_W,
-                height = PREVIEW_H,
+                width = previewWidth,
+                height = previewHeight,
             )
         }
 
@@ -188,10 +214,10 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
     private fun attachFrameListener(key: CameraKey, y: YUVC, protocol: StreamProtocol) {
         when (protocol) {
             StreamProtocol.HTTP_MJPEG ->
-                y.setListener(key, PREVIEW_W, PREVIEW_H, httpBitmapListener)
+                y.setListener(key, previewWidth, previewHeight, httpBitmapListener)
 
             StreamProtocol.RTSP_H264 -> {
-                y.setListener(key, PREVIEW_W, PREVIEW_H, null)
+                y.setListener(key, previewWidth, previewHeight, null)
                 y.setListener(key, rtspNv21Listener)
             }
         }
@@ -199,7 +225,7 @@ class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_t
 
     private fun detachFrameListener() {
         val key = cameraKey ?: return
-        yuvc?.setListener(key, PREVIEW_W, PREVIEW_H, null)
+        yuvc?.setListener(key, previewWidth, previewHeight, null)
         yuvc?.setListener(key, null as YUVCListener?)
     }
 

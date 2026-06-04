@@ -1,6 +1,10 @@
 package com.yujing.yuvc
 
+import android.app.Activity
 import android.hardware.usb.UsbDevice
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import com.serenegiant.usb.Size
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.CameraKey.Companion.from
 import com.yujing.uvc.YUVC
@@ -44,5 +48,33 @@ object TestUvcHelper {
     fun switchButtonLabel(currentIndex: Int, total: Int): String {
         return if (total <= 1) "切换摄像头 (仅1个)"
         else "切换摄像头 (${currentIndex + 1}/$total)"
+    }
+
+    /**
+     * 弹出当前摄像头可用分辨率列表对话框（按面积从小到大排序），用户选择后通过 [onPicked] 回调。
+     * 摄像头未连接或没有可用分辨率时提示并返回。
+     */
+    fun pickResolution(
+        activity: Activity,
+        yuvc: YUVC,
+        key: CameraKey,
+        onPicked: (Size) -> Unit,
+    ) {
+        val raw = yuvc.getSupportedSizeList(key)
+        if (raw == null || raw.isEmpty()) {
+            Toast.makeText(activity, "请先连接摄像头或该设备无可用分辨率", Toast.LENGTH_LONG).show()
+            return
+        }
+        val sizes = raw.sortedWith(compareBy({ it.width.toLong() * it.height }, { it.width }, { it.height }))
+        val current = yuvc.getPreviewSize(key)
+        val labels = sizes.map { size ->
+            val mark = if (current != null && current[0] == size.width && current[1] == size.height) " ✓ 当前" else ""
+            "${size.width}×${size.height}$mark"
+        }.toTypedArray()
+        AlertDialog.Builder(activity)
+            .setTitle("选择分辨率（${sizes.size} 项）")
+            .setItems(labels) { _, which -> onPicked(sizes[which]) }
+            .setNegativeButton("取消", null)
+            .show()
     }
 }

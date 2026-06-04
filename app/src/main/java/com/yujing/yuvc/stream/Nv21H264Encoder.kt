@@ -64,6 +64,10 @@ class Nv21H264Encoder(
 
     fun encode(nv21: ByteArray) {
         val c = codec ?: return
+        // 防御：切换分辨率过程中可能短暂出现旧尺寸帧；若与编码器声明的宽高不一致则丢弃，
+        // 避免 nv21ToNv12 越界写入（CameraWidth=960/H=540 时拷贝 518400 字节会越界）
+        val expected = width * height * 3 / 2
+        if (nv21.size != expected) return
         nv21ToNv12(nv21, nv12, width, height)
         val ptsUs = frameIndex * 1_000_000L / fps
         frameIndex++

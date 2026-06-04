@@ -84,14 +84,31 @@
                         android:layout_height="40dp"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:text="切换摄像头" />
+
+                    <Button
+                        android:id="@+id/bt_switch_resolution"
+                        style="@style/CardButton"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
+                        android:text="切换分辨率" />
 
                     <Button
                         android:id="@+id/bt_preview_frame"
                         style="@style/CardButtonAccent"
                         android:layout_width="0dp"
                         android:layout_height="40dp"
+                        android:layout_marginStart="4dp"
                         android:layout_weight="1"
+                        android:paddingStart="8dp"
+                        android:paddingEnd="8dp"
                         android:text="预览一帧" />
                 </LinearLayout>
 

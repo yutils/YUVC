@@ -6,6 +6,7 @@ import android.widget.SeekBar
 import android.widget.SeekBar.OnSeekBarChangeListener
 import android.widget.Toast
 import com.serenegiant.glutils.IRendererCommon
+import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.yujing.base.JBaseActivity
 import com.yujing.uvc.CameraKey
@@ -56,6 +57,7 @@ class TestActivity02 : JBaseActivity<ActivityTest02Binding?>(R.layout.activity_t
 
         binding!!.btBack.setOnClickListener({ v -> finish() })
         binding!!.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
+        binding!!.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
         binding!!.btPreviewFrame.setOnClickListener({
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
@@ -139,6 +141,22 @@ class TestActivity02 : JBaseActivity<ActivityTest02Binding?>(R.layout.activity_t
         val cfg = defaults().setPreviewSize(640, 480)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         yuvc!!.add(key, binding!!.cameraView, null, null, cfg)
+    }
+
+    private fun showResolutionPicker() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        TestUvcHelper.pickResolution(this, y, key) { size -> applyResolution(size) }
+    }
+
+    private fun applyResolution(size: Size) {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        val cfg = defaults().setPreviewSize(size.width, size.height)
+        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        y.setCameraConfig(key, cfg, true)
+        binding!!.cameraView.postDelayed({ initControlsWhenReady() }, 1500)
+        Toast.makeText(this, "已切换分辨率: ${size.width}x${size.height}", Toast.LENGTH_SHORT).show()
     }
 
     private fun switchToNextCamera() {

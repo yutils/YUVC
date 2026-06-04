@@ -92,6 +92,7 @@ class TestActivity01 : JBaseActivity<ActivityTest01Binding?>(R.layout.activity_t
 
         binding!!.btBack.setOnClickListener({ v -> finish() })
         binding!!.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
+        binding!!.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
         binding!!.btPreviewFrame.setOnClickListener({
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
@@ -159,6 +160,22 @@ class TestActivity01 : JBaseActivity<ActivityTest01Binding?>(R.layout.activity_t
         camCfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         camCfg.bandwidthFactor = 0.5f
         yuvc!!.add(key, binding!!.cameraView, null, null, camCfg)
+    }
+
+    private fun showResolutionPicker() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        TestUvcHelper.pickResolution(this, y, key) { size -> applyResolution(size) }
+    }
+
+    private fun applyResolution(size: Size) {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        val camCfg = defaults().setPreviewSize(size.width, size.height)
+        camCfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        camCfg.bandwidthFactor = 0.5f
+        y.setCameraConfig(key, camCfg, true)
+        appendLog("已切换分辨率: ${size.width}x${size.height}")
     }
 
     private fun switchToNextCamera() {
