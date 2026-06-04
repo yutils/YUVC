@@ -43,43 +43,113 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * UVC 多路摄像头封装。默认用法与历史版本一致：`YUVC(activity)` + `add(productId, textureView)`。
+ * UVC 多路 USB 摄像头统一封装（基于 serenegiant/libuvc）。
  *
- * 进阶能力通过 [YUVCConfig]、[YUVCCameraConfig]、[CameraKey] 配置，见各类 `add` / `setConfig` 重载。
+ * ## 职责
+ * - 管理 [USBMonitor]：插拔、权限、连接
+ * - 管理多路 [Assembly]：预览、取流、录制、拍照
+ * - 将预览线程的 NV21 帧异步投递到协程，再回调 [YUVCListener] / [BitmapListener]
  *
- * @author yujing 3373217@qq.com 2026年06月02日
+ * ## 最简用法（与历史版本兼容）
+ * ```kotlin
+ * val yuvc = YUVC(activity)
+ * val pid = yuvc.usbDevice[0].productId
+ * yuvc.add(pid, textureView)
+ * // 生命周期必须与 Activity 同步：
+ * yuvc.onStart()   // onStart
+ * yuvc.onStop()    // onStop
+ * yuvc.onDestroy() // onDestroy
+ * ```
+ *
+ * ## 设备标识
+ * - 旧代码仅用 `productId`：使用 [CameraKey.legacy] 或 `add(pId, view)`
+ * - 多路同型号摄像头：必须用 [CameraKey]（vendorId + productId），见 `add(vendorId, productId, ...)`
+ *
+ * ## 线程与回调
+ * - USB 连接成功后，**打开预览 / initCamera** 在 **主线程** 执行（避免 TextureView ANR）
+ * - [YUVCListener.result] / [BitmapListener.value] 在 **Default 协程** 中调用，**不要**在回调里直接改 UI
+ * - 帧队列默认深度 3，满时 **丢弃最旧帧**（[YUVCConfig.frameQueueCapacity] 可改）
+ *
+ * ## 纯取流（无界面）
+ * - [addFrameOnly]：`frameOnly=true`，内部用离屏 [SurfaceTexture] 拉流，无需 [UVCCameraTextureView]
+ *
+ * ## 生命周期注意
+ * - [onStop] 会 `USBMonitor.unregister()`，之后需 [onStart] 或 [ensureUsbMonitorRegistered] 才能再申请权限
+ * - [onDestroy] 释放所有 Handler、监视器，不可再使用同一实例
+ *
+ * 更多说明见模块根目录 `yuvc/README.md`。
+ *
+ * @author yujing 3373217@qq.com
+ * @see YUVCConfig
+ * @see YUVCCameraConfig
+ * @see CameraKey
  */
 class YUVC {
 
-    /** 全局行为配置，可在构造后修改部分字段 */
+    /** 全局行为配置；构造后仍可修改其中字段（如 deviceListener、frameQueueCapacity） */
     @JvmField
     val config: YUVCConfig
 
+    /** 主线程 Handler：无 Activity 时用于 [runOnUi] */
     private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** USB 插拔与权限监视器，在 [onDestroy] 中 destroy */
     private var mUSBMonitor: USBMonitor?
+
+    /**
+     * 已注册的路由列表（线程安全）。
+     * Java 侧可直接遍历；修改内部字段后需注意与 [add] / [remove] 语义一致。
+     */
     val assemblies: MutableList<Assembly> = CopyOnWriteArrayList()
+
+    /** 帧处理与 autoRestart、拍照轮询等后台任务的作用域 */
     private val frameScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** 每路摄像头对应一个 [AssemblyFrameWorker]，key 为 [assemblyKeyOf] */
     private val frameWorkers = mutableMapOf<String, AssemblyFrameWorker>()
+
+    /** [Assembly.frameOnly] 时使用的离屏 SurfaceTexture，key 同 frameWorkers */
     private val offscreenTextures = mutableMapOf<String, SurfaceTexture>()
+
+    /** 录制回调业务监听器，key 为 [keyStr] */
     private val recordListeners = mutableMapOf<String, YUVCRecordListener>()
+
+    /** 底层 Handler 录制状态回调，用于桥接到 [recordListeners] */
     private val recordCallbacks = mutableMapOf<String, AbstractUVCCameraHandler.CameraCallback>()
+
+    /** 摄像头尚未 open 时排队等待的录制任务 */
     private val pendingRecords = mutableMapOf<String, PendingRecord>()
+
     private val pendingRecordJobs = mutableMapOf<String, Job>()
+
+    /** 有预览拍照时轮询文件是否写入完成 */
     private val pendingPhotoJobs = mutableMapOf<String, Job>()
+
+    /** 配合 [YUVCConfig.autoRestartOnlyWhenResumed] */
     private val activityResumed = AtomicBoolean(true)
 
-    /** 是否录制音轨，默认 false */
+    /**
+     * 是否录制音轨，默认 false。
+     * 双 USB 摄像头同时录制时建议保持 false，减轻编码与 IO 压力。
+     */
     var recordAudioEnabled: Boolean = false
         set(value) {
             field = value
             assemblies.forEach { it.mHandler?.setRecordAudioEnabled(value) }
         }
 
-    /** 兼容旧版：等价于 `YUVC(YUVCConfig(activity))` */
+    /**
+     * 推荐：传入 [AppCompatActivity]，自动填充 [YUVCConfig]。
+     * 等价于 `YUVC(YUVCConfig(activity))`。
+     */
     @JvmOverloads
     constructor(activity: AppCompatActivity) : this(YUVCConfig(activity))
 
-    /** Context 解耦：Service / Application 等可只传 Context，需权限 UI 时请同时设置 [YUVCConfig.activity] */
+    /**
+     * Context 解耦构造。
+     * - 仅 Context：须保证 [YUVCConfig.setActivity] 在创建 Handler 前已设置，否则 [resolveActivity] 抛异常
+     * - USB 权限弹窗、TextureView 预览均依赖 Activity
+     */
     @JvmOverloads
     constructor(context: Context, config: YUVCConfig = YUVCConfig(context)) {
         this.config = config
@@ -94,8 +164,15 @@ class YUVC {
         mUSBMonitor = USBMonitor(requireContext(), mOnDeviceConnectListener)
     }
 
+    /** 等待连接后自动 [startRecordingNow] 的参数 */
     private data class PendingRecord(val outputPath: String, val listener: YUVCRecordListener?)
 
+    /**
+     * 单路帧消费者：预览回调线程只 [offer]，在协程中 NV21→Bitmap 并回调监听器。
+     *
+     * - [offer] 使用 [Channel.trySend]，队列满时按 [BufferOverflow.DROP_OLDEST] 丢旧帧
+     * - [lastNv21] 供 [captureStillFromLastFrame] 在无 TextureView 时保存 PNG
+     */
     private inner class AssemblyFrameWorker(private val assembly: Assembly) {
         private val capacity = config.frameQueueCapacity.coerceAtLeast(1)
         private val channel = Channel<ByteArray>(
@@ -118,6 +195,7 @@ class YUVC {
             }
         }
 
+        /** 预览回调线程调用，须尽快返回；队列满时丢弃最旧帧 */
         fun offer(nv21: ByteArray) {
             lastNv21 = nv21
             channel.trySend(nv21)
@@ -146,14 +224,20 @@ class YUVC {
 
     // region 添加摄像头（默认 API 保持不变）
 
+    /**
+     * 添加已配置好的 [Assembly]（Java 常用：手动 new Assembly 再 add）。
+     * 若 [Assembly.getCameraKey] 已存在，仅更新监听与视图，不重复 init。
+     */
     fun add(assembly: Assembly) {
         mergeOrAdd(assembly) { initCamera(it) }
     }
 
+    /** 仅 productId + 预览视图，分辨率默认 640×480（见 [Assembly]） */
     fun add(pId: Int, mCameraView: UVCCameraTextureView?) {
         add(CameraKey.legacy(pId), mCameraView, null, null, null)
     }
 
+    /** 仅 productId + NV21 帧回调 */
     fun add(pId: Int, mCameraView: UVCCameraTextureView?, yUvcListener: YUVCListener?) {
         add(CameraKey.legacy(pId), mCameraView, yUvcListener, null, null)
     }
@@ -254,7 +338,13 @@ class YUVC {
     // endregion
 
     // region 监听 / 生命周期
+    //
+    // 必须与 Activity 生命周期绑定：
+    //   onStart() -> Activity.onStart
+    //   onStop()  -> Activity.onStop（会 unregister USB）
+    //   onDestroy() -> Activity.onDestroy（释放全部资源）
 
+    /** 运行时替换 NV21 监听（仅 productId 路由） */
     fun setListener(pId: Int, yUvcListener: YUVCListener?) {
         findAssembly(CameraKey.legacy(pId))?.yuvcListener = yUvcListener
     }
@@ -274,6 +364,10 @@ class YUVC {
         config.errorListener = listener
     }
 
+    /**
+     * Activity 进入前台：注册 USB 监视器，恢复已 pause 的 [UVCCameraTextureView]。
+     * 不会主动关闭已打开的摄像头（与旧版「先全量 onStop 再 register」不同，避免权限页卡死）。
+     */
     fun onStart() {
         activityResumed.set(true)
         try {
@@ -290,8 +384,10 @@ class YUVC {
         }
     }
 
+    /** 停止单路预览并 [close] Handler，不 remove 注册信息 */
     fun onStop(pId: Int) = onStop(pId, -1)
 
+    /** vendorId 小于 0 时按 legacy productId 匹配 */
     fun onStop(pId: Int, vendorId: Int) {
         try {
             val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
@@ -302,6 +398,10 @@ class YUVC {
         }
     }
 
+    /**
+     * Activity 进入后台：停止全部录制、关闭 Handler、暂停 TextureView、[USBMonitor.unregister]。
+     * 之后调用 [requestPermission] 前须 [ensureUsbMonitorRegistered] 或再次 [onStart]。
+     */
     fun onStop() {
         activityResumed.set(false)
         try {
@@ -320,6 +420,7 @@ class YUVC {
         }
     }
 
+    /** 页面销毁：释放监视器、协程、全部 [Assembly]，实例不可再用 */
     fun onDestroy() {
         activityResumed.set(false)
         try {
@@ -343,8 +444,9 @@ class YUVC {
 
     // endregion
 
-    // region 状态查询
+    // region 状态查询（须在摄像头已 add 且尽量在 onStart 之后调用）
 
+    /** Handler 是否已 open（USB 已授权并连接） */
     fun isOpened(pId: Int): Boolean = isOpened(CameraKey.legacy(pId))
 
     fun isOpened(key: CameraKey): Boolean = findAssembly(key)?.mHandler?.isOpened == true
@@ -402,9 +504,15 @@ class YUVC {
     // endregion
 
     // region 拍照
+    //
+    // 有 TextureView：走底层 captureStill 保存 PNG
+    // frameOnly / 无视图：用 [AssemblyFrameWorker.lastNv21] 转 Bitmap 再压缩
 
     companion object {
+        /** 为 true 时输出 USB 连接相关 Verbose 日志 */
+        @JvmField
         var showLog: Boolean = false
+
         private const val TAG = "YUVC"
         private val VIDEO_NAME_FORMAT = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
         private val PHOTO_NAME_FORMAT = VIDEO_NAME_FORMAT
@@ -574,7 +682,7 @@ class YUVC {
 
     // endregion
 
-    // region 图像调节
+    // region 图像调节（依赖 UVCCamera PU_*，仅部分设备支持；须已 open）
 
     fun isControlSupported(pId: Int, flag: Int): Boolean =
         isControlSupported(CameraKey.legacy(pId), flag)
@@ -655,6 +763,9 @@ class YUVC {
     // endregion
 
     // region 录制
+    //
+    // startRecording 若尚未 open 会返回 false 并内部排队，连接成功后自动开始
+    // 使用 YUVC.buildRecordFile / getRecordDirectoryOptions 生成路径
 
     fun isRecording(pId: Int): Boolean = isRecording(CameraKey.legacy(pId))
 
@@ -694,6 +805,7 @@ class YUVC {
 
     // region USB / 权限 / 重连
 
+    /** 当前枚举到的 UVC 设备列表（可能含 null，使用前请判空） */
     val usbDevice: MutableList<UsbDevice?>
         get() = if (mUSBMonitor != null) getUsbDevice(mUSBMonitor!!) else mutableListOf()
 
@@ -819,7 +931,15 @@ class YUVC {
     // endregion
 
     // region 内部实现
+    //
+    // initCamera：重建 UVCCameraHandler，注册 IFrameCallback，启动 AssemblyFrameWorker
+    // startPreviewForAssembly：必须在主线程；frameOnly 使用离屏 Surface
 
+    /**
+     * 创建或重建 [UVCCameraHandler]。
+     * - 设置预览宽高比、镜像
+     * - 帧回调内仅拷贝 NV21 并 [offer] 到队列，避免阻塞 USB 线程
+     */
     private fun initCamera(assembly: Assembly) {
         assembly.mHandler?.close()
         assembly.mHandler?.release()
@@ -1033,6 +1153,11 @@ class YUVC {
         MediaScannerConnection.scanFile(requireContext(), arrayOf(path), null, null)
     }
 
+    /**
+     * USB 事件：Attach 时自动 [requestPermission]；
+     * Connect 在主线程 [startPreviewForAssembly]；
+     * Detach 可 Toast（[YUVCConfig.showDetachToast]）。
+     */
     private val mOnDeviceConnectListener: USBMonitor.OnDeviceConnectListener =
         object : USBMonitor.OnDeviceConnectListener {
             override fun onAttach(device: UsbDevice) {
