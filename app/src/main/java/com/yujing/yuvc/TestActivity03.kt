@@ -16,9 +16,13 @@ import com.yujing.uvc.YUVCConfig
 import com.yujing.uvc.YUVCErrorListenerAdapter
 import com.yujing.uvc.YUVCListener
 import com.yujing.uvc.YUVCPhotoListener
+import com.yujing.yuvc.TestUvcHelper.CameraSlot
 import com.yujing.yuvc.TestUvcHelper.deviceInfo
 import com.yujing.yuvc.TestUvcHelper.firstDevice
 import com.yujing.yuvc.TestUvcHelper.keyFrom
+import com.yujing.yuvc.TestUvcHelper.listSlots
+import com.yujing.yuvc.TestUvcHelper.slotLabel
+import com.yujing.yuvc.TestUvcHelper.switchButtonLabel
 import com.yujing.yuvc.databinding.ActivityTest03Binding
 import java.util.concurrent.atomic.AtomicLong
 
@@ -28,8 +32,12 @@ import java.util.concurrent.atomic.AtomicLong
 class TestActivity03 : JBaseActivity<ActivityTest03Binding?>(R.layout.activity_test03) {
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
+    private var usbDevice: UsbDevice? = null
+    private var cameraSlots: List<CameraSlot> = emptyList()
+    private var currentSlotIndex = 0
     private val frameCount = AtomicLong()
     private val handler = Handler(Looper.getMainLooper())
+    private lateinit var frameListener: YUVCListener
 
     private val frameUiTick: Runnable = object : Runnable {
         override fun run() {
@@ -56,32 +64,37 @@ class TestActivity03 : JBaseActivity<ActivityTest03Binding?>(R.layout.activity_t
             }
         }
         yuvc = YUVC(config)
+        cameraSlots = listSlots(yuvc!!)
 
         val devices: MutableList<out UsbDevice?> = yuvc!!.usbDevice
-        val usbDevice = firstDevice(devices)
+        usbDevice = firstDevice(devices)
         cameraKey = keyFrom(usbDevice)
-        binding!!.tvDevice.setText(deviceInfo(usbDevice))
 
         if (cameraKey == null) {
             Toast.makeText(this, "未检测到 UVC 摄像头", Toast.LENGTH_LONG).show()
             return
         }
+        currentSlotIndex = cameraSlots.indexOfFirst { it.key == cameraKey }.coerceAtLeast(0)
 
-        val cfg = defaults().setPreviewSize(640, 480)
-        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
-        cfg.frameOnly = true
-
-        val frameListener = YUVCListener { data: ByteArray? ->
+        frameListener = YUVCListener { data: ByteArray? ->
             val n = frameCount.incrementAndGet()
             if (n == 1L) {
                 val len = data!!.size
-                appendLog("首帧 " + len + " bytes")
+                appendLog("首帧 $len bytes")
             }
         }
 
-        yuvc!!.addFrameOnly(cameraKey!!, frameListener, null, cfg)
+        updateDeviceLabel()
+        bindFrameOnlyForCurrentSlot()
 
         binding!!.btBack.setOnClickListener({ v -> finish() })
+        binding!!.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
+        binding!!.btPreviewFrame.setOnClickListener({
+            val key = cameraKey ?: return@setOnClickListener
+            val y = yuvc ?: return@setOnClickListener
+            TestUvcFramePreview.captureAndShow(this, y, key)
+        })
+        updateSwitchButton()
 
         binding!!.btAwaitReady.setOnClickListener({ v -> pollAwaitReady(10000) })
 
@@ -112,6 +125,46 @@ class TestActivity03 : JBaseActivity<ActivityTest03Binding?>(R.layout.activity_t
             appendLog("启动 autoRestart")
             yuvc!!.autoRestart()
         })
+    }
+
+    private fun updateDeviceLabel() {
+        val slot = cameraSlots.getOrNull(currentSlotIndex)
+        val info = deviceInfo(usbDevice)
+        val extra = if (slot != null && cameraSlots.isNotEmpty()) {
+            "\n" + slotLabel(slot, cameraSlots.size)
+        } else ""
+        binding!!.tvDevice.text = "$info$extra"
+    }
+
+    private fun updateSwitchButton() {
+        binding!!.btSwitchCamera.isEnabled = cameraSlots.size > 1
+        binding!!.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
+    }
+
+    private fun bindFrameOnlyForCurrentSlot() {
+        val key = cameraKey ?: return
+        val cfg = defaults().setPreviewSize(640, 480)
+        cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
+        cfg.frameOnly = true
+        yuvc!!.addFrameOnly(key, frameListener, null, cfg)
+    }
+
+    private fun switchToNextCamera() {
+        if (cameraSlots.size <= 1) return
+        cameraSlots = listSlots(yuvc!!)
+        if (cameraSlots.isEmpty()) return
+        cameraKey?.let { yuvc?.remove(it) }
+        frameCount.set(0)
+        binding!!.tvFrames.text = "帧数：0"
+        currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
+        val slot = cameraSlots[currentSlotIndex]
+        cameraKey = slot.key
+        usbDevice = slot.device
+        updateDeviceLabel()
+        bindFrameOnlyForCurrentSlot()
+        yuvc!!.requestPermission(usbDevice!!)
+        updateSwitchButton()
+        appendLog("切换至摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}")
     }
 
     private fun pollAwaitReady(timeoutMs: Long) {

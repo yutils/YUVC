@@ -349,8 +349,19 @@ class YUVC {
         findAssembly(CameraKey.legacy(pId))?.yuvcListener = yUvcListener
     }
 
+    fun setListener(key: CameraKey, yUvcListener: YUVCListener?) {
+        findAssembly(key)?.yuvcListener = yUvcListener
+    }
+
     fun setListener(pId: Int, width: Int, height: Int, bitmapYListener: BitmapListener?) {
         val a = findAssembly(CameraKey.legacy(pId)) ?: return
+        a.bitmapYListener = bitmapYListener
+        a.width = width
+        a.height = height
+    }
+
+    fun setListener(key: CameraKey, width: Int, height: Int, bitmapYListener: BitmapListener?) {
+        val a = findAssembly(key) ?: return
         a.bitmapYListener = bitmapYListener
         a.width = width
         a.height = height
