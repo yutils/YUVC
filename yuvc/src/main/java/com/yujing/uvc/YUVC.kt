@@ -406,6 +406,9 @@ class YUVC {
                     item.isOnPause = false
                 }
             }
+            if (config.autoReconnectOnHotPlug) {
+                tryAutoReconnectAll()
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "打开摄像头失败${t.message}")
         }
@@ -882,6 +885,22 @@ class YUVC {
         return null
     }
 
+    /** 优先按 [Assembly.boundDeviceName] 查找，用于单路重启 / 热插拔恢复。 */
+    fun findUsbDeviceForAssembly(assembly: Assembly): UsbDevice? {
+        val boundName = assembly.boundDeviceName
+        if (!boundName.isNullOrEmpty()) {
+            for (d in usbDevice) {
+                if (d != null && d.deviceName == boundName && vidPidMatches(assembly, d)) return d
+            }
+        }
+        if (assembly.boundDeviceId >= 0) {
+            for (d in usbDevice) {
+                if (d != null && d.deviceId == assembly.boundDeviceId && vidPidMatches(assembly, d)) return d
+            }
+        }
+        return findUsbDevice(assembly.getCameraKey())
+    }
+
     /**
      * 检查未成功启动的路由并 [reStart]。[maxAttempts]、[intervalMs] 未传时使用 [YUVCConfig] 中的值。
      */
@@ -894,7 +913,7 @@ class YUVC {
                 for (item in assemblies) {
                     if (!item.runSuccess) {
                         config.errorListener?.onAutoRestart(item.getCameraKey(), attempt + 1)
-                        reStart(item.pId, item.vendorId)
+                        reStart(item.getCameraKey())
                         delay(millisecond.toLong())
                     }
                 }
@@ -902,26 +921,34 @@ class YUVC {
         }
     }
 
-    fun reStart(pId: Int) = reStart(pId, -1)
+    fun reStart(pId: Int) = reStart(CameraKey.legacy(pId))
 
     fun reStart(pId: Int, vendorId: Int) {
+        val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
+        reStart(key)
+    }
+
+    /** 仅重启指定路由，不 unregister 整个 [USBMonitor]，不影响同实例内其他路。 */
+    fun reStart(key: CameraKey) {
+        val item = findAssembly(key) ?: return
+        item.runSuccess = false
+        item.awaitingReconnect = true
         try {
-            val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
-            val item = findAssembly(key) ?: return
-            onStop(pId, vendorId)
-            mUSBMonitor?.unregister()
-            mUSBMonitor?.register()
+            stopRecording(key)
+            item.mHandler?.close()
             val view = item.mUVCCameraView
             if (view != null && item.isOnPause) {
                 view.onResume()
                 item.isOnPause = false
             }
+            initCamera(item)
+            val device = findUsbDeviceForAssembly(item) ?: findUsbDevice(key)
+            if (device != null) {
+                requestPermission(device)
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "重启摄像头失败${t.message}")
-            config.errorListener?.onError(
-                if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId),
-                t as? Exception ?: Exception(t),
-            )
+            config.errorListener?.onError(key, t as? Exception ?: Exception(t))
         }
     }
 
@@ -948,6 +975,9 @@ class YUVC {
         assembly?.mHandler?.close()
         assembly?.mHandler?.release()
         assembly?.mHandler = null
+        assembly?.boundDeviceName = null
+        assembly?.boundDeviceId = -1
+        assembly?.awaitingReconnect = false
         assemblies.remove(assembly)
     }
 
@@ -1034,10 +1064,39 @@ class YUVC {
             }
 
             else -> {
-                val st = item.mUVCCameraView?.surfaceTexture ?: return
+                val view = item.mUVCCameraView ?: return
+                val st = view.surfaceTexture
+                if (st == null) {
+                    schedulePreviewWhenSurfaceReady(item)
+                    return
+                }
                 handler.startPreview(Surface(st))
             }
         }
+    }
+
+    /** 热插拔重连时 TextureView 的 Surface 可能尚未就绪，短暂轮询后再 startPreview */
+    private fun schedulePreviewWhenSurfaceReady(item: Assembly, attempt: Int = 0) {
+        if (attempt >= 40) {
+            Log.w(TAG, "startPreview: surfaceTexture 等待超时 key=${item.getCameraKey()}")
+            return
+        }
+        val view = item.mUVCCameraView ?: return
+        mainHandler.postDelayed({
+            val handler = item.mHandler
+            if (handler == null || handler.isReleased || !handler.isOpened) return@postDelayed
+            if (handler.isPreviewing) return@postDelayed
+            val st = view.surfaceTexture
+            if (st == null) {
+                schedulePreviewWhenSurfaceReady(item, attempt + 1)
+                return@postDelayed
+            }
+            try {
+                handler.startPreview(Surface(st))
+            } catch (t: Throwable) {
+                Log.e(TAG, "startPreview 重试失败${t.message}")
+            }
+        }, if (attempt == 0) 0L else 50L)
     }
 
     private fun ensureOffscreenSurface(assembly: Assembly): SurfaceTexture {
@@ -1173,11 +1232,134 @@ class YUVC {
         }
     }
 
-    private fun deviceMatches(device: UsbDevice, assembly: Assembly): Boolean =
+    private fun vidPidMatches(assembly: Assembly, device: UsbDevice): Boolean =
         CameraKey.from(device).let { key ->
             if (assembly.vendorId < 0) device.productId == assembly.pId
             else key.vendorId == assembly.vendorId && key.productId == assembly.pId
         }
+
+    /** 兼容旧逻辑：仅按 vid/pid 判断路由是否关注该设备类型 */
+    private fun deviceMatches(device: UsbDevice, assembly: Assembly): Boolean = vidPidMatches(assembly, device)
+
+    private fun bindAssemblyToDevice(assembly: Assembly, device: UsbDevice) {
+        assembly.boundDeviceId = device.deviceId
+        assembly.boundDeviceName = device.deviceName
+    }
+
+    private fun clearAssemblyConnection(assembly: Assembly) {
+        assembly.runSuccess = false
+        assembly.boundDeviceId = -1
+        assembly.awaitingReconnect = true
+    }
+
+    private fun isDeviceOpenedByOtherAssembly(device: UsbDevice, exclude: Assembly?): Boolean {
+        for (item in assemblies) {
+            if (item === exclude) continue
+            if (item.awaitingReconnect) continue
+            if (item.mHandler?.isOpened != true) continue
+            if (item.boundDeviceName == device.deviceName) return true
+            if (item.boundDeviceId >= 0 && item.boundDeviceId == device.deviceId) return true
+        }
+        return false
+    }
+
+    private fun markAssemblyConnected(assembly: Assembly, device: UsbDevice) {
+        assembly.awaitingReconnect = false
+        bindAssemblyToDevice(assembly, device)
+    }
+
+    /** 拔出 / 断开时：该路由是否曾绑定此物理设备 */
+    private fun assemblyWasConnectedToDevice(assembly: Assembly, device: UsbDevice): Boolean {
+        if (!vidPidMatches(assembly, device)) return false
+        val boundName = assembly.boundDeviceName
+        if (!boundName.isNullOrEmpty()) return boundName == device.deviceName
+        if (assembly.boundDeviceId >= 0) return assembly.boundDeviceId == device.deviceId
+        return assembly.mHandler?.isOpened == true
+    }
+
+    /**
+     * 为该物理设备挑选一条待连接的路由：
+     * 1. [Assembly.awaitingReconnect] 为 true（热插拔恢复，不要求 deviceName 一致）；
+     * 2. [Assembly.boundDeviceName] 与当前设备路径一致；
+     * 3. 从未绑定的同型号空闲路由。
+     */
+    private fun findAssemblyForConnect(device: UsbDevice): Assembly? {
+        if (!isDeviceOpenedByOtherAssembly(device, null)) {
+            for (item in assemblies) {
+                if (!item.awaitingReconnect) continue
+                if (!vidPidMatches(item, device)) continue
+                return item
+            }
+        }
+        for (item in assemblies) {
+            if (item.boundDeviceName != device.deviceName) continue
+            if (!vidPidMatches(item, device)) continue
+            if (item.mHandler?.isOpened == true && !item.awaitingReconnect) continue
+            return item
+        }
+        for (item in assemblies) {
+            if (!vidPidMatches(item, device)) continue
+            if (item.awaitingReconnect) continue
+            if (!item.boundDeviceName.isNullOrEmpty()) continue
+            if (item.mHandler?.isOpened == true) continue
+            if (isDeviceOpenedByOtherAssembly(device, item)) continue
+            return item
+        }
+        return null
+    }
+
+    /** 已 open 但未 preview（首次进入或 Surface 晚于 connect 时） */
+    private fun findAssemblyNeedingPreview(device: UsbDevice): Assembly? {
+        for (item in assemblies) {
+            if (!vidPidMatches(item, device)) continue
+            val handler = item.mHandler ?: continue
+            if (!handler.isOpened || handler.isPreviewing) continue
+            if (item.boundDeviceName != null && item.boundDeviceName != device.deviceName && !item.awaitingReconnect) {
+                continue
+            }
+            return item
+        }
+        return null
+    }
+
+    private fun resolveAssemblyForDeviceConnect(device: UsbDevice): Assembly? =
+        findAssemblyForConnect(device) ?: findAssemblyNeedingPreview(device)
+
+    private fun handleAssemblyDisconnect(assembly: Assembly) {
+        clearAssemblyConnection(assembly)
+        try {
+            if (assembly.mHandler?.isRecording == true) {
+                assembly.mHandler?.stopRecording()
+            }
+            assembly.mHandler?.close()
+        } catch (t: Throwable) {
+            Log.e(TAG, "断开摄像头失败${t.message}")
+        }
+    }
+
+    private fun isMonitorActive(): Boolean = mUSBMonitor != null && activityResumed.get()
+
+    private fun tryAutoReconnectAll() {
+        for (device in usbDevice) {
+            if (device != null) tryAutoReconnect(device)
+        }
+    }
+
+    /** 设备插入或前台恢复时，仅为匹配且未打开的路由申请权限（每设备一次）。 */
+    private fun tryAutoReconnect(device: UsbDevice) {
+        if (!config.autoReconnectOnHotPlug || !isMonitorActive()) return
+        if (resolveAssemblyForDeviceConnect(device) == null) return
+        ensureUsbMonitorRegistered()
+        requestPermission(device)
+    }
+
+    private fun isDetachRelevantToInstance(device: UsbDevice): Boolean {
+        for (item in assemblies) {
+            if (assemblyWasConnectedToDevice(item, device)) return true
+            if (item.boundDeviceName == device.deviceName && vidPidMatches(item, device)) return true
+        }
+        return false
+    }
 
     private fun requireContext(): Context =
         config.getContext() ?: throw IllegalStateException("YUVCConfig 需要 context 或 activity")
@@ -1198,38 +1380,40 @@ class YUVC {
     }
 
     /**
-     * USB 事件：Attach 时自动 [requestPermission]；
-     * Connect 在主线程 [startPreviewForAssembly]；
-     * Detach 可 Toast（[YUVCConfig.showDetachToast]）。
+     * USB 事件（每 [YUVC] 实例独立）：
+     * - Attach：为已注册且未连接的路由 [requestPermission]
+     * - Connect：仅启动匹配该物理设备的一路 [startPreviewForAssembly]
+     * - Disconnect / Detach：仅关闭对应路由，保留 assembly 供热插拔恢复
      */
     private val mOnDeviceConnectListener: USBMonitor.OnDeviceConnectListener =
         object : USBMonitor.OnDeviceConnectListener {
             override fun onAttach(device: UsbDevice) {
                 if (showLog) Log.v(TAG, "设备onAttach:$device")
-                runOnUi { config.deviceListener?.onAttach(device) }
-                var isFound = false
-                for (item in assemblies) {
-                    if (deviceMatches(device, item)) isFound = true
+                runOnUi {
+                    config.deviceListener?.onAttach(device)
+                    tryAutoReconnect(device)
                 }
-                if (isFound) mUSBMonitor?.requestPermission(device)
             }
 
             override fun onConnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?, createNew: Boolean) {
                 if (showLog) Log.v(TAG, "设备onConnect:$device")
                 runOnUi {
                     config.deviceListener?.onConnect(device)
-                    for (item in assemblies) {
-                        if (!deviceMatches(device, item)) continue
-                        try {
-                            startPreviewForAssembly(item, ctrlBlock)
-                            tryStartPendingRecording(item.getCameraKey())
-                        } catch (t: Throwable) {
-                            Log.e(TAG, "打开摄像头失败${t.message}")
-                            config.errorListener?.onOpenFailed(
-                                item.getCameraKey(),
-                                t as? Exception ?: Exception(t),
-                            )
+                    val item = resolveAssemblyForDeviceConnect(device) ?: return@runOnUi
+                    try {
+                        val needReinit = item.awaitingReconnect || item.mHandler?.isOpened != true
+                        if (needReinit) {
+                            initCamera(item)
                         }
+                        markAssemblyConnected(item, device)
+                        startPreviewForAssembly(item, ctrlBlock)
+                        tryStartPendingRecording(item.getCameraKey())
+                    } catch (t: Throwable) {
+                        Log.e(TAG, "打开摄像头失败${t.message}")
+                        config.errorListener?.onOpenFailed(
+                            item.getCameraKey(),
+                            t as? Exception ?: Exception(t),
+                        )
                     }
                 }
             }
@@ -1239,25 +1423,18 @@ class YUVC {
                 runOnUi {
                     config.deviceListener?.onDisconnect(device)
                     for (item in assemblies) {
-                        if (!deviceMatches(device, item)) continue
-                        if (item.mHandler == null) {
-                            Log.e(TAG, "onDisconnect: mHandler=null")
-                            return@runOnUi
-                        }
-                        try {
-                            item.mHandler?.close()
-                        } catch (t: Throwable) {
-                            Log.e(TAG, "断开摄像头失败${t.message}")
-                        }
+                        if (!assemblyWasConnectedToDevice(item, device)) continue
+                        handleAssemblyDisconnect(item)
                     }
                 }
             }
 
             override fun onDettach(device: UsbDevice?) {
                 if (showLog) Log.v(TAG, "摄像头已断开:$device")
+                if (device == null) return
                 runOnUi {
-                    if (device != null) config.deviceListener?.onDetach(device)
-                    if (config.showDetachToast && device != null) {
+                    config.deviceListener?.onDetach(device)
+                    if (config.showDetachToast && isDetachRelevantToInstance(device)) {
                         val ctx = config.getContext()
                         if (ctx != null) {
                             Toast.makeText(ctx, "摄像头已断开", Toast.LENGTH_SHORT).show()

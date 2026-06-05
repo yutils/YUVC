@@ -42,6 +42,13 @@ class YUVCConfig {
     @JvmField
     var autoRestartOnlyWhenResumed: Boolean = false
 
+    /**
+     * 热插拔后自动为已注册且未连接的路由申请权限并恢复预览，默认 true。
+     * 多 [YUVC] 实例各自独立；单实例内仅影响匹配到该物理设备的路由。
+     */
+    @JvmField
+    var autoReconnectOnHotPlug: Boolean = true
+
     constructor()
 
     constructor(activity: AppCompatActivity?) {

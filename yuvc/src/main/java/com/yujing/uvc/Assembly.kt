@@ -59,6 +59,21 @@ class Assembly {
     @JvmField
     var mirrorMode: Int = 0
 
+    /**
+     * 最近一次成功连接时的 [android.hardware.usb.UsbDevice.getDeviceName]。
+     * 用于同型号多路 / 热插拔后把物理设备重新挂回原来的路由，不影响其他路。
+     */
+    @JvmField
+    var boundDeviceName: String? = null
+
+    /** 当前连接中的 deviceId；-1 表示未连接。断开时清零，重连时由库重新绑定。 */
+    @JvmField
+    var boundDeviceId: Int = -1
+
+    /** 物理断开后续等重插，不依赖 isOpened（close 为异步，isOpened 可能短暂仍为 true） */
+    @JvmField
+    var awaitingReconnect: Boolean = false
+
     fun getCameraKey(): CameraKey =
         if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
 
