@@ -24,6 +24,12 @@ dependencyResolutionManagement {
 //引用
 implementation 'com.kotlinx:yuvc:1.0.6'
 ```
+## 效果
+
+| ![Img](./doc/双路.jpg) | ![Img](./doc/多路.jpg) |
+| -- | -- |
+| ![Img](./doc/串流.jpg) | ![Img](./doc/调节.jpg) |
+
 ---
 ## 环境要求
 

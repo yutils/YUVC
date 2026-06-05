@@ -7,10 +7,10 @@ android {
     namespace 'com.yujing.yuvc'
     defaultConfig {
         applicationId "com.yujing.yuvc"
-        minSdk 21
+        minSdk 23
         targetSdk 34
-        versionCode 4
-        versionName "1.0.4"
+        versionCode 6
+        versionName "1.0.6"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         ndk {
             moduleName "app"
@@ -60,7 +60,7 @@ android {
     //打包
     android.applicationVariants.configureEach { variant ->
         //def appName = variant.productFlavors[0].name //获取渠道名称
-        def appName = "MyUVC" //rootProject.name
+        def appName = "UVC摄像头" //rootProject.name
         def createDate = new Date().format("YYYYMMdd", TimeZone.getTimeZone("GMT+08:00"))
         def createTime = new Date().format("HHmmss", TimeZone.getTimeZone("GMT+08:00"))
         variant.outputs.configureEach {
@@ -99,4 +99,7 @@ dependencies {
     // 局域网 RTSP 服务（VLC 播放）
     implementation 'com.github.pedroSG94:RTSP-Server:1.4.1'
     implementation 'com.github.pedroSG94.RootEncoder:library:2.7.2'
+
+    //更新APP
+    implementation "com.kotlinx:appUpdate:0.0.2"
 }

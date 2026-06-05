@@ -7,6 +7,7 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import com.kotlinx.appUpdate.AppUpdate;
 import com.yujing.utils.YPermissions;
 import com.yujing.yuvc.databinding.MainBinding;
 
@@ -27,5 +28,8 @@ public class Main extends AppCompatActivity {
         binding.btTest.setOnClickListener(v -> startActivity(new Intent(Main.this, TestMenuActivity.class)));
         //退出
         binding.btExit.setOnClickListener(v -> finishAffinity());
+        //检查更新
+        AppUpdate appUpdate = new AppUpdate();
+        appUpdate.checkAndUpdate(this);
     }
 }
