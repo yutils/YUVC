@@ -38,7 +38,7 @@ import java.io.File
 
 /**
  * 全屏 UVC 摄像头播放页：
- * - 默认横屏，1920x1080；无设备时显示「未检测到摄像头」，插入即自动开播
+ * - 默认横屏；无设备时显示「未检测到摄像头」，插入即自动开播
  * - 右上角半透明设置按钮弹出菜单：分辨率 / 切换摄像头 / 调节画面 / 拍照 / 录制
  */
 class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.activity_usb_camera) {
@@ -49,9 +49,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     private var cameraSlots: List<CameraSlot> = emptyList()
     private var currentSlotIndex = 0
 
-    // 默认分辨率 1920x1080；如摄像头不支持则用其协商出的实际尺寸
-    private var previewWidth: Int = 1920
-    private var previewHeight: Int = 1080
+    // 默认分辨率见 DEFAULT_W/H；如摄像头不支持则由 applyBestResolution 自动校准
+    private var previewWidth: Int = DEFAULT_W
+    private var previewHeight: Int = DEFAULT_H
 
     private var recording = false
     private var recordingPath: String? = null
@@ -60,6 +60,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     /** 递增以作废尚未执行的 applyBestResolution 延迟任务（切换摄像头时） */
     private var applyResolutionGeneration = 0
+
+    /** onDisconnect 记录的 deviceId，供紧随其后的 onDetach 判断是否尝试绑定其他摄像头 */
+    private var pendingDetachDeviceId: Int? = null
 
     private val recordingTick: Runnable = object : Runnable {
         override fun run() {
@@ -79,19 +82,51 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         }
 
         override fun onConnect(device: UsbDevice) {
-            // 摄像头连接成功，但 onConnect 早于 startPreviewForAssembly，supportedSizeList
-            // 通常还要再等几百毫秒才填充；用延迟重试让 applyBestResolution 真正拿到列表
-            if (isCurrentDevice(device)) scheduleApplyBestResolution(0)
+            if (cameraKey == null) {
+                tryBindFirstAvailable()
+                return
+            }
+            if (!isCurrentDevice(device)) return
+            hidePlaceholder()
+            // onConnect 早于 startPreviewForAssembly，supportedSizeList 通常还要再等几百毫秒；
+            // 用延迟重试让 applyBestResolution 真正拿到列表
+            scheduleApplyBestResolution(0)
+        }
+
+        override fun onDisconnect(device: UsbDevice) {
+            if (cameraKey == null || !isCurrentDevice(device)) return
+            applyResolutionGeneration++
+            if (recording) stopRecording()
+            val oldKey = cameraKey
+            cameraKey = null
+            usbDevice = null
+            pendingDetachDeviceId = device.deviceId
+            oldKey?.let { yuvc?.remove(it) }
+            showPlaceholder("未检测到摄像头")
         }
 
         override fun onDetach(device: UsbDevice) {
-            // 当前设备被拔出：若还有其他设备，切到下一个；否则回到占位状态
-            if (cameraKey == null) return
-            val stillConnected = cameraSlots.any { it.device.deviceId == device.deviceId }
-            if (!stillConnected) {
-                currentSlotIndex = 0
-                switchToNextCameraOrPlaceholder()
+            val pending = pendingDetachDeviceId
+            if (pending != null) {
+                if (device.deviceId != pending) return
+                pendingDetachDeviceId = null
+            } else if (cameraKey == null || !isCurrentDevice(device)) {
+                return
+            } else {
+                applyResolutionGeneration++
+                if (recording) stopRecording()
+                val oldKey = cameraKey
+                cameraKey = null
+                usbDevice = null
+                oldKey?.let { yuvc?.remove(it) }
             }
+            cameraSlots = listSlots(yuvc ?: return)
+            currentSlotIndex = 0
+            if (cameraSlots.isEmpty()) {
+                showPlaceholder("未检测到摄像头")
+                return
+            }
+            tryBindFirstAvailable()
         }
     }
 
@@ -218,20 +253,17 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
         y.add(key, binding!!.cameraView, null, null, cfg)
-        hidePlaceholder()
     }
 
     /**
      * 默认目标 1920x1080；若当前摄像头不支持，则切换到它支持的最大分辨率。
      * 须在 onConnect 且 supportedSizeList 就绪后调用。
      *
-     * 不用 [YUVC.setCameraConfig]：预览已启动时 reinit 会与 Handler.close 竞态，画面会冻在最后一帧；
-     * 与「切换摄像头」相同，走 remove + add + requestPermission 完整重建。
+     * 与手动「切换分辨率」相同，走 [YUVC.setCameraConfig] 重建预览，避免热插拔时 remove+add 竞态黑屏。
      */
     private fun applyBestResolution() {
         val key = cameraKey ?: return
         val y = yuvc ?: return
-        val device = usbDevice ?: return
         val raw = y.getSupportedSizeList(key) ?: return
         if (raw.isEmpty()) return
         val sortedDesc = raw
@@ -254,9 +286,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val cfg = defaults().setPreviewSize(best.width, best.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
-        y.remove(key)
-        y.add(key, binding!!.cameraView, null, null, cfg)
-        requestPermissionWhenSurfaceReady()
+        y.setCameraConfig(key, cfg, true)
     }
 
     private fun showSettingsMenu(anchor: View) {
