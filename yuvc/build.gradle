@@ -36,7 +36,7 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    ndkVersion "24.0.8215888"
+    ndkVersion "25.2.9519653"
     lint {
         abortOnError false
     }
@@ -46,6 +46,31 @@ android {
             enabled = false
         }
     }
+    aaptOptions {
+        noCompress "so" // 不对.so文件进行压缩
+    }
+    androidResources {
+        noCompress 'so'
+    }
+}
+
+def ndkBuildExecutable = {
+    def ndkDir = android.ndkDirectory
+    def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
+    return isWindows ? new File(ndkDir, "ndk-build.cmd") : new File(ndkDir, "ndk-build")
+}()
+
+tasks.register("ndkBuild", Exec) {
+    group = "build"
+    description = "Build native libraries with ndk-build (16 KB page alignment)"
+    workingDir file("src/main/jni")
+    commandLine ndkBuildExecutable.absolutePath
+    inputs.dir("src/main/jni")
+    outputs.dir("src/main/libs")
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("ndkBuild")
 }
 dependencies {
     compileOnly fileTree(dir: "libs", include: ["*.aar"])

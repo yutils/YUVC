@@ -30,3 +30,6 @@ APP_PLATFORM := android-19
 APP_ABI :=armeabi-v7a arm64-v8a #x86 x86_64
 #APP_OPTIM := debug
 APP_OPTIM := release
+
+# Android 15+ / Google Play: native libraries must use 16 KB ELF segment alignment (arm64-v8a).
+APP_LDFLAGS += -Wl,-z,max-page-size=16384
