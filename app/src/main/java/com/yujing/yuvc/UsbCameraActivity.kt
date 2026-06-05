@@ -22,6 +22,7 @@ import com.yujing.uvc.YUVC.Companion.buildRecordFile
 import com.yujing.uvc.YUVC.Companion.defaultVideoFileName
 import com.yujing.uvc.YUVC.Companion.getRecordDirectoryOptions
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
+import com.yujing.uvc.YUVCConfig
 import com.yujing.uvc.YUVCDeviceListenerAdapter
 import com.yujing.uvc.YUVCPhotoListener
 import com.yujing.uvc.YUVCRecordListener
@@ -60,6 +61,15 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     /** 递增以作废尚未执行的 applyBestResolution 延迟任务（切换摄像头时） */
     private var applyResolutionGeneration = 0
 
+    /** setCameraConfig 重建预览时忽略随之而来的 USB onDisconnect */
+    private var applyingResolution = false
+
+    /** 防止 onStart / onSurfaceCreated 重复 requestPermission 导致连上立刻断开 */
+    private var permissionRequestInFlight = false
+
+    /** 当前路由已物理断开，等待重插（可能是另一台摄像头） */
+    private var routeDisconnected = false
+
     private val recordingTick: Runnable = object : Runnable {
         override fun run() {
             // 注意：onStartRecording 回调在 CameraThread 上异步触发，recording 标志
@@ -73,38 +83,49 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     private val deviceListener = object : YUVCDeviceListenerAdapter() {
         override fun onAttach(device: UsbDevice) {
-            if (cameraKey == null) {
-                tryBindFirstAvailable()
+            if (keyFrom(device) == null) return
+            // register 后约 1s 的周期性 onAttach 勿重复 rebind，否则会误触发断开提示
+            if (isCurrentDevicePreviewing(device)) {
+                hideStatusHint()
                 return
             }
-            // 路由仍在、库会 tryAutoReconnect；同步更新设备引用并在 Surface 就绪后补一次权限请求
-            if (matchesCurrentRoute(device)) {
-                usbDevice = device
-                requestPermissionWhenSurfaceReady()
-            }
+            bindAttachedDevice(device)
         }
 
         override fun onConnect(device: UsbDevice) {
-            if (cameraKey == null) {
+            permissionRequestInFlight = false
+            routeDisconnected = false
+            if (!syncRouteFromDevice(device)) {
                 tryBindFirstAvailable()
-                return
             }
-            if (!matchesCurrentRoute(device)) return
-            usbDevice = device
-            hidePlaceholder()
+            hideStatusHint()
             scheduleApplyBestResolution(0)
         }
 
         override fun onDisconnect(device: UsbDevice) {
-            if (cameraKey == null || !matchesCurrentRouteOnDisconnect(device)) return
+            permissionRequestInFlight = false
+            if (applyingResolution) return
+            if (!matchesCurrentRouteOnDisconnect(device)) return
+            val key = cameraKey ?: return
+            val assembly = yuvc?.findAssembly(key) ?: return
+            if (!assembly.awaitingReconnect) return
+            routeDisconnected = true
             applyResolutionGeneration++
             if (recording) stopRecording()
-            showPlaceholder("未检测到摄像头")
+            binding?.cameraView?.postDelayed({
+                if (routeDisconnected && !isRoutePreviewing()) {
+                    showStatusHint("未检测到摄像头")
+                }
+            }, 150)
         }
 
         override fun onDetach(device: UsbDevice) {
-            if (cameraKey == null || !matchesCurrentRouteOnDisconnect(device)) return
-            showPlaceholder("未检测到摄像头")
+            if (applyingResolution) return
+            if (!matchesCurrentRouteOnDisconnect(device)) return
+            val key = cameraKey ?: return
+            if (yuvc?.findAssembly(key)?.awaitingReconnect != true) return
+            routeDisconnected = true
+            showStatusHint("未检测到摄像头")
         }
     }
 
@@ -129,38 +150,83 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         }, 400L + attempt * 300L)
     }
 
-    /** 是否为本页当前路由对应的物理设备 */
-    private fun matchesCurrentRoute(device: UsbDevice): Boolean {
-        val key = cameraKey ?: return false
-        if (!key.matches(device)) return false
-        val assembly = yuvc?.findAssembly(key) ?: return true
-        if (assembly.awaitingReconnect) return true
-        // 断开后重插：deviceName/deviceId 常会变化，只要型号匹配且该路由未在播，即视为本路由
-        if (assembly.mHandler?.isOpened != true) return true
-        val boundName = assembly.boundDeviceName
-        if (!boundName.isNullOrEmpty()) return device.deviceName == boundName
-        val d = usbDevice ?: return true
-        return d.deviceId == device.deviceId
-    }
-
     /** 拔出事件：设备对象与断开前记录一致即可 */
     private fun matchesCurrentRouteOnDisconnect(device: UsbDevice): Boolean {
-        val key = cameraKey ?: return false
-        if (!key.matches(device)) return false
+        if (cameraKey == null) return false
         usbDevice?.let { known ->
             if (known.deviceName == device.deviceName || known.deviceId == device.deviceId) return true
         }
-        val boundName = yuvc?.findAssembly(key)?.boundDeviceName
+        val boundName = cameraKey?.let { yuvc?.findAssembly(it)?.boundDeviceName }
         if (!boundName.isNullOrEmpty()) return device.deviceName == boundName
+        return routeDisconnected && cameraKey!!.matches(device)
+    }
+
+    /** 将当前路由同步到实际连上的物理设备（含拔掉 A 换上 B） */
+    private fun syncRouteFromDevice(device: UsbDevice): Boolean {
+        cameraSlots = listSlots(yuvc ?: return false)
+        val slot = cameraSlots.find { it.device.deviceId == device.deviceId }
+            ?: cameraSlots.find { keyFrom(device) == it.key }
+            ?: return false
+        cameraKey = slot.key
+        usbDevice = device
+        currentSlotIndex = cameraSlots.indexOf(slot).coerceAtLeast(0)
         return true
     }
 
+    /**
+     * 插入设备时绑定：重连原路由、换插另一台摄像头、或首次绑定。
+     */
+    private fun bindAttachedDevice(device: UsbDevice) {
+        cameraSlots = listSlots(yuvc ?: return)
+        val slot = cameraSlots.find { it.device.deviceId == device.deviceId }
+            ?: cameraSlots.find { keyFrom(device) == it.key }
+            ?: run {
+                if (cameraSlots.isNotEmpty() && (cameraKey == null || routeDisconnected)) {
+                    cameraSlots.first()
+                } else {
+                    return
+                }
+            }
+        val assembly = cameraKey?.let { yuvc?.findAssembly(it) }
+        val switchedDevice = usbDevice?.deviceId != device.deviceId
+        val needRebind = cameraKey == null
+            || routeDisconnected
+            || assembly?.awaitingReconnect == true
+            || switchedDevice
+            || cameraKey != slot.key
+        if (!needRebind) {
+            usbDevice = device
+            if (isCurrentDevicePreviewing(device)) {
+                hideStatusHint()
+                return
+            }
+            rebindCurrentRoute()
+            requestPermissionWhenSurfaceReady()
+            return
+        }
+        val previousKey = cameraKey
+        cameraKey = slot.key
+        usbDevice = slot.device
+        currentSlotIndex = cameraSlots.indexOf(slot).coerceAtLeast(0)
+        if (switchedDevice || previousKey != slot.key) {
+            previewWidth = DEFAULT_W
+            previewHeight = DEFAULT_H
+        }
+        routeDisconnected = false
+        rebindCurrentRoute()
+        requestPermissionWhenSurfaceReady()
+    }
+
     override fun init() {
-        yuvc = YUVC(this).also { it.setDeviceListener(deviceListener) }
+        val config = YUVCConfig(this).apply {
+            // 页面自行在 Surface 就绪后 requestPermission，避免与库内 tryAutoReconnect 重复
+            autoReconnectOnHotPlug = false
+            showDetachToast = false
+        }
+        yuvc = YUVC(config).also { it.setDeviceListener(deviceListener) }
         binding!!.btBack.setOnClickListener { finish() }
         binding!!.btSettings.setOnClickListener { showSettingsMenu(it) }
         binding!!.cameraView.setCallback(cameraSurfaceCallback)
-        refreshCameraPresence()
     }
 
     /**
@@ -179,12 +245,17 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     private fun requestPermissionWhenSurfaceReady() {
         val device = usbDevice ?: return
-        ensureCameraBound()
         val y = yuvc ?: return
         val view = binding?.cameraView ?: return
+        val requestOnce: () -> Unit = {
+            if (!permissionRequestInFlight && !isFinishing) {
+                permissionRequestInFlight = true
+                y.ensureUsbMonitorRegistered()
+                y.requestPermission(device)
+            }
+        }
         if (view.hasSurface() && view.surfaceTexture != null) {
-            y.ensureUsbMonitorRegistered()
-            y.requestPermission(device)
+            requestOnce.invoke()
             return
         }
         var attempts = 0
@@ -193,71 +264,104 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
                 if (isFinishing || usbDevice == null || yuvc == null) return
                 val v = binding?.cameraView ?: return
                 if (v.hasSurface() && v.surfaceTexture != null) {
-                    yuvc?.ensureUsbMonitorRegistered()
-                    yuvc?.requestPermission(usbDevice!!)
+                    requestOnce.invoke()
                     return
                 }
                 if (++attempts < 40) {
                     v.postDelayed(this, 50)
                 } else {
-                    yuvc?.requestPermission(usbDevice!!)
+                    requestOnce.invoke()
                 }
             }
         }
         view.post(retry)
     }
 
-    /** 枚举设备并更新 cameraKey / usbDevice；无设备时显示占位 */
-    private fun refreshCameraPresence() {
+    /** 枚举设备并更新 cameraKey / usbDevice；无设备时可选显示占位 */
+    private fun refreshCameraPresence(showPlaceholderWhenEmpty: Boolean = true) {
         cameraSlots = listSlots(yuvc ?: return)
         val device = firstDevice(yuvc!!.usbDevice)
         if (device == null) {
             cameraKey = null
             usbDevice = null
-            showPlaceholder("未检测到摄像头")
+            if (showPlaceholderWhenEmpty && !isRoutePreviewing()) {
+                showStatusHint("未检测到摄像头")
+            }
             return
         }
         val key = keyFrom(device) ?: run {
             cameraKey = null
             usbDevice = null
-            showPlaceholder("未检测到摄像头")
+            if (showPlaceholderWhenEmpty && !isRoutePreviewing()) {
+                showStatusHint("未检测到摄像头")
+            }
             return
         }
         cameraKey = key
         usbDevice = device
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == key }.coerceAtLeast(0)
+        if (!routeDisconnected || isRoutePreviewing()) hideStatusHint()
+    }
+
+    private fun isRoutePreviewing(): Boolean {
+        val key = cameraKey ?: return false
+        val y = yuvc ?: return false
+        return y.isPreviewing(key) || y.isOpened(key)
+    }
+
+    private fun isCurrentDevicePreviewing(device: UsbDevice): Boolean {
+        if (routeDisconnected) return false
+        val key = cameraKey ?: return false
+        if (!key.matches(device)) return false
+        if (usbDevice?.deviceId != device.deviceId) return false
+        return isRoutePreviewing()
+    }
+
+    /** 预览已起来但 onConnect 未隐藏提示时的兜底 */
+    private fun scheduleHideHintWhenPreviewing(attempt: Int = 0) {
+        if (attempt >= 30) return
+        binding?.cameraView?.postDelayed({
+            if (routeDisconnected) return@postDelayed
+            if (isRoutePreviewing()) {
+                hideStatusHint()
+                return@postDelayed
+            }
+            scheduleHideHintWhenPreviewing(attempt + 1)
+        }, if (attempt == 0) 200L else 100L)
+    }
+
+    private fun startPreviewIfReady() {
+        refreshCameraPresence(showPlaceholderWhenEmpty = true)
+        if (cameraKey == null) return
+        rebindCurrentRoute()
+        requestPermissionWhenSurfaceReady()
+        scheduleHideHintWhenPreviewing()
     }
 
     /** 注册路由并申请权限；须在 [onStart]（yuvc.onStart 之后）或 Surface 就绪后调用 */
     private fun tryBindFirstAvailable() {
-        refreshCameraPresence()
-        if (cameraKey == null) return
-        ensureCameraBound()
-        requestPermissionWhenSurfaceReady()
+        startPreviewIfReady()
     }
 
-    private fun ensureCameraBound() {
+    /** 与「切换摄像头」相同：remove 后重新 add，避免 mergeOrAdd 残留坏状态 */
+    private fun rebindCurrentRoute() {
         val key = cameraKey ?: return
         val y = yuvc ?: return
-        if (y.findAssembly(key) == null) {
-            bindCurrentCamera()
-        }
+        applyResolutionGeneration++
+        y.remove(key)
+        bindCurrentCamera()
     }
 
-    private fun showPlaceholder(text: String) {
+    /** 右下角状态提示，不遮挡预览画面 */
+    private fun showStatusHint(text: String) {
         binding?.let {
             it.tvPlaceholder.text = text
             it.tvPlaceholder.visibility = View.VISIBLE
-            // 摄像头断开/未连接时，texture view 仍保留最后一帧，需要用黑底遮罩盖住
-            it.blackOverlay.visibility = View.VISIBLE
         }
     }
 
-    private fun hidePlaceholder() {
-        binding?.let {
-            it.tvPlaceholder.visibility = View.GONE
-            it.blackOverlay.visibility = View.GONE
-        }
+    private fun hideStatusHint() {
+        binding?.tvPlaceholder?.visibility = View.GONE
     }
 
     private fun bindCurrentCamera() {
@@ -300,7 +404,12 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val cfg = defaults().setPreviewSize(best.width, best.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
-        y.setCameraConfig(key, cfg, true)
+        applyingResolution = true
+        try {
+            y.setCameraConfig(key, cfg, true)
+        } finally {
+            binding?.cameraView?.postDelayed({ applyingResolution = false }, 800)
+        }
     }
 
     private fun showSettingsMenu(anchor: View) {
@@ -370,18 +479,17 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         if (cameraSlots.isEmpty()) {
             cameraKey = null
             usbDevice = null
-            showPlaceholder("未检测到摄像头")
+            showStatusHint("未检测到摄像头")
             return
         }
-        cameraKey?.let { yuvc?.remove(it) }
+        routeDisconnected = false
         currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
         val slot = cameraSlots[currentSlotIndex]
         cameraKey = slot.key
         usbDevice = slot.device
-        // 切换时重置为默认分辨率；不支持时由 onConnect 回调里的 applyBestResolution 自动校准
         previewWidth = DEFAULT_W
         previewHeight = DEFAULT_H
-        bindCurrentCamera()
+        rebindCurrentRoute()
         requestPermissionWhenSurfaceReady()
         Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
     }
@@ -578,14 +686,14 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     // region 生命周期
     override fun onStart() {
         super.onStart()
+        permissionRequestInFlight = false
+        routeDisconnected = false
         yuvc?.onStart()
-        if (cameraKey != null) {
-            ensureCameraBound()
-            requestPermissionWhenSurfaceReady()
-        }
+        startPreviewIfReady()
     }
 
     override fun onStop() {
+        permissionRequestInFlight = false
         if (recording) stopRecording()
         yuvc?.onStop()
         super.onStop()

@@ -1421,11 +1421,13 @@ class YUVC {
             override fun onDisconnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?) {
                 if (showLog) Log.v(TAG, "设备onDisconnect:$device")
                 runOnUi {
-                    config.deviceListener?.onDisconnect(device)
+                    var affected = false
                     for (item in assemblies) {
                         if (!assemblyWasConnectedToDevice(item, device)) continue
                         handleAssemblyDisconnect(item)
+                        affected = true
                     }
+                    if (affected) config.deviceListener?.onDisconnect(device)
                 }
             }
 
