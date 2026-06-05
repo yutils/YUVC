@@ -1332,9 +1332,18 @@ class YUVC {
                 assembly.mHandler?.stopRecording()
             }
             assembly.mHandler?.close()
+            if (config.clearPreviewOnDisconnect) {
+                clearPreviewSurface(assembly)
+            }
         } catch (t: Throwable) {
             Log.e(TAG, "断开摄像头失败${t.message}")
         }
+    }
+
+    /** 将 TextureView 预览区涂黑（停止送帧后最后一帧仍会残留，需主动清屏） */
+    private fun clearPreviewSurface(assembly: Assembly) {
+        val view = assembly.mUVCCameraView as? UVCCameraTextureView ?: return
+        view.clearPreview()
     }
 
     private fun isMonitorActive(): Boolean = mUSBMonitor != null && activityResumed.get()

@@ -49,6 +49,13 @@ class YUVCConfig {
     @JvmField
     var autoReconnectOnHotPlug: Boolean = true
 
+    /**
+     * USB 断开/拔出时是否将预览画面清为纯黑，默认 true（false 则保留最后一帧）。
+     * 仅对绑定了 [com.serenegiant.widget.UVCCameraTextureView] 的路由生效。
+     */
+    @JvmField
+    var clearPreviewOnDisconnect: Boolean = true
+
     constructor()
 
     constructor(activity: AppCompatActivity?) {

@@ -190,10 +190,10 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val assembly = cameraKey?.let { yuvc?.findAssembly(it) }
         val switchedDevice = usbDevice?.deviceId != device.deviceId
         val needRebind = cameraKey == null
-            || routeDisconnected
-            || assembly?.awaitingReconnect == true
-            || switchedDevice
-            || cameraKey != slot.key
+                || routeDisconnected
+                || assembly?.awaitingReconnect == true
+                || switchedDevice
+                || cameraKey != slot.key
         if (!needRebind) {
             usbDevice = device
             if (isCurrentDevicePreviewing(device)) {
@@ -222,6 +222,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             // 页面自行在 Surface 就绪后 requestPermission，避免与库内 tryAutoReconnect 重复
             autoReconnectOnHotPlug = false
             showDetachToast = false
+            clearPreviewOnDisconnect = true
         }
         yuvc = YUVC(config).also { it.setDeviceListener(deviceListener) }
         binding!!.btBack.setOnClickListener { finish() }

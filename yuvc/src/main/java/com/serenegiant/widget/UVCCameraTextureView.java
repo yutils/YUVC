@@ -29,6 +29,7 @@ import android.graphics.SurfaceTexture;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
+import android.opengl.GLES20;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Surface;
@@ -242,6 +243,15 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
     }
 
     /**
+     * 将预览区涂为纯黑（停止送帧后 TextureView 会保留最后一帧，断开摄像头时可主动调用）。
+     */
+    public void clearPreview() {
+        if (mRenderHandler != null) {
+            mRenderHandler.clearPreview();
+        }
+    }
+
+    /**
      * render camera frames on this view on a private thread
      *
      * @author yujing 3373217@qq.com 2026年06月02日
@@ -254,6 +264,7 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
         private static final int MSG_SET_ENCODER = 2;
         private static final int MSG_CREATE_SURFACE = 3;
         private static final int MSG_RESIZE = 4;
+        private static final int MSG_CLEAR = 5;
         private static final int MSG_TERMINATE = 9;
 
         private RenderThread mThread;
@@ -308,6 +319,13 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
             }
         }
 
+        public final void clearPreview() {
+            if (DEBUG) Log.v(TAG, "clearPreview:");
+            if (mIsActive) {
+                sendEmptyMessage(MSG_CLEAR);
+            }
+        }
+
         public final void release() {
             if (DEBUG) Log.v(TAG, "release:");
             if (mIsActive) {
@@ -341,6 +359,9 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
                     break;
                 case MSG_RESIZE:
                     mThread.resize(msg.arg1, msg.arg2);
+                    break;
+                case MSG_CLEAR:
+                    mThread.onClearFrame();
                     break;
                 case MSG_TERMINATE:
                     Looper.myLooper().quit();
@@ -460,6 +481,14 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
             /**
              * draw a frame (and request to draw for video capturing if it is necessary)
              */
+            public final void onClearFrame() {
+                if (mEglSurface == null) return;
+                mEglSurface.makeCurrent();
+                GLES20.glClearColor(0, 0, 0, 1);
+                GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
+                mEglSurface.swap();
+            }
+
             public final void onDrawFrame() {
                 mEglSurface.makeCurrent();
                 // 刷新纹理（来自相机）
