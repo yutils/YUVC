@@ -12,6 +12,7 @@
     <color name="accent_blue">#4FC3F7</color>
     <color name="accent_red">#FF5252</color>
     <color name="accent_orange">#FFB74D</color>
+    <color name="accent_purple">#ee00FF</color>
     <color name="divider">#3A3A55</color>
     <color name="surface_overlay">#252540</color>
 </resources>

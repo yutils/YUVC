@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<layout xmlns:android="http://schemas.android.com/apk/res/android">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -73,12 +72,12 @@
                     android:layout_margin="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_camera_card"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
                     android:padding="6dp">
 
                     <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@drawable/bg_camera_viewport">
 
@@ -105,43 +104,59 @@
                     </RelativeLayout>
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
                         android:gravity="center"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <Button
                             android:id="@+id/bt_take_picture1"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="📷 拍照"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_add1"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="🔄 重启"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_remove1"
                             style="@style/CardButtonDanger"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
                             android:padding="0dp"
                             android:text="⏹ 关闭"
                             android:textSize="11sp" />
+
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="10" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -151,12 +166,12 @@
                     android:layout_margin="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_camera_card"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
                     android:padding="6dp">
 
                     <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@drawable/bg_camera_viewport">
 
@@ -183,43 +198,59 @@
                     </RelativeLayout>
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
                         android:gravity="center"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <Button
                             android:id="@+id/bt_take_picture2"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="📷 拍照"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_add2"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="🔄 重启"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_remove2"
                             style="@style/CardButtonDanger"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
                             android:padding="0dp"
                             android:text="⏹ 关闭"
                             android:textSize="11sp" />
+
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="10" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -238,12 +269,12 @@
                     android:layout_margin="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_camera_card"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
                     android:padding="6dp">
 
                     <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@drawable/bg_camera_viewport">
 
@@ -270,43 +301,59 @@
                     </RelativeLayout>
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
                         android:gravity="center"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <Button
                             android:id="@+id/bt_take_picture3"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="📷 拍照"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_add3"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="🔄 重启"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_remove3"
                             style="@style/CardButtonDanger"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
                             android:padding="0dp"
                             android:text="⏹ 关闭"
                             android:textSize="11sp" />
+
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="10" />
                     </LinearLayout>
                 </LinearLayout>
 
@@ -316,12 +363,12 @@
                     android:layout_margin="4dp"
                     android:layout_weight="1"
                     android:background="@drawable/bg_camera_card"
-                    android:orientation="vertical"
+                    android:orientation="horizontal"
                     android:padding="6dp">
 
                     <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="0dp"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:background="@drawable/bg_camera_viewport">
 
@@ -343,48 +390,64 @@
                             android:paddingEnd="6dp"
                             android:paddingBottom="2dp"
                             android:text="CAM 4"
-                            android:textColor="@color/accent_red"
+                            android:textColor="@color/accent_purple"
                             android:textSize="10sp" />
                     </RelativeLayout>
 
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:layout_marginStart="4dp"
                         android:gravity="center"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
                         <Button
                             android:id="@+id/bt_take_picture4"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="📷 拍照"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_add4"
                             style="@style/CardButton"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
+                            android:layout_marginStart="4dp"
                             android:layout_marginEnd="4dp"
-                            android:layout_weight="1"
                             android:padding="0dp"
                             android:text="🔄 重启"
                             android:textSize="11sp" />
 
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
                         <Button
                             android:id="@+id/bt_remove4"
                             style="@style/CardButtonDanger"
-                            android:layout_width="0dp"
+                            android:layout_width="wrap_content"
                             android:layout_height="32dp"
-                            android:layout_weight="1"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
                             android:padding="0dp"
                             android:text="⏹ 关闭"
                             android:textSize="11sp" />
+
+                        <Space
+                            android:layout_width="wrap_content"
+                            android:layout_height="0dp"
+                            android:layout_weight="10" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
