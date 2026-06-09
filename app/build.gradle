@@ -80,7 +80,6 @@ android {
     }
 }
 dependencies {
-//    implementation fileTree(dir: "libs", include: ["*.aar","*.jar"])
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.constraintlayout:constraintlayout:2.2.1'
     testImplementation 'junit:junit:4.13.2'
@@ -89,13 +88,11 @@ dependencies {
     implementation project(':yuvc')
     //my yutils
     implementation 'com.kotlinx:yutils:2.3.4'
-    implementation 'com.kotlinx:yhttp:1.1.4'
     //gson <!-- https://mvnrepository.com/artifact/com.google.code.gson/gson -->
     implementation 'com.google.code.gson:gson:2.14.0'
     // 局域网 RTSP 服务（VLC 播放）
     implementation 'com.github.pedroSG94:RTSP-Server:1.4.1'
     implementation 'com.github.pedroSG94.RootEncoder:library:2.7.2'
-
     //更新APP
     implementation "com.kotlinx:appUpdate:0.0.2"
 }
