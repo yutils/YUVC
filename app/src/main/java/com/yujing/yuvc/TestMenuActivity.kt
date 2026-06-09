@@ -1,5 +1,6 @@
 package com.yujing.yuvc
 
+import com.yujing.base.YBaseActivity
 import com.yujing.yuvc.databinding.ActivityTestMenuBinding
 
 /**

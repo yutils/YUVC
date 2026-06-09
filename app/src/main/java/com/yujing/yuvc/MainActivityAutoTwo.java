@@ -15,6 +15,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YDelay;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.RecordDirOption;

@@ -6,6 +6,7 @@ import android.widget.Button;
 import android.widget.Toast;
 
 import com.serenegiant.widget.UVCCameraTextureView;
+import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YBitmapUtil;
 import com.yujing.utils.YDelay;
 import com.yujing.utils.YImageDialog;

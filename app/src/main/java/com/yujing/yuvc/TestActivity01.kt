@@ -6,6 +6,7 @@ import android.os.Looper
 import android.widget.Toast
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
+import com.yujing.base.YBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults

@@ -3,6 +3,7 @@ package com.yujing.yuvc
 import android.content.Intent
 import android.widget.Toast
 import com.kotlinx.appUpdate.AppUpdate
+import com.yujing.base.YBaseActivity
 import com.yujing.utils.YPermissions.Companion.requestAll
 import com.yujing.yuvc.UsbCameraActivity.Companion.launch
 import com.yujing.yuvc.databinding.MainBinding

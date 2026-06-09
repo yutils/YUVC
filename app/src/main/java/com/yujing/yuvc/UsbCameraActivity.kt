@@ -22,6 +22,7 @@ import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.widget.CameraViewInterface
+import com.yujing.base.YBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
 import com.yujing.uvc.YUVC
