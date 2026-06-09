@@ -1,7 +1,7 @@
 package com.yujing.yuvc
 
-import android.app.Activity
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -9,8 +9,6 @@ import android.hardware.usb.UsbDevice
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import android.view.LayoutInflater
 import android.view.Surface
 import android.view.View
@@ -18,11 +16,12 @@ import android.widget.PopupMenu
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.widget.CameraViewInterface
-import com.yujing.base.JBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
 import com.yujing.uvc.YUVC
@@ -52,7 +51,7 @@ import java.lang.ref.WeakReference
  * - 右上角半透明设置按钮弹出菜单：分辨率 / 切换摄像头 / 调节画面 / 拍照 / 录制
  * - 全局单例：同时最多存在一个实例，重复启动会复用已有页面
  */
-class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.activity_usb_camera) {
+class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activity_usb_camera) {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val existing = instanceRef?.get()
@@ -98,7 +97,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             // 可能晚于 tick 首次执行；所以无条件刷新并 re-post，由 onStopRecording / stopRecording 中的
             // removeCallbacks 统一停止 tick。
             val elapsed = (System.currentTimeMillis() - recordingStartMs) / 1000
-            binding?.tvRecordingTime?.text = "REC ${YUVC.formatRecordDuration(elapsed)}"
+            binding.tvRecordingTime?.text = "REC ${YUVC.formatRecordDuration(elapsed)}"
             mainHandler.postDelayed(this, 500)
         }
     }
@@ -134,7 +133,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             routeDisconnected = true
             applyResolutionGeneration++
             if (recording) stopRecording()
-            binding?.cameraView?.postDelayed({
+            binding.cameraView?.postDelayed({
                 if (routeDisconnected && !isRoutePreviewing()) {
                     showStatusHint("未检测到摄像头")
                 }
@@ -154,7 +153,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     private fun scheduleApplyBestResolution(attempt: Int) {
         if (attempt >= 6) return
         val gen = applyResolutionGeneration
-        binding?.cameraView?.postDelayed({
+        binding.cameraView?.postDelayed({
             if (gen != applyResolutionGeneration || cameraKey == null) return@postDelayed
             val y = yuvc ?: return@postDelayed
             val key = cameraKey!!
@@ -290,7 +289,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         if (!ensureCameraPermission()) return
         val device = usbDevice ?: return
         val y = yuvc ?: return
-        val view = binding?.cameraView ?: return
+        val view = binding.cameraView ?: return
         val requestOnce: () -> Unit = {
             if (!permissionRequestInFlight && !isFinishing) {
                 permissionRequestInFlight = true
@@ -306,7 +305,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val retry = object : Runnable {
             override fun run() {
                 if (isFinishing || usbDevice == null || yuvc == null) return
-                val v = binding?.cameraView ?: return
+                val v = binding.cameraView ?: return
                 if (v.hasSurface() && v.surfaceTexture != null) {
                     requestOnce.invoke()
                     return
@@ -364,7 +363,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     /** 预览已起来但 onConnect 未隐藏提示时的兜底 */
     private fun scheduleHideHintWhenPreviewing(attempt: Int = 0) {
         if (attempt >= 30) return
-        binding?.cameraView?.postDelayed({
+        binding.cameraView?.postDelayed({
             if (routeDisconnected) return@postDelayed
             if (isRoutePreviewing()) {
                 hideStatusHint()
@@ -398,14 +397,14 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
 
     /** 右下角状态提示，不遮挡预览画面 */
     private fun showStatusHint(text: String) {
-        binding?.let {
+        binding.let {
             it.tvPlaceholder.text = text
             it.tvPlaceholder.visibility = View.VISIBLE
         }
     }
 
     private fun hideStatusHint() {
-        binding?.tvPlaceholder?.visibility = View.GONE
+        binding.tvPlaceholder.visibility = View.GONE
     }
 
     private fun bindCurrentCamera() {
@@ -452,7 +451,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         try {
             y.setCameraConfig(key, cfg, true)
         } finally {
-            binding?.cameraView?.postDelayed({ applyingResolution = false }, 800)
+            binding.cameraView?.postDelayed({ applyingResolution = false }, 800)
         }
     }
 
@@ -685,8 +684,8 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val y = yuvc ?: return
         recordingPath = path
         recordingStartMs = System.currentTimeMillis()
-        binding?.tvRecordingTime?.text = "REC 00:00"
-        binding?.layoutRecordingIndicator?.visibility = View.VISIBLE
+        binding.tvRecordingTime.text = "REC 00:00"
+        binding.layoutRecordingIndicator.visibility = View.VISIBLE
         mainHandler.post(recordingTick)
         val ok = y.startRecording(key, path, object : YUVCRecordListener {
             override fun onStartRecording() {
@@ -696,7 +695,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             override fun onStopRecording(outputPath: String) {
                 recording = false
                 mainHandler.removeCallbacks(recordingTick)
-                binding?.layoutRecordingIndicator?.visibility = View.GONE
+                binding.layoutRecordingIndicator.visibility = View.GONE
                 runOnUiThread {
                     Toast.makeText(this@UsbCameraActivity, "已保存：$outputPath", Toast.LENGTH_LONG).show()
                 }
@@ -705,7 +704,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             override fun onError(e: Exception) {
                 recording = false
                 mainHandler.removeCallbacks(recordingTick)
-                binding?.layoutRecordingIndicator?.visibility = View.GONE
+                binding.layoutRecordingIndicator.visibility = View.GONE
                 runOnUiThread {
                     Toast.makeText(this@UsbCameraActivity, "录制失败：${e.message}", Toast.LENGTH_LONG).show()
                 }
@@ -721,7 +720,7 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         val key = cameraKey ?: return
         // 主动停止：UI 立即收敛，避免 onStopRecording 回调到达前 tick 还在跑
         mainHandler.removeCallbacks(recordingTick)
-        binding?.layoutRecordingIndicator?.visibility = View.GONE
+        binding.layoutRecordingIndicator.visibility = View.GONE
         recording = false
         yuvc?.stopRecording(key)
     }

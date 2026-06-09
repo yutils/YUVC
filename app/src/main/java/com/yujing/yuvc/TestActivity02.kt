@@ -8,7 +8,6 @@ import android.widget.Toast
 import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
-import com.yujing.base.JBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
 import com.yujing.uvc.YUVC
@@ -33,7 +32,7 @@ import kotlin.math.min
 /**
  * 测试：镜像、亮度/对比度、captureStill 拍照。
  */
-class TestActivity02 : JBaseActivity<ActivityTest02Binding?>(R.layout.activity_test02) {
+class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_test02) {
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
     private var usbDevice: UsbDevice? = null

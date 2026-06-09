@@ -1,35 +1,24 @@
-package com.yujing.yuvc;
+package com.yujing.yuvc
 
-import android.annotation.SuppressLint;
-import android.content.Intent;
-import android.os.Bundle;
-import android.widget.Toast;
+import android.content.Intent
+import android.widget.Toast
+import com.kotlinx.appUpdate.AppUpdate
+import com.yujing.utils.YPermissions.Companion.requestAll
+import com.yujing.yuvc.UsbCameraActivity.Companion.launch
+import com.yujing.yuvc.databinding.MainBinding
 
-import androidx.appcompat.app.AppCompatActivity;
-
-import com.kotlinx.appUpdate.AppUpdate;
-import com.yujing.utils.YPermissions;
-import com.yujing.yuvc.databinding.MainBinding;
-
-public class Main extends AppCompatActivity {
-
-    @SuppressLint("MissingInflatedId")
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        MainBinding binding = MainBinding.inflate(getLayoutInflater());
-        setContentView(binding.getRoot());
-
+class Main : YBaseActivity<MainBinding>(R.layout.main) {
+    override fun init() {
         //申请权限
-        YPermissions.Companion.requestAll(this);
-        binding.llLogo.setOnClickListener(v -> Toast.makeText(this, "版本：1.0.6   作者：yujing  邮箱：3373217@qq.com  时间：2026年06月02日", Toast.LENGTH_SHORT).show());
-        binding.btUsb.setOnClickListener(v -> UsbCameraActivity.launch(Main.this));
-        binding.btMore.setOnClickListener(v -> startActivity(new Intent(Main.this, MainActivityAutoOne.class)));
-        binding.btTest.setOnClickListener(v -> startActivity(new Intent(Main.this, TestMenuActivity.class)));
+        requestAll(this)
+        binding.llLogo.setOnClickListener { Toast.makeText(this, "版本：1.0.6   作者：yujing  邮箱：3373217@qq.com  时间：2026年06月02日", Toast.LENGTH_SHORT).show() }
+        binding.btUsb.setOnClickListener { launch(this@Main) }
+        binding.btMore.setOnClickListener { startActivity(Intent(this@Main, MainActivityAutoOne::class.java)) }
+        binding.btTest.setOnClickListener { startActivity(Intent(this@Main, TestMenuActivity::class.java)) }
         //退出
-        binding.btExit.setOnClickListener(v -> finishAffinity());
+        binding.btExit.setOnClickListener { finishAffinity() }
         //检查更新
-        AppUpdate appUpdate = new AppUpdate();
-        appUpdate.checkAndUpdate(this);
+        val appUpdate = AppUpdate()
+        appUpdate.checkAndUpdate(this)
     }
 }

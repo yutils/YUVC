@@ -6,7 +6,6 @@ import android.os.Looper
 import android.widget.Toast
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
-import com.yujing.base.JBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
@@ -28,7 +27,7 @@ import kotlin.math.min
 /**
  * 测试：YUVCConfig、CameraKey、连接/权限回调、状态查询、FPS、支持分辨率。
  */
-class TestActivity01 : JBaseActivity<ActivityTest01Binding?>(R.layout.activity_test01) {
+class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_test01) {
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
     private var usbDevice: UsbDevice? = null

@@ -7,7 +7,6 @@ import android.os.Looper
 import android.widget.Toast
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
-import com.yujing.base.JBaseActivity
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
 import com.yujing.uvc.YUVC.Companion.buildPhotoFile
@@ -32,7 +31,7 @@ import java.util.concurrent.atomic.AtomicLong
 /**
  * 测试：frameOnly 纯取流、awaitReady 轮询、增强 autoRestart、无预览拍照。
  */
-class TestActivity03 : JBaseActivity<ActivityTest03Binding?>(R.layout.activity_test03) {
+class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_test03) {
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
     private var usbDevice: UsbDevice? = null

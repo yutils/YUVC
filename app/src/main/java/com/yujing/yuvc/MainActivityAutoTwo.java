@@ -15,7 +15,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.yujing.base.JBaseActivity;
 import com.yujing.utils.YDelay;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.RecordDirOption;
@@ -29,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 
-public class MainActivityAutoTwo extends JBaseActivity<ActivityMain2Binding> {
+public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     YUVC yuvc = null;
     int cameraId1 = -1;
     int cameraId2 = -1;

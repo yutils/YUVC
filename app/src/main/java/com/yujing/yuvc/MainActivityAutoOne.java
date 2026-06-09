@@ -6,7 +6,6 @@ import android.widget.Button;
 import android.widget.Toast;
 
 import com.serenegiant.widget.UVCCameraTextureView;
-import com.yujing.base.JBaseActivity;
 import com.yujing.utils.YBitmapUtil;
 import com.yujing.utils.YDelay;
 import com.yujing.utils.YImageDialog;
@@ -18,7 +17,7 @@ import com.yujing.uvc.YUVC;
 import com.yujing.uvc.YUVCListener;
 import com.yujing.yuvc.databinding.ActivityMain1Binding;
 
-public class MainActivityAutoOne extends JBaseActivity<ActivityMain1Binding> {
+public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
     YUVC yuvc;
     UVCCameraTextureView[] UVCCameraTextureViews;
     Button[] btTakePictures;

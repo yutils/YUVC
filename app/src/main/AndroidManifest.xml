@@ -41,9 +41,7 @@
         <activity
             android:name=".MainActivityAutoTwo"
             android:screenOrientation="sensorLandscape" />
-        <activity
-            android:name=".TestMenuActivity"
-            android:screenOrientation="sensorLandscape" />
+        <activity android:name=".TestMenuActivity" />
         <activity android:name=".TestActivity01" />
         <activity android:name=".TestActivity02" />
         <activity android:name=".TestActivity03" />

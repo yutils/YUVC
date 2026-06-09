@@ -8,7 +8,6 @@ import android.widget.RadioGroup
 import android.widget.Toast
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
-import com.yujing.base.JBaseActivity
 import com.yujing.uvc.BitmapListener
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.YUVC
@@ -31,7 +30,7 @@ import com.yujing.yuvc.utils.TestUvcHelper.switchButtonLabel
 /**
  * 测试：UVC 预览 + 局域网推流（HTTP MJPEG / RTSP H.264），VLC 打开网络串流播放。
  */
-class TestActivity04 : JBaseActivity<ActivityTest04Binding?>(R.layout.activity_test04) {
+class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_test04) {
 
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
