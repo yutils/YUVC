@@ -23,7 +23,7 @@ public class Main extends AppCompatActivity {
         //申请权限
         YPermissions.Companion.requestAll(this);
         binding.llLogo.setOnClickListener(v -> Toast.makeText(this, "版本：1.0.6   作者：yujing  邮箱：3373217@qq.com  时间：2026年06月02日", Toast.LENGTH_SHORT).show());
-        binding.btUsb.setOnClickListener(v -> startActivity(new Intent(Main.this, UsbCameraActivity.class)));
+        binding.btUsb.setOnClickListener(v -> UsbCameraActivity.launch(Main.this));
         binding.btMore.setOnClickListener(v -> startActivity(new Intent(Main.this, MainActivityAutoOne.class)));
         binding.btTest.setOnClickListener(v -> startActivity(new Intent(Main.this, TestMenuActivity.class)));
         //退出

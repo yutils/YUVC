@@ -1,8 +1,12 @@
 package com.yujing.yuvc
 
+import android.app.Activity
 import android.Manifest
+import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.hardware.usb.UsbDevice
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.core.app.ActivityCompat
@@ -40,13 +44,26 @@ import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
 import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
 import com.yujing.yuvc.utils.TestUvcHelper.listSlots
 import java.io.File
+import java.lang.ref.WeakReference
 
 /**
  * 全屏 UVC 摄像头播放页：
  * - 默认横屏；无设备时显示「未检测到摄像头」，插入即自动开播
  * - 右上角半透明设置按钮弹出菜单：分辨率 / 切换摄像头 / 调节画面 / 拍照 / 录制
+ * - 全局单例：同时最多存在一个实例，重复启动会复用已有页面
  */
 class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.activity_usb_camera) {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val existing = instanceRef?.get()
+        if (existing != null && existing !== this && !existing.isFinishing) {
+            launch(this)
+            finish()
+            return
+        }
+        instanceRef = WeakReference(this)
+        super.onCreate(savedInstanceState)
+    }
 
     private var yuvc: YUVC? = null
     private var cameraKey: CameraKey? = null
@@ -745,6 +762,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     }
 
     override fun onDestroy() {
+        if (instanceRef?.get() === this) {
+            instanceRef = null
+        }
         mainHandler.removeCallbacks(recordingTick)
         if (recording) yuvc?.let { cameraKey?.let { k -> it.stopRecording(k) } }
         yuvc?.onDestroy()
@@ -754,6 +774,30 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     // endregion
 
     companion object {
+        @Volatile
+        private var instanceRef: WeakReference<UsbCameraActivity>? = null
+
+        /** 是否已有实例在运行（未 finish） */
+        @JvmStatic
+        fun isRunning(): Boolean {
+            val act = instanceRef?.get() ?: return false
+            return !act.isFinishing
+        }
+
+        /**
+         * 启动全屏 UVC 页。若已在运行则将其置于前台，不创建新实例。
+         */
+        @JvmStatic
+        fun launch(context: Context) {
+            val intent = Intent(context, UsbCameraActivity::class.java).apply {
+                addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                if (context !is Activity) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+            context.startActivity(intent)
+        }
+
         /** 手机 OTG 带宽有限，先用 640×480 拉起预览，再由 applyBestResolution 升级 */
         private const val DEFAULT_W = 640
         private const val DEFAULT_H = 480
