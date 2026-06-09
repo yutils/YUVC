@@ -19,6 +19,7 @@ object Utils {
      * @return Bitmap
      */
     @JvmStatic
+    @Deprecated("请使用 nv21ToBitmap(nv21: ByteArray, width: Int, height: Int)")
     fun nv21ToBitmap(nv21: ByteArray, width: Int, height: Int, context: Context?): Bitmap {
         val rs = RenderScript.create(context)
         val toRgb = ScriptIntrinsicYuvToRGB.create(rs, Element.U8_4(rs))
