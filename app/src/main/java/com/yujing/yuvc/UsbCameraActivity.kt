@@ -1,8 +1,12 @@
 package com.yujing.yuvc
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.hardware.usb.UsbDevice
 import android.os.Handler
 import android.os.Looper
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import android.view.LayoutInflater
 import android.view.Surface
 import android.view.View
@@ -24,6 +28,7 @@ import com.yujing.uvc.YUVC.Companion.getRecordDirectoryOptions
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
 import com.yujing.uvc.YUVCConfig
 import com.yujing.uvc.YUVCDeviceListenerAdapter
+import com.yujing.uvc.YUVCErrorListenerAdapter
 import com.yujing.uvc.YUVCPhotoListener
 import com.yujing.uvc.YUVCRecordListener
 import com.yujing.yuvc.databinding.ActivityUsbCameraBinding
@@ -223,6 +228,16 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
             autoReconnectOnHotPlug = false
             showDetachToast = false
             clearPreviewOnDisconnect = true
+            errorListener = object : YUVCErrorListenerAdapter() {
+                override fun onOpenFailed(key: CameraKey, error: Exception) {
+                    runOnUiThread {
+                        permissionRequestInFlight = false
+                        val msg = error.message ?: error.javaClass.simpleName
+                        showStatusHint("摄像头打开失败：$msg")
+                        Toast.makeText(this@UsbCameraActivity, "摄像头打开失败：$msg", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
         }
         yuvc = YUVC(config).also { it.setDeviceListener(deviceListener) }
         binding!!.btBack.setOnClickListener { finish() }
@@ -244,7 +259,18 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
         override fun onSurfaceDestroy(view: CameraViewInterface, surface: Surface) {}
     }
 
+    private fun ensureCameraPermission(): Boolean {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+            == PackageManager.PERMISSION_GRANTED
+        ) {
+            return true
+        }
+        ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+        return false
+    }
+
     private fun requestPermissionWhenSurfaceReady() {
+        if (!ensureCameraPermission()) return
         val device = usbDevice ?: return
         val y = yuvc ?: return
         val view = binding?.cameraView ?: return
@@ -685,12 +711,30 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     // endregion
 
     // region 生命周期
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_CAMERA && grantResults.isNotEmpty()
+            && grantResults[0] == PackageManager.PERMISSION_GRANTED
+        ) {
+            startPreviewIfReady()
+        } else if (requestCode == REQ_CAMERA) {
+            showStatusHint("需要相机权限才能预览")
+            Toast.makeText(this, "请授予相机权限后重试", Toast.LENGTH_LONG).show()
+        }
+    }
+
     override fun onStart() {
         super.onStart()
         permissionRequestInFlight = false
         routeDisconnected = false
         yuvc?.onStart()
-        startPreviewIfReady()
+        if (ensureCameraPermission()) {
+            startPreviewIfReady()
+        }
     }
 
     override fun onStop() {
@@ -710,7 +754,9 @@ class UsbCameraActivity : JBaseActivity<ActivityUsbCameraBinding?>(R.layout.acti
     // endregion
 
     companion object {
-        private const val DEFAULT_W = 1280
-        private const val DEFAULT_H = 720
+        /** 手机 OTG 带宽有限，先用 640×480 拉起预览，再由 applyBestResolution 升级 */
+        private const val DEFAULT_W = 640
+        private const val DEFAULT_H = 480
+        private const val REQ_CAMERA = 1001
     }
 }

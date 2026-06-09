@@ -179,15 +179,38 @@ public final class USBMonitor {
             if (DEBUG) Log.i(TAG, "register:");
             final Context context = mWeakContext.get();
             if (context != null) {
-                mPermissionIntent = PendingIntent.getBroadcast(context, 0, new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_IMMUTABLE);
+                final PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                        context, 0, new Intent(ACTION_USB_PERMISSION), PendingIntent.FLAG_IMMUTABLE);
                 final IntentFilter filter = new IntentFilter(ACTION_USB_PERMISSION);
                 // ACTION_USB_DEVICE_ATTACHED never comes on some devices so it should not be added here
                 filter.addAction(UsbManager.ACTION_USB_DEVICE_DETACHED);
-                context.registerReceiver(mUsbReceiver, filter);
+                registerUsbReceiver(context, filter);
+                mPermissionIntent = pendingIntent;
             }
             // start connection check
             mDeviceCounts = 0;
             mAsyncHandler.postDelayed(mDeviceCheckRunnable, 1000);
+        }
+    }
+
+    /**
+     * Android 13+ (API 33) 要求动态注册的 BroadcastReceiver 显式声明导出属性，
+     * 否则 registerReceiver 抛 SecurityException，USB 权限回调无法送达，预览黑屏。
+     */
+    private void registerUsbReceiver(final Context context, final IntentFilter filter) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            context.registerReceiver(mUsbReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            context.registerReceiver(mUsbReceiver, filter);
+        }
+    }
+
+    private static UsbDevice getUsbDeviceFromIntent(final Intent intent) {
+        if (intent == null) return null;
+        if (Build.VERSION.SDK_INT >= 33) {
+            return intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice.class);
+        } else {
+            return intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
         }
     }
 
@@ -503,7 +526,7 @@ public final class USBMonitor {
             if (ACTION_USB_PERMISSION.equals(action)) {
                 // when received the result of requesting USB permission
                 synchronized (USBMonitor.this) {
-                    final UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+                    final UsbDevice device = getUsbDeviceFromIntent(intent);
                     if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
                         if (device != null) {
                             // get permission, call onConnect
@@ -515,12 +538,12 @@ public final class USBMonitor {
                     }
                 }
             } else if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(action)) {
-                final UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+                final UsbDevice device = getUsbDeviceFromIntent(intent);
                 updatePermission(device, hasPermission(device));
                 processAttach(device);
             } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(action)) {
                 // when device removed
-                final UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+                final UsbDevice device = getUsbDeviceFromIntent(intent);
                 if (device != null) {
                     UsbControlBlock ctrlBlock = mCtrlBlocks.remove(device);
                     if (ctrlBlock != null) {
