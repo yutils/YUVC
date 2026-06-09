@@ -68,7 +68,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                     }
                     //判断摄像头颜色
                     new Thread(() -> {
-                        grays[finalI] = YBitmapUtil.isGray(bitmap);
+                        grays[finalI] = YBitmapUtil.isGray(bitmap,4,1);
                         //显示图片
                         runOnUiThread(() -> {
                             StringBuilder s = new StringBuilder("摄像头类型\n");
