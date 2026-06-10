@@ -22,7 +22,7 @@ dependencyResolutionManagement {
 
 ```
 //引用
-implementation 'com.kotlinx:yuvc:1.0.7'
+implementation 'com.kotlinx:yuvc:1.0.8'
 ```
 ## 效果
 
