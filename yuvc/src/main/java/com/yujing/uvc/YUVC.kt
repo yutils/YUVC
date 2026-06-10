@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Surface
+import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import com.serenegiant.glutils.IRendererCommon
@@ -127,6 +128,12 @@ class YUVC {
 
     /** 配合 [YUVCConfig.autoRestartOnlyWhenResumed] */
     private val activityResumed = AtomicBoolean(true)
+
+    /** 布局变化自动重启：去抖任务与监听器，key 为 [keyStr] */
+    private val layoutRestartJobs = mutableMapOf<String, Runnable>()
+    private val layoutChangeListeners = mutableMapOf<String, View.OnLayoutChangeListener>()
+    private val layoutWatcherViews = mutableMapOf<String, UVCCameraTextureView>()
+    private val layoutInitializedKeys = mutableSetOf<String>()
 
     /**
      * 是否录制音轨，默认 false。
@@ -328,10 +335,14 @@ class YUVC {
                 },
             )
             applyMirror(existing)
+            if (assembly.mUVCCameraView != null) {
+                attachLayoutChangeWatcher(existing)
+            }
             return
         }
         onNew(assembly)
         assemblies.add(assembly)
+        attachLayoutChangeWatcher(assembly)
     }
 
     /** 更新已注册摄像头的预览参数（修改分辨率会重建 Handler，短暂断流） */
@@ -454,6 +465,7 @@ class YUVC {
     fun onDestroy() {
         activityResumed.set(false)
         try {
+            detachAllLayoutChangeWatchers()
             stopAllRecording()
             stopAllFrameWorkers()
             frameScope.cancel()
@@ -928,6 +940,26 @@ class YUVC {
         reStart(key)
     }
 
+    /** 重启全部已注册路由（布局变化等场景）。 */
+    fun reStartAll() {
+        for (item in assemblies) {
+            reStart(item.getCameraKey())
+        }
+    }
+
+    /**
+     * Activity [android.app.Activity.onConfigurationChanged] 时调用。
+     * 与 TextureView 的 [View.OnLayoutChangeListener] 共用去抖，避免重复重启。
+     */
+    fun onConfigurationChanged() {
+        if (!config.autoRestartOnLayoutChange) return
+        for (item in assemblies) {
+            if (item.mUVCCameraView != null && item.runSuccess) {
+                scheduleLayoutRestart(item.getCameraKey())
+            }
+        }
+    }
+
     /** 仅重启指定路由，不 unregister 整个 [USBMonitor]，不影响同实例内其他路。 */
     fun reStart(key: CameraKey) {
         val item = findAssembly(key) ?: return
@@ -967,6 +999,7 @@ class YUVC {
     fun remove(pId: Int) = remove(CameraKey.legacy(pId))
 
     fun remove(key: CameraKey) {
+        detachLayoutChangeWatcher(key)
         stopRecording(key)
         clearRecordCallback(key)
         val assembly = findAssembly(key)
@@ -982,6 +1015,7 @@ class YUVC {
     }
 
     fun removeAll() {
+        detachAllLayoutChangeWatchers()
         stopAllRecording()
         stopAllFrameWorkers()
         offscreenTextures.values.forEach { it.release() }
@@ -1116,6 +1150,69 @@ class YUVC {
 
     private fun keyStr(key: CameraKey): String =
         if (key.vendorId < 0) "p${key.productId}" else "v${key.vendorId}_p${key.productId}"
+
+    private fun attachLayoutChangeWatcher(assembly: Assembly) {
+        if (!config.autoRestartOnLayoutChange) return
+        val view = assembly.mUVCCameraView as? UVCCameraTextureView ?: return
+        val key = assembly.getCameraKey()
+        val keyS = keyStr(key)
+        detachLayoutChangeWatcher(key)
+        val listener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            val oldW = oldRight - oldLeft
+            val oldH = oldBottom - oldTop
+            val newW = right - left
+            val newH = bottom - top
+            if (!layoutInitializedKeys.contains(keyS)) {
+                layoutInitializedKeys.add(keyS)
+                return@OnLayoutChangeListener
+            }
+            if (oldW == newW && oldH == newH) return@OnLayoutChangeListener
+            if (newW <= 0 || newH <= 0) return@OnLayoutChangeListener
+            val item = findAssembly(key) ?: return@OnLayoutChangeListener
+            if (!item.runSuccess || !activityResumed.get()) return@OnLayoutChangeListener
+            scheduleLayoutRestart(key)
+        }
+        layoutChangeListeners[keyS] = listener
+        layoutWatcherViews[keyS] = view
+        view.addOnLayoutChangeListener(listener)
+    }
+
+    private fun detachLayoutChangeWatcher(key: CameraKey) {
+        val keyS = keyStr(key)
+        layoutRestartJobs.remove(keyS)?.let { mainHandler.removeCallbacks(it) }
+        layoutInitializedKeys.remove(keyS)
+        val listener = layoutChangeListeners.remove(keyS)
+        layoutWatcherViews.remove(keyS)?.removeOnLayoutChangeListener(listener)
+    }
+
+    private fun detachAllLayoutChangeWatchers() {
+        for (keyS in layoutRestartJobs.keys.toList()) {
+            layoutRestartJobs.remove(keyS)?.let { mainHandler.removeCallbacks(it) }
+        }
+        layoutInitializedKeys.clear()
+        for ((keyS, view) in layoutWatcherViews.toList()) {
+            layoutChangeListeners.remove(keyS)?.let { view.removeOnLayoutChangeListener(it) }
+        }
+        layoutWatcherViews.clear()
+        layoutChangeListeners.clear()
+    }
+
+    private fun scheduleLayoutRestart(key: CameraKey) {
+        if (!config.autoRestartOnLayoutChange) return
+        val keyS = keyStr(key)
+        layoutRestartJobs.remove(keyS)?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            layoutRestartJobs.remove(keyS)
+            if (!activityResumed.get()) return@Runnable
+            val item = findAssembly(key) ?: return@Runnable
+            if (!item.runSuccess) return@Runnable
+            Log.i(TAG, "布局变化，自动重启摄像头 key=$key")
+            config.errorListener?.onAutoRestart(key, 0)
+            reStart(key)
+        }
+        layoutRestartJobs[keyS] = runnable
+        mainHandler.postDelayed(runnable, config.autoRestartOnLayoutChangeDebounceMs.toLong().coerceAtLeast(0))
+    }
 
     fun findAssembly(pId: Int): Assembly? = findAssembly(CameraKey.legacy(pId))
 

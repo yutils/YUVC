@@ -2,7 +2,10 @@ package com.yujing.yuvc;
 
 
 import android.app.AlertDialog;
+import android.content.res.Configuration;
 import android.hardware.usb.UsbDevice;
+
+import androidx.annotation.NonNull;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -86,6 +89,14 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
         });
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (yuvc != null) {
+            yuvc.onConfigurationChanged();
+        }
     }
 
     /**

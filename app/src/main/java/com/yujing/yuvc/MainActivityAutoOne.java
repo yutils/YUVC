@@ -1,7 +1,10 @@
 package com.yujing.yuvc;
 
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.hardware.usb.UsbDevice;
+
+import androidx.annotation.NonNull;
 import android.widget.Button;
 import android.widget.Toast;
 
@@ -125,6 +128,14 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) YToast.show("摄像头启动失败");
         });
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (yuvc != null) {
+            yuvc.onConfigurationChanged();
+        }
     }
 
     /**
