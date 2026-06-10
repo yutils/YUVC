@@ -17,6 +17,7 @@ import android.widget.Toast;
 
 import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YDelay;
+import com.yujing.utils.YUtils;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.RecordDirOption;
 import com.yujing.uvc.YUVC;
@@ -85,6 +86,16 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
         });
+    }
+
+    /**
+     * 窗口焦点改变监听
+     */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus)
+            YUtils.setImmersive(this, true);
     }
 
     private void onRecordButtonClick(int cameraId) {

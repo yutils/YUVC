@@ -50,32 +50,32 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         cameraKey = keyFrom(usbDevice)
         if (cameraKey == null) {
             Toast.makeText(this, "未检测到 UVC 摄像头", Toast.LENGTH_LONG).show()
-            binding!!.tvResult.setText("无设备")
+            binding.tvResult.setText("无设备")
             return
         }
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == cameraKey }.coerceAtLeast(0)
         updateDeviceLabel()
         bindCameraForCurrentSlot()
 
-        binding!!.btBack.setOnClickListener({ v -> finish() })
-        binding!!.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
-        binding!!.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
-        binding!!.btPreviewFrame.setOnClickListener({
+        binding.btBack.setOnClickListener({ v -> finish() })
+        binding.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
+        binding.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
+        binding.btPreviewFrame.setOnClickListener({
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
             TestUvcFramePreview.captureAndShow(this, y, key)
         })
         updateSwitchButton()
 
-        binding!!.btMirrorNormal.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_NORMAL) })
-        binding!!.btMirrorH.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_HORIZONTAL) })
-        binding!!.btMirrorV.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_VERTICAL) })
+        binding.btMirrorNormal.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_NORMAL) })
+        binding.btMirrorH.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_HORIZONTAL) })
+        binding.btMirrorV.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_VERTICAL) })
 
-        binding!!.sbBrightness.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
+        binding.sbBrightness.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && brightnessSupported) {
                     val v = yuvc!!.setBrightness(cameraKey!!, progress)
-                    binding!!.tvBrightness.setText("亮度：" + v)
+                    binding.tvBrightness.setText("亮度：" + v)
                 }
             }
 
@@ -86,11 +86,11 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
             }
         })
 
-        binding!!.sbContrast.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
+        binding.sbContrast.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && contrastSupported) {
                     val v = yuvc!!.setContrast(cameraKey!!, progress)
-                    binding!!.tvContrast.setText("对比度：" + v)
+                    binding.tvContrast.setText("对比度：" + v)
                 }
             }
 
@@ -101,7 +101,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
             }
         })
 
-        binding!!.btCapture.setOnClickListener({ v ->
+        binding.btCapture.setOnClickListener({ v ->
             val dirs: List<RecordDirOption?> = getRecordDirectoryOptions(this)
             val dir = if (dirs.isEmpty()) getExternalFilesDir(Environment.DIRECTORY_PICTURES) else dirs.get(0)!!.directory
             val out = buildPhotoFile(dir, defaultPhotoFileName())
@@ -109,14 +109,14 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
                 Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            binding!!.tvResult.setText("拍照中…")
+            binding.tvResult.setText("拍照中…")
             yuvc!!.captureStill(cameraKey!!, out.getAbsolutePath(), object : YUVCPhotoListener {
                 override fun onCaptureSuccess(outputPath: String) {
-                    runOnUiThread(Runnable { binding!!.tvResult.setText("已保存：\n" + outputPath) })
+                    runOnUiThread(Runnable { binding.tvResult.setText("已保存：\n" + outputPath) })
                 }
 
                 override fun onCaptureError(error: Exception) {
-                    runOnUiThread(Runnable { binding!!.tvResult.setText("失败：" + error.message) })
+                    runOnUiThread(Runnable { binding.tvResult.setText("失败：" + error.message) })
                 }
             })
         })
@@ -130,19 +130,19 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         val extra = if (slot != null && cameraSlots.isNotEmpty()) {
             "\n" + slotLabel(slot, cameraSlots.size)
         } else ""
-        binding!!.tvDevice.text = "设备：\n$info$extra"
+        binding.tvDevice.text = "设备：\n$info$extra"
     }
 
     private fun updateSwitchButton() {
-        binding!!.btSwitchCamera.isEnabled = cameraSlots.size > 1
-        binding!!.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
+        binding.btSwitchCamera.isEnabled = cameraSlots.size > 1
+        binding.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
     }
 
     private fun bindCameraForCurrentSlot() {
         val key = cameraKey ?: return
         val cfg = defaults().setPreviewSize(640, 480)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
-        yuvc!!.add(key, binding!!.cameraView, null, null, cfg)
+        yuvc!!.add(key, binding.cameraView, null, null, cfg)
     }
 
     private fun showResolutionPicker() {
@@ -157,7 +157,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         val cfg = defaults().setPreviewSize(size.width, size.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         y.setCameraConfig(key, cfg, true)
-        binding!!.cameraView.postDelayed({ initControlsWhenReady() }, 1500)
+        binding.cameraView.postDelayed({ initControlsWhenReady() }, 1500)
         Toast.makeText(this, "已切换分辨率: ${size.width}x${size.height}", Toast.LENGTH_SHORT).show()
     }
 
@@ -176,7 +176,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         updateSwitchButton()
         brightnessSupported = false
         contrastSupported = false
-        binding!!.cameraView.postDelayed({ initControlsWhenReady() }, 1500)
+        binding.cameraView.postDelayed({ initControlsWhenReady() }, 1500)
         Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
     }
 
@@ -188,24 +188,24 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         if (brightnessSupported) {
             try {
                 val b = yuvc!!.getBrightness(cameraKey!!)
-                binding!!.sbBrightness.setProgress(min(255, max(0, b)))
-                binding!!.tvBrightness.setText("亮度：" + b)
+                binding.sbBrightness.setProgress(min(255, max(0, b)))
+                binding.tvBrightness.setText("亮度：" + b)
             } catch (ignored: Exception) {
-                binding!!.tvBrightness.setText("亮度：不支持")
+                binding.tvBrightness.setText("亮度：不支持")
             }
         } else {
-            binding!!.tvBrightness.setText("亮度：设备不支持")
+            binding.tvBrightness.setText("亮度：设备不支持")
         }
         if (contrastSupported) {
             try {
                 val c = yuvc!!.getContrast(cameraKey!!)
-                binding!!.sbContrast.setProgress(min(255, max(0, c)))
-                binding!!.tvContrast.setText("对比度：" + c)
+                binding.sbContrast.setProgress(min(255, max(0, c)))
+                binding.tvContrast.setText("对比度：" + c)
             } catch (ignored: Exception) {
-                binding!!.tvContrast.setText("对比度：不支持")
+                binding.tvContrast.setText("对比度：不支持")
             }
         } else {
-            binding!!.tvContrast.setText("对比度：设备不支持")
+            binding.tvContrast.setText("对比度：设备不支持")
         }
     }
 
@@ -213,7 +213,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         super.onStart()
         if (yuvc != null) {
             yuvc!!.onStart()
-            binding!!.cameraView.postDelayed({ this.initControlsWhenReady() }, 1500)
+            binding.cameraView.postDelayed({ this.initControlsWhenReady() }, 1500)
         }
     }
 

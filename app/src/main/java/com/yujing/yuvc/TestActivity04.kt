@@ -62,20 +62,20 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
 
         if (cameraKey == null) {
             Toast.makeText(this, "未检测到 UVC 摄像头", Toast.LENGTH_LONG).show()
-            binding!!.tvStatus.text = "状态：无设备"
+            binding.tvStatus.text = "状态：无设备"
             return
         }
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == cameraKey }.coerceAtLeast(0)
         updateDeviceLabel()
         bindCameraForCurrentSlot()
 
-        binding!!.btBack.setOnClickListener { finish() }
-        binding!!.btSwitchCamera.setOnClickListener { switchToNextCamera() }
-        binding!!.btSwitchResolution.setOnClickListener { showResolutionPicker() }
-        binding!!.btStartStream.setOnClickListener { toggleStreaming() }
-        binding!!.btCopyUrl.setOnClickListener { copyStreamUrl() }
+        binding.btBack.setOnClickListener { finish() }
+        binding.btSwitchCamera.setOnClickListener { switchToNextCamera() }
+        binding.btSwitchResolution.setOnClickListener { showResolutionPicker() }
+        binding.btStartStream.setOnClickListener { toggleStreaming() }
+        binding.btCopyUrl.setOnClickListener { copyStreamUrl() }
         updateStreamControls()
-        binding!!.rgStreamFormat.setOnCheckedChangeListener { _: RadioGroup?, _ ->
+        binding.rgStreamFormat.setOnCheckedChangeListener { _: RadioGroup?, _ ->
             updateHintForProtocol()
         }
         updateSwitchButton()
@@ -85,11 +85,11 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
     }
 
     private fun selectedProtocol(): StreamProtocol {
-        return if (binding!!.rbRtsp.isChecked) StreamProtocol.RTSP_H264 else StreamProtocol.HTTP_MJPEG
+        return if (binding.rbRtsp.isChecked) StreamProtocol.RTSP_H264 else StreamProtocol.HTTP_MJPEG
     }
 
     private fun updateHintForProtocol() {
-        binding!!.tvHint.text =
+        binding.tvHint.text =
             "手机与电脑同一 WiFi。\n${selectedProtocol().vlcHint}"
     }
 
@@ -98,7 +98,7 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
         val cfg = defaults().setPreviewSize(previewWidth, previewHeight)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
-        yuvc!!.add(key, binding!!.cameraView, null, null, cfg)
+        yuvc!!.add(key, binding.cameraView, null, null, cfg)
     }
 
     private fun showResolutionPicker() {
@@ -121,7 +121,7 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
         Toast.makeText(this, "已切换分辨率: ${size.width}x${size.height}", Toast.LENGTH_SHORT).show()
 
         if (resumeStream) {
-            binding!!.cameraView.postDelayed({
+            binding.cameraView.postDelayed({
                 if (!isFinishing && cameraKey != null) startStreaming()
             }, 1500)
         }
@@ -133,17 +133,17 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
         val extra = if (slot != null && cameraSlots.isNotEmpty()) {
             "\n" + slotLabel(slot, cameraSlots.size)
         } else ""
-        binding!!.tvDevice.text = "设备：\n$info$extra"
+        binding.tvDevice.text = "设备：\n$info$extra"
     }
 
     private fun updateSwitchButton() {
-        binding!!.btSwitchCamera.isEnabled = cameraSlots.size > 1
-        binding!!.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
+        binding.btSwitchCamera.isEnabled = cameraSlots.size > 1
+        binding.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
     }
 
     private fun setFormatControlsEnabled(enabled: Boolean) {
-        binding!!.rbHttp.isEnabled = enabled
-        binding!!.rbRtsp.isEnabled = enabled
+        binding.rbHttp.isEnabled = enabled
+        binding.rbRtsp.isEnabled = enabled
     }
 
     private fun switchToNextCamera() {
@@ -165,7 +165,7 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
         Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
 
         if (resumeStream) {
-            binding!!.cameraView.postDelayed({
+            binding.cameraView.postDelayed({
                 if (!isFinishing && cameraKey != null) startStreaming()
             }, 1500)
         }
@@ -212,8 +212,8 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
         attachFrameListener(key, y, pub.protocol)
 
         val url = pub.currentUrl() ?: "—"
-        binding!!.tvStreamUrl.text = url
-        binding!!.tvStatus.text = "状态：${pub.protocol.label} 推流中（等待出帧…）"
+        binding.tvStreamUrl.text = url
+        binding.tvStatus.text = "状态：${pub.protocol.label} 推流中（等待出帧…）"
         setFormatControlsEnabled(false)
         updateSwitchButton()
         updateStreamControls()
@@ -246,15 +246,15 @@ class TestActivity04 : YBaseActivity<ActivityTest04Binding>(R.layout.activity_te
         publisher?.stop()
         publisher = null
 
-        binding!!.tvStreamUrl.text = "—"
-        binding!!.tvStatus.text = "状态：已停止"
+        binding.tvStreamUrl.text = "—"
+        binding.tvStatus.text = "状态：已停止"
         setFormatControlsEnabled(true)
         updateSwitchButton()
         updateStreamControls()
     }
 
     private fun copyStreamUrl() {
-        val url = binding!!.tvStreamUrl.text?.toString()?.trim()
+        val url = binding.tvStreamUrl.text?.toString()?.trim()
         if (url.isNullOrEmpty() || url == "—") {
             Toast.makeText(this, "暂无推流地址", Toast.LENGTH_SHORT).show()
             return

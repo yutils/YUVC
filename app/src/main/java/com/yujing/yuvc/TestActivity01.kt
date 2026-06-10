@@ -92,17 +92,17 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
         updateDeviceLabel()
         bindCameraForCurrentSlot()
 
-        binding!!.btBack.setOnClickListener({ v -> finish() })
-        binding!!.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
-        binding!!.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
-        binding!!.btPreviewFrame.setOnClickListener({
+        binding.btBack.setOnClickListener({ v -> finish() })
+        binding.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
+        binding.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
+        binding.btPreviewFrame.setOnClickListener({
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
             TestUvcFramePreview.captureAndShow(this, y, key)
         })
         updateSwitchButton()
 
-        binding!!.btPermission.setOnClickListener({ v ->
+        binding.btPermission.setOnClickListener({ v ->
             if (usbDevice == null || yuvc == null) return@setOnClickListener
             yuvc!!.ensureUsbMonitorRegistered()
             if (yuvc!!.hasPermission(usbDevice!!)) {
@@ -111,13 +111,13 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
                 return@setOnClickListener
             }
             appendLog("弹出系统 USB 授权…")
-            binding!!.btPermission.post({
+            binding.btPermission.post({
                 val ok = yuvc!!.requestPermission(usbDevice!!)
                 appendLog("requestPermission -> " + ok)
             })
         })
 
-        binding!!.btSupportedSize.setOnClickListener({ v ->
+        binding.btSupportedSize.setOnClickListener({ v ->
             val sizes: List<Size>? = yuvc!!.getSupportedSizeList(cameraKey!!)
             if (sizes == null || sizes.isEmpty()) {
                 val json = yuvc!!.getSupportedSizeJson(cameraKey!!)
@@ -147,12 +147,12 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
         val extra = if (slot != null && cameraSlots.isNotEmpty()) {
             "\n" + slotLabel(slot, cameraSlots.size)
         } else ""
-        binding!!.tvDevice.text = "设备：\n$info$extra"
+        binding.tvDevice.text = "设备：\n$info$extra"
     }
 
     private fun updateSwitchButton() {
-        binding!!.btSwitchCamera.isEnabled = cameraSlots.size > 1
-        binding!!.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
+        binding.btSwitchCamera.isEnabled = cameraSlots.size > 1
+        binding.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
     }
 
     private fun bindCameraForCurrentSlot() {
@@ -161,7 +161,7 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
             .setPreviewSize(640, 480)
         camCfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         camCfg.bandwidthFactor = 0.5f
-        yuvc!!.add(key, binding!!.cameraView, null, null, camCfg)
+        yuvc!!.add(key, binding.cameraView, null, null, camCfg)
     }
 
     private fun showResolutionPicker() {
@@ -200,17 +200,17 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
     private fun appendLog(line: String?) {
         logBuf.insert(0, line + "\n")
         if (logBuf.length > 2000) logBuf.setLength(2000)
-        runOnUiThread(Runnable { binding!!.tvLog.setText(logBuf.toString()) })
+        runOnUiThread(Runnable { binding.tvLog.setText(logBuf.toString()) })
     }
 
     private fun refreshStatus() {
         if (cameraKey == null || yuvc == null) return
         val st = yuvc!!.getAssemblyState(cameraKey!!)
         if (st == null) {
-            binding!!.tvStatus.setText("状态：未注册")
+            binding.tvStatus.setText("状态：未注册")
             return
         }
-        binding!!.tvStatus.setText(
+        binding.tvStatus.setText(
             ("runSuccess=${st.runSuccess} opened=${st.opened} previewing=${st.previewing} recording=${st.recording}\n预览 ${st.previewWidth}x${st.previewHeight}  FPS=${String.format("%.1f", st.previewFps)}  权限=${usbDevice != null && yuvc!!.hasPermission(usbDevice!!)}")
         )
     }

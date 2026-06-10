@@ -23,6 +23,7 @@ import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.widget.CameraViewInterface
 import com.yujing.base.YBaseActivity
+import com.yujing.utils.YUtils
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
 import com.yujing.uvc.YUVC
@@ -257,9 +258,17 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             }
         }
         yuvc = YUVC(config).also { it.setDeviceListener(deviceListener) }
-        binding!!.btBack.setOnClickListener { finish() }
-        binding!!.btSettings.setOnClickListener { showSettingsMenu(it) }
-        binding!!.cameraView.setCallback(cameraSurfaceCallback)
+        binding.btBack.setOnClickListener { finish() }
+        binding.btSettings.setOnClickListener { showSettingsMenu(it) }
+        binding.cameraView.setCallback(cameraSurfaceCallback)
+    }
+
+    /**
+     * 窗口焦点改变监听
+     */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) YUtils.setImmersive(this, true)
     }
 
     /**
@@ -414,7 +423,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val cfg = defaults().setPreviewSize(previewWidth, previewHeight)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
-        y.add(key, binding!!.cameraView, null, null, cfg)
+        y.add(key, binding.cameraView, null, null, cfg)
     }
 
     /**

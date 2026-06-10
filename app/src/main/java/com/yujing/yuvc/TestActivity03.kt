@@ -44,13 +44,13 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
 
     private val frameUiTick: Runnable = object : Runnable {
         override fun run() {
-            binding!!.tvFrames.setText("帧数：" + frameCount.get())
+            binding.tvFrames.setText("帧数：" + frameCount.get())
             val st = if (cameraKey != null && yuvc != null)
                 yuvc!!.getAssemblyState(cameraKey!!)
             else
                 null
             if (st != null) {
-                binding!!.tvStatus.setText("runSuccess=" + st.runSuccess + " opened=" + st.opened + " previewing=" + st.previewing)
+                binding.tvStatus.setText("runSuccess=" + st.runSuccess + " opened=" + st.opened + " previewing=" + st.previewing)
             }
             handler.postDelayed(this, 500)
         }
@@ -90,19 +90,19 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
         updateDeviceLabel()
         bindFrameOnlyForCurrentSlot()
 
-        binding!!.btBack.setOnClickListener({ v -> finish() })
-        binding!!.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
-        binding!!.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
-        binding!!.btPreviewFrame.setOnClickListener({
+        binding.btBack.setOnClickListener({ v -> finish() })
+        binding.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
+        binding.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
+        binding.btPreviewFrame.setOnClickListener({
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
             TestUvcFramePreview.captureAndShow(this, y, key)
         })
         updateSwitchButton()
 
-        binding!!.btAwaitReady.setOnClickListener({ v -> pollAwaitReady(10000) })
+        binding.btAwaitReady.setOnClickListener({ v -> pollAwaitReady(10000) })
 
-        binding!!.btCaptureNv21.setOnClickListener({ v ->
+        binding.btCaptureNv21.setOnClickListener({ v ->
             val out = buildPhotoFile(
                 getExternalFilesDir(Environment.DIRECTORY_PICTURES),
                 defaultPhotoFileName()
@@ -125,7 +125,7 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
             })
         })
 
-        binding!!.btAutoRestart.setOnClickListener({ v ->
+        binding.btAutoRestart.setOnClickListener({ v ->
             appendLog("启动 autoRestart")
             yuvc!!.autoRestart()
         })
@@ -137,12 +137,12 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
         val extra = if (slot != null && cameraSlots.isNotEmpty()) {
             "\n" + slotLabel(slot, cameraSlots.size)
         } else ""
-        binding!!.tvDevice.text = "$info$extra"
+        binding.tvDevice.text = "$info$extra"
     }
 
     private fun updateSwitchButton() {
-        binding!!.btSwitchCamera.isEnabled = cameraSlots.size > 1
-        binding!!.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
+        binding.btSwitchCamera.isEnabled = cameraSlots.size > 1
+        binding.btSwitchCamera.text = switchButtonLabel(currentSlotIndex, cameraSlots.size)
     }
 
     private fun bindFrameOnlyForCurrentSlot() {
@@ -165,7 +165,7 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
         val device = usbDevice ?: return
         cameraKey?.let { yuvc?.remove(it) }
         frameCount.set(0)
-        binding!!.tvFrames.text = "帧数：0"
+        binding.tvFrames.text = "帧数：0"
         val cfg = defaults().setPreviewSize(size.width, size.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.frameOnly = true
@@ -180,7 +180,7 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
         if (cameraSlots.isEmpty()) return
         cameraKey?.let { yuvc?.remove(it) }
         frameCount.set(0)
-        binding!!.tvFrames.text = "帧数：0"
+        binding.tvFrames.text = "帧数：0"
         currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
         val slot = cameraSlots[currentSlotIndex]
         cameraKey = slot.key
@@ -215,8 +215,8 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
 
     private fun appendLog(line: String?) {
         runOnUiThread(Runnable {
-            val old = binding!!.tvLog.getText()
-            binding!!.tvLog.setText(line + "\n" + (if (old == null) "" else old))
+            val old = binding.tvLog.getText()
+            binding.tvLog.setText(line + "\n" + (if (old == null) "" else old))
         })
     }
 

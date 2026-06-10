@@ -11,6 +11,7 @@ import com.yujing.utils.YBitmapUtil;
 import com.yujing.utils.YDelay;
 import com.yujing.utils.YImageDialog;
 import com.yujing.utils.YToast;
+import com.yujing.utils.YUtils;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.BitmapListener;
 import com.yujing.uvc.Utils;
@@ -68,7 +69,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                     }
                     //判断摄像头颜色
                     new Thread(() -> {
-                        grays[finalI] = YBitmapUtil.isGray(bitmap,4,1);
+                        grays[finalI] = YBitmapUtil.isGray(bitmap, 4, 1);
                         //显示图片
                         runOnUiThread(() -> {
                             StringBuilder s = new StringBuilder("摄像头类型\n");
@@ -124,6 +125,16 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) YToast.show("摄像头启动失败");
         });
+    }
+
+    /**
+     * 窗口焦点改变监听
+     */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus)
+            YUtils.setImmersive(this, true);
     }
 
     @Override
