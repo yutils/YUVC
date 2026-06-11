@@ -475,6 +475,9 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val enabled = cameraKey != null
         popup.menu.findItem(R.id.menu_resolution)?.isEnabled = enabled
         popup.menu.findItem(R.id.menu_switch_camera)?.isEnabled = enabled && cameraSlots.size > 1
+        val key = cameraKey
+        popup.menu.findItem(R.id.menu_restart)?.isEnabled =
+            enabled && key != null && yuvc?.isRestarting(key) != true
         popup.menu.findItem(R.id.menu_adjust)?.isEnabled = enabled
         popup.menu.findItem(R.id.menu_capture)?.isEnabled = enabled
         popup.menu.findItem(R.id.menu_record)?.isEnabled = enabled
@@ -486,6 +489,10 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
                 R.id.menu_switch_camera -> {
                     switchToNextCameraOrPlaceholder(); true
+                }
+
+                R.id.menu_restart -> {
+                    restartCamera(); true
                 }
 
                 R.id.menu_adjust -> {
@@ -546,6 +553,26 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         rebindCurrentRoute()
         requestPermissionWhenSurfaceReady()
         Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
+    }
+    // endregion
+
+    // region 重启摄像头
+    private fun restartCamera() {
+        val key = cameraKey ?: return
+        val y = yuvc ?: return
+        if (y.isRestarting(key)) {
+            Toast.makeText(this, "正在重启摄像头", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (recording) stopRecording()
+        routeDisconnected = false
+        permissionRequestInFlight = false
+        applyResolutionGeneration++
+        hideStatusHint()
+        y.reStart(key)
+        Toast.makeText(this, "正在重启摄像头", Toast.LENGTH_SHORT).show()
+        scheduleApplyBestResolution(0)
+        scheduleHideHintWhenPreviewing()
     }
     // endregion
 
@@ -809,8 +836,8 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         }
 
         /** 手机 OTG 带宽有限，先用 640×480 拉起预览，再由 applyBestResolution 升级 */
-        private const val DEFAULT_W = 640
-        private const val DEFAULT_H = 480
+        private const val DEFAULT_W = 1280
+        private const val DEFAULT_H = 720
         private const val REQ_CAMERA = 1001
     }
 }
