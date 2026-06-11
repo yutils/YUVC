@@ -23,6 +23,7 @@ import com.serenegiant.usb.Size
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.widget.CameraViewInterface
 import com.yujing.base.YBaseActivity
+import com.yujing.utils.YScreenUtil
 import com.yujing.utils.YUtils
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
@@ -268,7 +269,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
      */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) YUtils.setImmersive(this, true)
+        if (hasFocus) YScreenUtil.setImmersive(this, true)
     }
 
     /**

@@ -56,7 +56,10 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             cameraId1 = yuvc.getUsbDevice().get(0).getProductId();
             yuvc.add(cameraId1, binding.cameraSurfaceview1, data -> {
             });
-            binding.btRestart1.setOnClickListener(v -> yuvc.reStart(cameraId1));
+            binding.btRestart1.setOnClickListener(v -> {
+                if (yuvc.isRestarting(cameraId1)) return;
+                yuvc.reStart(cameraId1);
+            });
             binding.btStop1.setOnClickListener(v -> yuvc.onStop(cameraId1));
             binding.btRecord1.setOnClickListener(v -> onRecordButtonClick(cameraId1));
         } else {
@@ -67,7 +70,10 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             cameraId2 = yuvc.getUsbDevice().get(1).getProductId();
             yuvc.add(cameraId2, binding.cameraSurfaceview2, data -> {
             });
-            binding.btRestart2.setOnClickListener(v -> yuvc.reStart(cameraId2));
+            binding.btRestart2.setOnClickListener(v -> {
+                if (yuvc.isRestarting(cameraId2)) return;
+                yuvc.reStart(cameraId2);
+            });
             binding.btStop2.setOnClickListener(v -> yuvc.onStop(cameraId2));
             binding.btRecord2.setOnClickListener(v -> onRecordButtonClick(cameraId2));
         } else {
@@ -86,16 +92,6 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
         });
-    }
-
-    /**
-     * 窗口焦点改变监听
-     */
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus)
-            YUtils.setImmersive(this, true);
     }
 
     private void onRecordButtonClick(int cameraId) {

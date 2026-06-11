@@ -127,16 +127,6 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
         });
     }
 
-    /**
-     * 窗口焦点改变监听
-     */
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        super.onWindowFocusChanged(hasFocus);
-        if (hasFocus)
-            YUtils.setImmersive(this, true);
-    }
-
     @Override
     public void onStart() {
         super.onStart();
