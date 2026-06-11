@@ -43,6 +43,8 @@ import com.serenegiant.glutils.GLDrawer2D;
 import com.serenegiant.glutils.es1.GLHelper;
 import com.serenegiant.utils.FpsCounter;
 
+import java.util.concurrent.CopyOnWriteArrayList;
+
 /**
  * change the view size with keeping the specified aspect ratio.
  * 若在 FrameLayout 中使用本视图并设置 android:layout_gravity="center"，
@@ -51,6 +53,25 @@ import com.serenegiant.utils.FpsCounter;
  */
 public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
         implements TextureView.SurfaceTextureListener, CameraViewInterface {
+
+    /**
+     * 预览用 SurfaceTexture 即将被释放重建时通知（须在 release 之前）。
+     * 上层应先 stopPreview，避免 BufferQueue abandoned。
+     */
+    public interface OnPreviewSurfaceWillReleaseListener {
+        void onPreviewSurfaceWillRelease(UVCCameraTextureView view);
+    }
+
+    /**
+     * 布局尺寸变更应用前询问上层是否允许继续（预览 Surface 恢复进行中时应返回 false 并稍后重试）。
+     */
+    public interface OnPreviewSurfaceResizeGate {
+        boolean canProceedWithPreviewSurfaceResize(UVCCameraTextureView view);
+    }
+
+    private static final long RESIZE_DEBOUNCE_MS = 250;
+    private static final long RELEASE_TO_RESIZE_MS = 120;
+    private static final long RESIZE_GATE_RETRY_MS = 50;
 
     private static final boolean DEBUG = true;    // TODO set false on release
     private static final String TAG = "UVCCameraTextureView";
@@ -61,6 +82,39 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
     private Bitmap mTempBitmap;
     private boolean mReqesutCaptureStillImage;
     private Callback mCallback;
+    private final CopyOnWriteArrayList<OnPreviewSurfaceWillReleaseListener> mPreviewSurfaceWillReleaseListeners =
+            new CopyOnWriteArrayList<>();
+    private OnPreviewSurfaceResizeGate mPreviewSurfaceResizeGate;
+    private int mPendingResizeW;
+    private int mPendingResizeH;
+    private final Runnable mDebouncedResizeTask = new Runnable() {
+        @Override
+        public void run() {
+            if (mPendingResizeW <= 0 || mPendingResizeH <= 0) return;
+            if (!canProceedPreviewSurfaceResize()) {
+                postDelayed(this, RESIZE_GATE_RETRY_MS);
+                return;
+            }
+            notifyPreviewSurfaceWillRelease();
+            scheduleApplyResize();
+        }
+    };
+    private final Runnable mApplyResizeTask = new Runnable() {
+        @Override
+        public void run() {
+            if (mRenderHandler == null || mPendingResizeW <= 0 || mPendingResizeH <= 0) return;
+            if (!canProceedPreviewSurfaceResize()) {
+                postDelayed(mDebouncedResizeTask, RESIZE_GATE_RETRY_MS);
+                return;
+            }
+            releasePreviewSurfaceCache();
+            mRenderHandler.resize(mPendingResizeW, mPendingResizeH);
+            if (mCallback != null) {
+                mCallback.onSurfaceChanged(
+                        UVCCameraTextureView.this, getSurface(), mPendingResizeW, mPendingResizeH);
+            }
+        }
+    };
     /**
      * for calculation of frame rate
      */
@@ -83,13 +137,24 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
     public void onResume() {
         if (DEBUG) Log.v(TAG, "onResume:");
         if (mHasSurface) {
-            mRenderHandler = RenderHandler.createHandler(mFpsCounter, super.getSurfaceTexture(), getWidth(), getHeight());
+            cancelPendingResize();
+            releasePreviewSurfaceCache();
+            if (mRenderHandler != null) {
+                mRenderHandler.release();
+                mRenderHandler = null;
+            }
+            mRenderHandler = RenderHandler.createHandler(
+                    mFpsCounter, super.getSurfaceTexture(), getWidth(), getHeight(), this);
+            if (mCallback != null) {
+                mCallback.onSurfaceChanged(this, getSurface(), getWidth(), getHeight());
+            }
         }
     }
 
     @Override
     public void onPause() {
         if (DEBUG) Log.v(TAG, "onPause:");
+        cancelPendingResize();
         if (mRenderHandler != null) {
             mRenderHandler.release();
             mRenderHandler = null;
@@ -104,7 +169,7 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
     public void onSurfaceTextureAvailable(final SurfaceTexture surface, final int width, final int height) {
         if (DEBUG) Log.v(TAG, "onSurfaceTextureAvailable:" + surface);
         if (mRenderHandler == null) {
-            mRenderHandler = RenderHandler.createHandler(mFpsCounter, surface, width, height);
+            mRenderHandler = RenderHandler.createHandler(mFpsCounter, surface, width, height, this);
         } else {
             mRenderHandler.resize(width, height);
         }
@@ -117,17 +182,24 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
     @Override
     public void onSurfaceTextureSizeChanged(final SurfaceTexture surface, final int width, final int height) {
         if (DEBUG) Log.v(TAG, "onSurfaceTextureSizeChanged:" + surface);
-        if (mRenderHandler != null) {
-            mRenderHandler.resize(width, height);
-        }
-        if (mCallback != null) {
-            mCallback.onSurfaceChanged(this, getSurface(), width, height);
-        }
+        mPendingResizeW = width;
+        mPendingResizeH = height;
+        removeCallbacks(mDebouncedResizeTask);
+        removeCallbacks(mApplyResizeTask);
+        postDelayed(mDebouncedResizeTask, RESIZE_DEBOUNCE_MS);
+    }
+
+    private void cancelPendingResize() {
+        mPendingResizeW = 0;
+        mPendingResizeH = 0;
+        removeCallbacks(mDebouncedResizeTask);
+        removeCallbacks(mApplyResizeTask);
     }
 
     @Override
     public boolean onSurfaceTextureDestroyed(final SurfaceTexture surface) {
         if (DEBUG) Log.v(TAG, "onSurfaceTextureDestroyed:" + surface);
+        cancelPendingResize();
         if (mRenderHandler != null) {
             mRenderHandler.release();
             mRenderHandler = null;
@@ -141,6 +213,43 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
             mPreviewSurface = null;
         }
         return true;
+    }
+
+    private void releasePreviewSurfaceCache() {
+        if (mPreviewSurface != null) {
+            mPreviewSurface.release();
+            mPreviewSurface = null;
+        }
+    }
+
+    public void addOnPreviewSurfaceWillReleaseListener(final OnPreviewSurfaceWillReleaseListener listener) {
+        if (listener != null && !mPreviewSurfaceWillReleaseListeners.contains(listener)) {
+            mPreviewSurfaceWillReleaseListeners.add(listener);
+        }
+    }
+
+    public void removeOnPreviewSurfaceWillReleaseListener(final OnPreviewSurfaceWillReleaseListener listener) {
+        mPreviewSurfaceWillReleaseListeners.remove(listener);
+    }
+
+    public void setPreviewSurfaceResizeGate(final OnPreviewSurfaceResizeGate gate) {
+        mPreviewSurfaceResizeGate = gate;
+    }
+
+    private void scheduleApplyResize() {
+        removeCallbacks(mApplyResizeTask);
+        postDelayed(mApplyResizeTask, RELEASE_TO_RESIZE_MS);
+    }
+
+    private boolean canProceedPreviewSurfaceResize() {
+        return mPreviewSurfaceResizeGate == null
+                || mPreviewSurfaceResizeGate.canProceedWithPreviewSurfaceResize(this);
+    }
+
+    private void notifyPreviewSurfaceWillRelease() {
+        for (final OnPreviewSurfaceWillReleaseListener listener : mPreviewSurfaceWillReleaseListeners) {
+            listener.onPreviewSurfaceWillRelease(this);
+        }
     }
 
     @Override
@@ -272,12 +381,17 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
         private final FpsCounter mFpsCounter;
 
         public static final RenderHandler createHandler(final FpsCounter counter,
-                                                        final SurfaceTexture surface, final int width, final int height) {
+                                                        final SurfaceTexture surface, final int width, final int height,
+                                                        final UVCCameraTextureView parentView) {
 
             final RenderThread thread = new RenderThread(counter, surface, width, height);
             thread.start();
-            return thread.getHandler();
+            final RenderHandler handler = thread.getHandler();
+            handler.mParentView = parentView;
+            return handler;
         }
+
+        private UVCCameraTextureView mParentView;
 
         private RenderHandler(final FpsCounter counter, final RenderThread thread) {
             mThread = thread;
@@ -294,6 +408,9 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
             if (DEBUG) Log.v(TAG, "getPreviewTexture:");
             if (mIsActive) {
                 synchronized (mThread.mSync) {
+                    if (mThread.mPreviewSurface != null) {
+                        return mThread.mPreviewSurface;
+                    }
                     sendEmptyMessage(MSG_CREATE_SURFACE);
                     try {
                         mThread.mSync.wait();

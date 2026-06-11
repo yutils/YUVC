@@ -107,7 +107,9 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                 yuvc.add(assembly);
                 //设置拍照按键
                 btTakePictures[finalI].setTag(false);
-                btTakePictures[finalI].setOnClickListener(v -> btTakePictures[finalI].setTag(true));
+                btTakePictures[finalI].setOnClickListener(v -> {btTakePictures[finalI].setTag(true);
+                    btTakePictures[finalI].setText(btTakePictures[finalI].getText()+".........");
+                });
                 //设置重启按键
                 btStarts[finalI].setOnClickListener(v -> {
                     yuvc.reStart(item.getProductId());

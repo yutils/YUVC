@@ -65,6 +65,7 @@ private:
 	int frameMode;
 	size_t frameBytes;
 	pthread_t preview_thread;
+	bool mPreviewThreadActive;
 	pthread_mutex_t preview_mutex;
 	pthread_cond_t preview_sync;
 	ObjectArray<uvc_frame_t *> previewFrames;
@@ -74,6 +75,7 @@ private:
 	volatile bool mIsCapturing;
 	ANativeWindow *mCaptureWindow;
 	pthread_t capture_thread;
+	bool mCaptureThreadActive;
 	pthread_mutex_t capture_mutex;
 	pthread_cond_t capture_sync;
 	uvc_frame_t *captureQueu;			// keep latest frame

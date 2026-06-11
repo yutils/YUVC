@@ -176,27 +176,50 @@ public abstract class AbstractUVCCameraHandler extends Handler {
     }
 
     public void stopPreview() {
+        stopPreview(true);
+    }
+
+    /** @param waitComplete 为 true 时阻塞至 CameraThread 完成停止（close/onStop 使用） */
+    public void stopPreview(final boolean waitComplete) {
         if (DEBUG) Log.v(TAG, "stopPreview:");
+        try {
+            checkReleased();
+        } catch (final IllegalStateException e) {
+            return;
+        }
         removeMessages(MSG_PREVIEW_START);
         stopRecording();
-        if (isPreviewing()) {
-            final CameraThread thread = mWeakThread.get();
-            if (thread == null) return;
-            synchronized (thread.mSync) {
-                sendEmptyMessage(MSG_PREVIEW_STOP);
-                if (!isCameraThread()) {
-                    // wait for actually preview stopped to avoid releasing Surface/SurfaceTexture
-                    // while preview is still running.
-                    // therefore this method will take a time to execute
-                    try {
-                        //	thread.mSync.wait();
-                    } catch (final Throwable e) {
-                        Log.e("mSync.wait", "★★★★★★★★★★★★★★★", e);
-                    }
+        final CameraThread thread = mWeakThread.get();
+        if (thread == null) return;
+        synchronized (thread.mSync) {
+            if (thread.mStopPreviewPending) {
+                if (waitComplete && !isCameraThread()) {
+                    waitPreviewStopLocked(thread, 2000);
                 }
+                return;
+            }
+            if (!isPreviewing()) {
+                return;
+            }
+            thread.mStopPreviewPending = true;
+            sendEmptyMessage(MSG_PREVIEW_STOP);
+            if (waitComplete && !isCameraThread()) {
+                waitPreviewStopLocked(thread, 2000);
             }
         }
         if (DEBUG) Log.v(TAG, "stopPreview:finished");
+    }
+
+    private static void waitPreviewStopLocked(final CameraThread thread, final long timeoutMs) {
+        final long deadline = System.currentTimeMillis() + timeoutMs;
+        while (thread.mStopPreviewPending && System.currentTimeMillis() < deadline) {
+            try {
+                thread.mSync.wait(Math.max(1, deadline - System.currentTimeMillis()));
+            } catch (final InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
     }
 
     protected void captureStill() {
@@ -388,6 +411,8 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         private float mBandwidthFactor;
         private boolean mIsPreviewing;
         private boolean mIsRecording;
+        /** 已发送 MSG_PREVIEW_STOP 尚未完成，避免重复 native stopPreview 导致 pthread_join 崩溃 */
+        private boolean mStopPreviewPending;
         //yujing
         private IFrameCallback yIFrameCallback;
         /**
@@ -517,7 +542,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
             if (camera != null) {
                 //yujing
                 camera.setFrameCallback(null, 0);
-                camera.stopPreview();
+                // 预览已在 handleStopPreview 中停止；此处勿再 stopPreview，避免 native 重复 pthread_join
                 camera.destroy();
                 callOnClose();
             }
@@ -554,6 +579,10 @@ public abstract class AbstractUVCCameraHandler extends Handler {
             } else {
                 mUVCCamera.setPreviewTexture((SurfaceTexture) surface);
             }
+            // stopPreview() 会 setFrameCallback(null)，重启预览后须恢复 NV21 取流回调
+            if (yIFrameCallback != null) {
+                mUVCCamera.setFrameCallback(yIFrameCallback, UVCCamera.PIXEL_FORMAT_YUV420SP);
+            }
             mUVCCamera.startPreview();
             mUVCCamera.updateCameraParams();
             synchronized (mSync) {
@@ -564,22 +593,22 @@ public abstract class AbstractUVCCameraHandler extends Handler {
 
         public void handleStopPreview() {
             if (DEBUG) Log.v(TAG_THREAD, "handleStopPreview:");
-            if (mIsPreviewing) {
-                if (mUVCCamera != null) {
-                    mUVCCamera.stopPreview();
+            try {
+                if (mIsPreviewing) {
+                    if (mUVCCamera != null) {
+                        mUVCCamera.stopPreview();
+                    }
+                    synchronized (mSync) {
+                        mIsPreviewing = false;
+                    }
+                    callOnStopPreview();
                 }
+            } finally {
                 synchronized (mSync) {
-                    mIsPreviewing = false;
-                    mSync.notifyAll();
-                }
-                callOnStopPreview();
-            } else {
-                synchronized (mSync) {
-                    System.out.println("●●●●●●●●●●●●●●●●●●●●●●●●");
+                    mStopPreviewPending = false;
                     mSync.notifyAll();
                 }
             }
-
             if (DEBUG) Log.v(TAG_THREAD, "handleStopPreview:finished");
         }
 

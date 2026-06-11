@@ -20,6 +20,7 @@ import com.serenegiant.usb.USBMonitor
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.usbcameracommon.AbstractUVCCameraHandler
 import com.serenegiant.usbcameracommon.UVCCameraHandler
+import com.serenegiant.widget.CameraViewInterface
 import com.serenegiant.widget.UVCCameraTextureView
 import com.yujing.uvc.Utils.nv21ToBitmap
 import kotlinx.coroutines.CoroutineScope
@@ -131,6 +132,15 @@ class YUVC {
 
     /** 某路正在重启中，忽略重复的 [reStart] 请求 */
     private val restartingKeys = ConcurrentHashMap<String, AtomicBoolean>()
+
+    /** 某路预览 Surface 恢复进行中，与 [tryBeginSurfaceResume] 配对 */
+    private val surfaceResumingKeys = ConcurrentHashMap<String, AtomicBoolean>()
+
+    /** 恢复进行期间又有新的布局变更，完成后只再跑最后一次 */
+    private val surfaceResumePendingKeys = ConcurrentHashMap<String, AtomicBoolean>()
+
+    /** 预览 Surface 恢复 debounce 任务（按路由去重，只保留最后一次） */
+    private val previewResumeRunnables = mutableMapOf<String, Runnable>()
 
     /**
      * 是否录制音轨，默认 false。
@@ -332,10 +342,209 @@ class YUVC {
                 },
             )
             applyMirror(existing)
+            installCameraViewCallbacks(existing)
             return
         }
         onNew(assembly)
         assemblies.add(assembly)
+        installCameraViewCallbacks(assembly)
+    }
+
+    /** 设置预览视图的 Surface 回调（会与库内部回调合并，请勿再对 View 直接 [UVCCameraTextureView.setCallback]）。 */
+    @JvmOverloads
+    fun setCameraViewCallback(pId: Int, callback: CameraViewInterface.Callback?) {
+        setCameraViewCallback(CameraKey.legacy(pId), callback)
+    }
+
+    fun setCameraViewCallback(key: CameraKey, callback: CameraViewInterface.Callback?) {
+        val assembly = findAssembly(key) ?: return
+        assembly.viewCallback = callback
+        installCameraViewCallbacks(assembly)
+    }
+
+    private fun installCameraViewCallbacks(assembly: Assembly) {
+        attachPreviewSurfaceListener(assembly)
+        val view = assembly.mUVCCameraView as? UVCCameraTextureView ?: return
+        val userCallback = assembly.viewCallback
+        view.setCallback(object : CameraViewInterface.Callback {
+            override fun onSurfaceCreated(view: CameraViewInterface, surface: Surface) {
+                userCallback?.onSurfaceCreated(view, surface)
+                scheduleResumePreviewOnSurfaceChange(assembly)
+            }
+
+            override fun onSurfaceChanged(view: CameraViewInterface, surface: Surface, width: Int, height: Int) {
+                userCallback?.onSurfaceChanged(view, surface, width, height)
+                if (isSurfaceResuming(assembly)) {
+                    mainHandler.post {
+                        beginPreviewSurfaceResume(assembly, generation = assembly.surfaceResumeGeneration)
+                    }
+                } else {
+                    scheduleResumePreviewOnSurfaceChange(assembly)
+                }
+            }
+
+            override fun onSurfaceDestroy(view: CameraViewInterface, surface: Surface) {
+                userCallback?.onSurfaceDestroy(view, surface)
+                assembly.mHandler?.stopPreview(false)
+            }
+        })
+    }
+
+    private fun attachPreviewSurfaceListener(assembly: Assembly) {
+        val view = assembly.mUVCCameraView as? UVCCameraTextureView ?: return
+        if (assembly.wiredPreviewSurfaceView === view) return
+        detachPreviewSurfaceListener(assembly)
+        val willReleaseListener = UVCCameraTextureView.OnPreviewSurfaceWillReleaseListener {
+            if (!activityResumed.get()) return@OnPreviewSurfaceWillReleaseListener
+            val handler = assembly.mHandler ?: return@OnPreviewSurfaceWillReleaseListener
+            if (handler.isReleased || !handler.isOpened || !handler.isPreviewing) return@OnPreviewSurfaceWillReleaseListener
+            if (isSurfaceResuming(assembly)) {
+                markSurfaceResumePending(assembly)
+                return@OnPreviewSurfaceWillReleaseListener
+            }
+            if (!tryBeginSurfaceResume(assembly)) {
+                markSurfaceResumePending(assembly)
+                return@OnPreviewSurfaceWillReleaseListener
+            }
+            handler.stopPreview(true)
+        }
+        assembly.previewWillReleaseListener = willReleaseListener
+        assembly.wiredPreviewSurfaceView = view
+        view.addOnPreviewSurfaceWillReleaseListener(willReleaseListener)
+        view.setPreviewSurfaceResizeGate {
+            val h = assembly.mHandler
+            if (h == null || h.isReleased || !h.isOpened) return@setPreviewSurfaceResizeGate true
+            !(isSurfaceResuming(assembly) && h.isPreviewing)
+        }
+    }
+
+    private fun detachPreviewSurfaceListener(assembly: Assembly?) {
+        if (assembly == null) return
+        val listener = assembly.previewWillReleaseListener ?: return
+        (assembly.wiredPreviewSurfaceView as? UVCCameraTextureView)?.let { view ->
+            view.removeOnPreviewSurfaceWillReleaseListener(listener)
+            view.setPreviewSurfaceResizeGate(null)
+        }
+        assembly.previewWillReleaseListener = null
+        assembly.wiredPreviewSurfaceView = null
+        previewResumeRunnables.remove(assemblyKeyOf(assembly))?.let { mainHandler.removeCallbacks(it) }
+    }
+
+    private fun isSurfaceResuming(assembly: Assembly): Boolean =
+        surfaceResumingKeys[assemblyKeyOf(assembly)]?.get() == true
+
+    private fun tryBeginSurfaceResume(assembly: Assembly): Boolean {
+        val key = assemblyKeyOf(assembly)
+        val flag = surfaceResumingKeys.getOrPut(key) { AtomicBoolean(false) }
+        return flag.compareAndSet(false, true)
+    }
+
+    private fun markSurfaceResumePending(assembly: Assembly) {
+        surfaceResumePendingKeys.getOrPut(assemblyKeyOf(assembly)) { AtomicBoolean(false) }.set(true)
+    }
+
+    private fun endSurfaceResume(assembly: Assembly, schedulePending: Boolean = true) {
+        val key = assemblyKeyOf(assembly)
+        surfaceResumingKeys[key]?.set(false)
+        if (schedulePending && surfaceResumePendingKeys[key]?.compareAndSet(true, false) == true) {
+            scheduleResumePreviewOnSurfaceChange(assembly)
+        }
+    }
+
+    /**
+     * 布局/Surface 变更入口：防抖合并，仅最后一次生效；进行中则标记 pending，完成后补跑。
+     */
+    private fun scheduleResumePreviewOnSurfaceChange(assembly: Assembly) {
+        if (!activityResumed.get()) return
+        assembly.surfaceResumeGeneration++
+        val generation = assembly.surfaceResumeGeneration
+        if (isSurfaceResuming(assembly)) {
+            markSurfaceResumePending(assembly)
+        }
+        val key = assemblyKeyOf(assembly)
+        previewResumeRunnables.remove(key)?.let { mainHandler.removeCallbacks(it) }
+        val runnable = Runnable {
+            if (generation != assembly.surfaceResumeGeneration) return@Runnable
+            dispatchPreviewSurfaceResume(assembly, generation)
+        }
+        previewResumeRunnables[key] = runnable
+        mainHandler.postDelayed(runnable, PREVIEW_SURFACE_DEBOUNCE_MS)
+    }
+
+    private fun dispatchPreviewSurfaceResume(assembly: Assembly, generation: Int) {
+        if (!activityResumed.get()) return
+        if (generation != assembly.surfaceResumeGeneration) return
+        if (assembly.frameOnly) return
+        if (isRestarting(assembly.getCameraKey())) return
+        val alreadyResuming = isSurfaceResuming(assembly)
+        if (!alreadyResuming && !tryBeginSurfaceResume(assembly)) {
+            markSurfaceResumePending(assembly)
+            return
+        }
+        beginPreviewSurfaceResume(assembly, generation = generation)
+    }
+
+    /**
+     * TextureView 尺寸变化 / onResume 重建预览 Surface 后，将 UVC 预览重新绑定到新 SurfaceTexture。
+     * 串行执行 stop → start，避免快速布局变化时 native 层并发 stopPreview 崩溃。
+     */
+    private fun beginPreviewSurfaceResume(
+        assembly: Assembly,
+        attempt: Int = 0,
+        generation: Int = assembly.surfaceResumeGeneration,
+    ) {
+        if (!activityResumed.get()) {
+            endSurfaceResume(assembly, schedulePending = false)
+            return
+        }
+        if (generation != assembly.surfaceResumeGeneration) {
+            endSurfaceResume(assembly, schedulePending = false)
+            return
+        }
+        if (assembly.frameOnly) {
+            endSurfaceResume(assembly, schedulePending = false)
+            return
+        }
+        if (isRestarting(assembly.getCameraKey())) {
+            endSurfaceResume(assembly, schedulePending = false)
+            return
+        }
+        val handler = assembly.mHandler ?: run {
+            endSurfaceResume(assembly)
+            return
+        }
+        if (handler.isReleased || !handler.isOpened) {
+            endSurfaceResume(assembly)
+            return
+        }
+        if (handler.isPreviewing) {
+            if (attempt < 80) {
+                mainHandler.postDelayed({ beginPreviewSurfaceResume(assembly, attempt + 1, generation) }, 50)
+            } else {
+                endSurfaceResume(assembly)
+            }
+            return
+        }
+        val view = assembly.mUVCCameraView ?: run {
+            endSurfaceResume(assembly)
+            return
+        }
+        val previewTexture = view.surfaceTexture
+        if (previewTexture == null) {
+            if (attempt < 40) {
+                mainHandler.postDelayed({ beginPreviewSurfaceResume(assembly, attempt + 1, generation) }, 50)
+            } else {
+                endSurfaceResume(assembly)
+            }
+            return
+        }
+        try {
+            handler.startPreview(Surface(previewTexture))
+        } catch (t: Throwable) {
+            Log.e(TAG, "beginPreviewSurfaceResume: ${t.message}")
+        } finally {
+            endSurfaceResume(assembly)
+        }
     }
 
     /** 更新已注册摄像头的预览参数（修改分辨率会重建 Handler，短暂断流） */
@@ -418,6 +627,20 @@ class YUVC {
         }
     }
 
+    /** 取消所有待执行的预览 Surface 恢复，避免 onStop 与布局恢复任务并发 stopPreview */
+    private fun cancelAllPreviewSurfaceResume() {
+        for (item in assemblies) {
+            item.surfaceResumeGeneration++
+            val key = assemblyKeyOf(item)
+            surfaceResumingKeys[key]?.set(false)
+            surfaceResumePendingKeys[key]?.set(false)
+        }
+        for (runnable in previewResumeRunnables.values) {
+            mainHandler.removeCallbacks(runnable)
+        }
+        previewResumeRunnables.clear()
+    }
+
     /** 停止单路预览并 [close] Handler，不 remove 注册信息 */
     fun onStop(pId: Int) = onStop(pId, -1)
 
@@ -438,15 +661,16 @@ class YUVC {
      */
     fun onStop() {
         activityResumed.set(false)
+        cancelAllPreviewSurfaceResume()
         try {
             stopAllRecording()
             for (item in assemblies) {
-                item.mHandler?.close()
                 val view = item.mUVCCameraView
                 if (view != null && !item.isOnPause) {
                     view.onPause()
                     item.isOnPause = true
                 }
+                item.mHandler?.close()
             }
             mUSBMonitor?.unregister()
         } catch (t: Throwable) {
@@ -554,6 +778,7 @@ class YUVC {
         private const val RESTART_CONNECT_MAX_ATTEMPTS = 30
         /** close 后 mUVCCamera 会先置 null，但 libusb release 可能仍在进行 */
         private const val RESTART_USB_SETTLE_MS = 500L
+        private const val PREVIEW_SURFACE_DEBOUNCE_MS = 300L
         private val VIDEO_NAME_FORMAT = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
         private val PHOTO_NAME_FORMAT = VIDEO_NAME_FORMAT
 
@@ -1052,9 +1277,10 @@ class YUVC {
 
     fun remove(key: CameraKey) {
         endRestart(key)
+        val assembly = findAssembly(key)
+        detachPreviewSurfaceListener(assembly)
         stopRecording(key)
         clearRecordCallback(key)
-        val assembly = findAssembly(key)
         stopFrameWorker(assembly)
         releaseOffscreen(assembly)
         assembly?.mHandler?.close()

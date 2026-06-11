@@ -261,7 +261,6 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         yuvc = YUVC(config).also { it.setDeviceListener(deviceListener) }
         binding.btBack.setOnClickListener { finish() }
         binding.btSettings.setOnClickListener { showSettingsMenu(it) }
-        binding.cameraView.setCallback(cameraSurfaceCallback)
     }
 
     /**
@@ -425,6 +424,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
         y.add(key, binding.cameraView, null, null, cfg)
+        y.setCameraViewCallback(key, cameraSurfaceCallback)
     }
 
     /**

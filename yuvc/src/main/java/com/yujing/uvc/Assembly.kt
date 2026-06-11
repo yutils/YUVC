@@ -3,6 +3,7 @@ package com.yujing.uvc
 import com.serenegiant.usb.UVCCamera
 import com.serenegiant.usbcameracommon.UVCCameraHandler
 import com.serenegiant.widget.CameraViewInterface
+import com.serenegiant.widget.UVCCameraTextureView
 
 /**
  * 单路摄像头组件（Java 侧字段名保持不变，便于旧代码访问）。
@@ -73,6 +74,18 @@ class Assembly {
     /** 物理断开后续等重插，不依赖 isOpened（close 为异步，isOpened 可能短暂仍为 true） */
     @JvmField
     var awaitingReconnect: Boolean = false
+
+    /** 业务层 Surface 回调，由 [YUVC.setCameraViewCallback] 设置 */
+    @JvmField
+    var viewCallback: CameraViewInterface.Callback? = null
+
+    /** 预览 Surface 变更防抖代次（库内部使用，仅最后一次生效） */
+    internal var surfaceResumeGeneration: Int = 0
+
+    /** 已挂载预览 Surface 监听的视图实例（库内部使用） */
+    internal var wiredPreviewSurfaceView: UVCCameraTextureView? = null
+
+    internal var previewWillReleaseListener: UVCCameraTextureView.OnPreviewSurfaceWillReleaseListener? = null
 
     fun getCameraKey(): CameraKey =
         if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)

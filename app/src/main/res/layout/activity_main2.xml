@@ -70,7 +70,9 @@
                         android:id="@+id/camera_surfaceview1"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_centerInParent="true" />
+                        android:layout_centerInParent="true"
+                        android:minWidth="1dp"
+                        android:minHeight="1dp" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -167,7 +169,9 @@
                         android:id="@+id/camera_surfaceview2"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_centerInParent="true" />
+                        android:layout_centerInParent="true"
+                        android:minWidth="1dp"
+                        android:minHeight="1dp" />
 
                     <TextView
                         android:layout_width="wrap_content"
