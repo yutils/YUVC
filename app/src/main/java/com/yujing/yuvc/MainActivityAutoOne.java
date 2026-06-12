@@ -2,14 +2,18 @@ package com.yujing.yuvc;
 
 import android.graphics.Bitmap;
 import android.hardware.usb.UsbDevice;
+import android.view.ActionMode;
 import android.widget.Button;
 import android.widget.Toast;
+
+import androidx.annotation.Nullable;
 
 import com.serenegiant.widget.UVCCameraTextureView;
 import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YBitmapUtil;
 import com.yujing.utils.YDelay;
 import com.yujing.utils.YImageDialog;
+import com.yujing.utils.YScreenUtil;
 import com.yujing.utils.YToast;
 import com.yujing.utils.YUtils;
 import com.yujing.uvc.Assembly;
@@ -107,9 +111,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                 yuvc.add(assembly);
                 //设置拍照按键
                 btTakePictures[finalI].setTag(false);
-                btTakePictures[finalI].setOnClickListener(v -> {btTakePictures[finalI].setTag(true);
-                    btTakePictures[finalI].setText(btTakePictures[finalI].getText()+".........");
-                });
+                btTakePictures[finalI].setOnClickListener(v -> btTakePictures[finalI].setTag(true));
                 //设置重启按键
                 btStarts[finalI].setOnClickListener(v -> {
                     yuvc.reStart(item.getProductId());
@@ -127,17 +129,29 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) YToast.show("摄像头启动失败");
         });
+        applyImmersiveMode();
+    }
+
+    private void applyImmersiveMode() {
+        YScreenUtil.setImmersive(this, true);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applyImmersiveMode();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        applyImmersiveMode();
     }
 
     @Override
     public void onStart() {
         super.onStart();
         yuvc.onStart();
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
     }
 
     @Override

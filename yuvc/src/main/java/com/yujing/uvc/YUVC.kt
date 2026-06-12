@@ -369,6 +369,7 @@ class YUVC {
         view.setCallback(object : CameraViewInterface.Callback {
             override fun onSurfaceCreated(view: CameraViewInterface, surface: Surface) {
                 userCallback?.onSurfaceCreated(view, surface)
+                tryStartPreviewIfReady(assembly)
                 scheduleResumePreviewOnSurfaceChange(assembly)
             }
 
@@ -518,6 +519,9 @@ class YUVC {
             return
         }
         if (handler.isPreviewing) {
+            if (attempt == 0) {
+                handler.stopPreview(false)
+            }
             if (attempt < 80) {
                 mainHandler.postDelayed({ beginPreviewSurfaceResume(assembly, attempt + 1, generation) }, 50)
             } else {
@@ -618,12 +622,42 @@ class YUVC {
                     view.onResume()
                     item.isOnPause = false
                 }
+                tryStartPreviewIfReady(item)
             }
             if (config.autoReconnectOnHotPlug) {
                 tryAutoReconnectAll()
             }
+            // 沉浸式/复杂布局常在首帧后才完成 relayout，延迟补一次预览绑定
+            mainHandler.postDelayed({ retryPreviewAfterLayoutSettle() }, PREVIEW_LAYOUT_SETTLE_MS)
         } catch (t: Throwable) {
             Log.e(TAG, "打开摄像头失败${t.message}")
+        }
+    }
+
+    /**
+     * Handler 已 open 且 Surface 就绪，但预览尚未绑定时补开（取流正常、TextureView 黑屏时有效）。
+     */
+    private fun tryStartPreviewIfReady(assembly: Assembly) {
+        if (!activityResumed.get()) return
+        if (assembly.frameOnly) return
+        if (isRestarting(assembly.getCameraKey())) return
+        if (isSurfaceResuming(assembly)) return
+        val handler = assembly.mHandler ?: return
+        if (handler.isReleased || !handler.isOpened || handler.isPreviewing) return
+        val view = assembly.mUVCCameraView ?: return
+        val st = view.surfaceTexture ?: return
+        try {
+            handler.startPreview(Surface(st))
+        } catch (t: Throwable) {
+            Log.e(TAG, "tryStartPreviewIfReady: ${t.message}")
+        }
+    }
+
+    /** 首屏布局稳定后，为仍未预览的路由再试一次 startPreview */
+    private fun retryPreviewAfterLayoutSettle() {
+        if (!activityResumed.get()) return
+        for (item in assemblies) {
+            tryStartPreviewIfReady(item)
         }
     }
 
@@ -779,6 +813,8 @@ class YUVC {
         /** close 后 mUVCCamera 会先置 null，但 libusb release 可能仍在进行 */
         private const val RESTART_USB_SETTLE_MS = 500L
         private const val PREVIEW_SURFACE_DEBOUNCE_MS = 300L
+        /** 沉浸式/工具栏布局稳定后再补绑预览 */
+        private const val PREVIEW_LAYOUT_SETTLE_MS = 600L
         private val VIDEO_NAME_FORMAT = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
         private val PHOTO_NAME_FORMAT = VIDEO_NAME_FORMAT
 
@@ -1388,7 +1424,7 @@ class YUVC {
 
     /** 热插拔重连时 TextureView 的 Surface 可能尚未就绪，短暂轮询后再 startPreview */
     private fun schedulePreviewWhenSurfaceReady(item: Assembly, attempt: Int = 0) {
-        if (attempt >= 40) {
+        if (attempt >= 60) {
             Log.w(TAG, "startPreview: surfaceTexture 等待超时 key=${item.getCameraKey()}")
             return
         }
@@ -1727,6 +1763,7 @@ class YUVC {
                         }
                         markAssemblyConnected(item, device)
                         startPreviewForAssembly(item, ctrlBlock)
+                        mainHandler.postDelayed({ tryStartPreviewIfReady(item) }, PREVIEW_LAYOUT_SETTLE_MS)
                         tryStartPendingRecording(item.getCameraKey())
                         if (isRestarting(item.getCameraKey())) {
                             waitRestartPreviewReady(item.getCameraKey())
