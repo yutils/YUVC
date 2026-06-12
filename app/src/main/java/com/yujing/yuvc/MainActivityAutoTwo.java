@@ -36,8 +36,8 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     UsbDevice usbDevice2 = null;
 
     private final Handler recordHandler = new Handler(Looper.getMainLooper());
-    private final Map<Integer, Long> recordStartMs = new HashMap<>();
-    private final Map<Integer, Runnable> recordTickTasks = new HashMap<>();
+    private final Map<String, Long> recordStartMs = new HashMap<>();
+    private final Map<String, Runnable> recordTickTasks = new HashMap<>();
 
     public MainActivityAutoTwo() {
         super(R.layout.activity_main2);
@@ -120,7 +120,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     }
 
     private void onRecordButtonClick(UsbDevice usbDevice) {
-        onRecordButtonClick(usbDevice.getDeviceId(), usbDevice.getProductId());
+        onRecordButtonClick(usbDevice.getVendorId(), usbDevice.getProductId());
     }
 
     private void showRecordStartDialog(int vId, int pId) {
@@ -206,13 +206,13 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         TextView tv = getRecordDurationView(vId, pId);
         if (tv == null) return;
         stopRecordDurationUi(vId, pId);
-        recordStartMs.put(vId + pId, SystemClock.elapsedRealtime());
+        recordStartMs.put("" + vId + pId, SystemClock.elapsedRealtime());
         tv.setVisibility(View.VISIBLE);
         tv.setText("00:00");
         Runnable tick = new Runnable() {
             @Override
             public void run() {
-                Long start = recordStartMs.get(vId + pId);
+                Long start = recordStartMs.get("" + vId + pId);
                 TextView durationView = getRecordDurationView(vId, pId);
                 if (start == null || durationView == null) return;
                 if (!yuvc.isRecording(vId, pId) && !yuvc.hasPendingRecording(vId, pId)) {
@@ -223,12 +223,12 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
                 recordHandler.postDelayed(this, 1000);
             }
         };
-        recordTickTasks.put(vId + pId, tick);
+        recordTickTasks.put("" + vId + pId, tick);
         recordHandler.post(tick);
     }
 
     private void stopRecordDurationUi(int vId, int pId) {
-        Runnable tick = recordTickTasks.remove(vId + pId);
+        Runnable tick = recordTickTasks.remove("" + vId + pId);
         if (tick != null) {
             recordHandler.removeCallbacks(tick);
         }
