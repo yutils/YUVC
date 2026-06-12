@@ -569,7 +569,7 @@ class YUVC {
         applyMirror(assembly)
         if (reinit && assembly.mHandler != null) {
             initCamera(assembly)
-            val device = findUsbDevice(key)
+            val device = findUsbDeviceForAssembly(assembly)
             if (device != null && mUSBMonitor?.hasPermission(device) == true) {
                 mUSBMonitor?.requestPermission(device)
             }

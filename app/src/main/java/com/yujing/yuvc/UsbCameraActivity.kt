@@ -42,7 +42,7 @@ import com.yujing.yuvc.databinding.DialogAdjustImageBinding
 import com.yujing.yuvc.databinding.DialogRecordSaveBinding
 import com.yujing.yuvc.utils.TestUvcHelper
 import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
-import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
+import com.yujing.yuvc.utils.TestUvcHelper.findSlotForDevice
 import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
 import com.yujing.yuvc.utils.TestUvcHelper.listSlots
 import java.io.File
@@ -108,9 +108,12 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     private val deviceListener = object : YUVCDeviceListenerAdapter() {
         override fun onAttach(device: UsbDevice) {
             if (keyFrom(device) == null) return
-            // register 后约 1s 的周期性 onAttach 勿重复 rebind，否则会误触发断开提示
             if (isCurrentDevicePreviewing(device)) {
                 hideStatusHint()
+                return
+            }
+            val intended = usbDevice
+            if (intended != null && intended.deviceId != device.deviceId && !routeDisconnected) {
                 return
             }
             bindAttachedDevice(device)
@@ -119,8 +122,14 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         override fun onConnect(device: UsbDevice) {
             permissionRequestInFlight = false
             routeDisconnected = false
-            if (!syncRouteFromDevice(device)) {
+            val intended = usbDevice
+            if (intended != null && intended.deviceId != device.deviceId) {
+                return
+            }
+            syncRouteFromDevice(device)
+            if (cameraKey == null) {
                 tryBindFirstAvailable()
+                return
             }
             hideStatusHint()
             scheduleApplyBestResolution(0)
@@ -188,12 +197,15 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     /** 将当前路由同步到实际连上的物理设备（含拔掉 A 换上 B） */
     private fun syncRouteFromDevice(device: UsbDevice): Boolean {
         cameraSlots = listSlots(yuvc ?: return false)
-        val slot = cameraSlots.find { it.device.deviceId == device.deviceId }
-            ?: cameraSlots.find { keyFrom(device) == it.key }
-            ?: return false
+        val slot = findSlotForDevice(cameraSlots, device) ?: return false
+        val intended = usbDevice
+        if (intended != null && intended.deviceId != device.deviceId) {
+            return false
+        }
         cameraKey = slot.key
         usbDevice = device
-        currentSlotIndex = cameraSlots.indexOf(slot).coerceAtLeast(0)
+        currentSlotIndex = slot.index
+        bindAssemblyToTargetDevice(device)
         return true
     }
 
@@ -201,9 +213,12 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
      * 插入设备时绑定：重连原路由、换插另一台摄像头、或首次绑定。
      */
     private fun bindAttachedDevice(device: UsbDevice) {
+        val intended = usbDevice
+        if (intended != null && intended.deviceId != device.deviceId && !routeDisconnected) {
+            return
+        }
         cameraSlots = listSlots(yuvc ?: return)
-        val slot = cameraSlots.find { it.device.deviceId == device.deviceId }
-            ?: cameraSlots.find { keyFrom(device) == it.key }
+        val slot = findSlotForDevice(cameraSlots, device)
             ?: run {
                 if (cameraSlots.isNotEmpty() && (cameraKey == null || routeDisconnected)) {
                     cameraSlots.first()
@@ -295,13 +310,14 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         return false
     }
 
-    private fun requestPermissionWhenSurfaceReady() {
+    private fun requestPermissionWhenSurfaceReady(force: Boolean = false) {
         if (!ensureCameraPermission()) return
         val device = usbDevice ?: return
         val y = yuvc ?: return
         val view = binding.cameraView ?: return
+        if (force) permissionRequestInFlight = false
         val requestOnce: () -> Unit = {
-            if (!permissionRequestInFlight && !isFinishing) {
+            if ((!permissionRequestInFlight || force) && !isFinishing) {
                 permissionRequestInFlight = true
                 y.ensureUsbMonitorRegistered()
                 y.requestPermission(device)
@@ -333,8 +349,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     /** 枚举设备并更新 cameraKey / usbDevice；无设备时可选显示占位 */
     private fun refreshCameraPresence(showPlaceholderWhenEmpty: Boolean = true) {
         cameraSlots = listSlots(yuvc ?: return)
-        val device = firstDevice(yuvc!!.usbDevice)
-        if (device == null) {
+        if (cameraSlots.isEmpty()) {
             cameraKey = null
             usbDevice = null
             if (showPlaceholderWhenEmpty && !isRoutePreviewing()) {
@@ -342,17 +357,11 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             }
             return
         }
-        val key = keyFrom(device) ?: run {
-            cameraKey = null
-            usbDevice = null
-            if (showPlaceholderWhenEmpty && !isRoutePreviewing()) {
-                showStatusHint("未检测到摄像头")
-            }
-            return
-        }
-        cameraKey = key
-        usbDevice = device
-        currentSlotIndex = cameraSlots.indexOfFirst { it.key == key }.coerceAtLeast(0)
+        val preserved = usbDevice?.let { findSlotForDevice(cameraSlots, it) }
+        val slot = preserved ?: cameraSlots.first()
+        cameraKey = slot.key
+        usbDevice = slot.device
+        currentSlotIndex = slot.index
         if (!routeDisconnected || isRoutePreviewing()) hideStatusHint()
     }
 
@@ -396,13 +405,33 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         startPreviewIfReady()
     }
 
+    /** 单预览页仅允许一路占用 [binding.cameraView]，切换前须卸掉其它路由 */
+    private fun detachAllRoutes(y: YUVC) {
+        y.assemblies.toList().forEach { assembly ->
+            assembly.mHandler?.stopPreview(false)
+            assembly.mHandler?.close()
+            y.remove(assembly.getCameraKey())
+        }
+    }
+
     /** 与「切换摄像头」相同：remove 后重新 add，避免 mergeOrAdd 残留坏状态 */
     private fun rebindCurrentRoute() {
         val key = cameraKey ?: return
         val y = yuvc ?: return
         applyResolutionGeneration++
-        y.remove(key)
+        detachAllRoutes(y)
         bindCurrentCamera()
+        usbDevice?.let { bindAssemblyToTargetDevice(it) }
+    }
+
+    /** 同型号多摄像头时，让 YUVC 按物理设备路径连接，而非 VID/PID 的第一个匹配项 */
+    private fun bindAssemblyToTargetDevice(device: UsbDevice) {
+        val key = keyFrom(device) ?: return
+        yuvc?.findAssembly(key)?.let { assembly ->
+            assembly.boundDeviceName = device.deviceName
+            assembly.boundDeviceId = device.deviceId
+            assembly.awaitingReconnect = false
+        }
     }
 
     /** 右下角状态提示，不遮挡预览画面 */
@@ -536,7 +565,9 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     // region 切换摄像头
     private fun switchToNextCameraOrPlaceholder() {
         applyResolutionGeneration++
-        cameraSlots = listSlots(yuvc ?: return)
+        permissionRequestInFlight = false
+        val y = yuvc ?: return
+        cameraSlots = listSlots(y)
         if (cameraSlots.isEmpty()) {
             cameraKey = null
             usbDevice = null
@@ -546,13 +577,21 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         routeDisconnected = false
         currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
         val slot = cameraSlots[currentSlotIndex]
-        cameraKey = slot.key
-        usbDevice = slot.device
         previewWidth = DEFAULT_W
         previewHeight = DEFAULT_H
-        rebindCurrentRoute()
-        requestPermissionWhenSurfaceReady()
-        Toast.makeText(this, "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}", Toast.LENGTH_SHORT).show()
+        detachAllRoutes(y)
+        binding.cameraView?.clearPreview()
+        cameraKey = slot.key
+        usbDevice = slot.device
+        bindCurrentCamera()
+        bindAssemblyToTargetDevice(slot.device)
+        requestPermissionWhenSurfaceReady(force = true)
+        scheduleApplyBestResolution(0)
+        Toast.makeText(
+            this,
+            "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}  ${slot.device.deviceName}",
+            Toast.LENGTH_SHORT,
+        ).show()
     }
     // endregion
 
