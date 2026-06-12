@@ -18,7 +18,6 @@ import android.widget.Toast;
 import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YDelay;
 import com.yujing.utils.YScreenUtil;
-import com.yujing.utils.YUtils;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.RecordDirOption;
 import com.yujing.uvc.YUVC;
@@ -33,13 +32,12 @@ import java.util.Map;
 
 public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     YUVC yuvc = null;
-    int cameraId1 = -1;
-    int cameraId2 = -1;
+    UsbDevice usbDevice1 = null;
+    UsbDevice usbDevice2 = null;
 
     private final Handler recordHandler = new Handler(Looper.getMainLooper());
     private final Map<Integer, Long> recordStartMs = new HashMap<>();
     private final Map<Integer, Runnable> recordTickTasks = new HashMap<>();
-    private final Map<Integer, String> recordOutputPaths = new HashMap<>();
 
     public MainActivityAutoTwo() {
         super(R.layout.activity_main2);
@@ -54,29 +52,31 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             finish();
         });
         if (!yuvc.getUsbDevice().isEmpty()) {
-            cameraId1 = yuvc.getUsbDevice().get(0).getProductId();
-            yuvc.add(cameraId1, binding.cameraSurfaceview1, data -> {
+            usbDevice1 = yuvc.getUsbDevice().get(0);
+            assert usbDevice1 != null;
+            yuvc.add(usbDevice1, binding.cameraSurfaceview1, data -> {
             });
             binding.btRestart1.setOnClickListener(v -> {
-                if (yuvc.isRestarting(cameraId1)) return;
-                yuvc.reStart(cameraId1);
+                if (yuvc.isRestarting(usbDevice1)) return;
+                yuvc.reStart(usbDevice1);
             });
-            binding.btStop1.setOnClickListener(v -> yuvc.onStop(cameraId1));
-            binding.btRecord1.setOnClickListener(v -> onRecordButtonClick(cameraId1));
+            binding.btStop1.setOnClickListener(v -> yuvc.onStop(usbDevice1));
+            binding.btRecord1.setOnClickListener(v -> onRecordButtonClick(usbDevice1));
         } else {
             binding.btRecord1.setEnabled(false);
         }
 
         if (yuvc.getUsbDevice().size() > 1) {
-            cameraId2 = yuvc.getUsbDevice().get(1).getProductId();
-            yuvc.add(cameraId2, binding.cameraSurfaceview2, data -> {
+            usbDevice2 = yuvc.getUsbDevice().get(1);
+            assert usbDevice2 != null;
+            yuvc.add(usbDevice2, binding.cameraSurfaceview2, data -> {
             });
             binding.btRestart2.setOnClickListener(v -> {
-                if (yuvc.isRestarting(cameraId2)) return;
-                yuvc.reStart(cameraId2);
+                if (yuvc.isRestarting(usbDevice2)) return;
+                yuvc.reStart(usbDevice2);
             });
-            binding.btStop2.setOnClickListener(v -> yuvc.onStop(cameraId2));
-            binding.btRecord2.setOnClickListener(v -> onRecordButtonClick(cameraId2));
+            binding.btStop2.setOnClickListener(v -> yuvc.onStop(usbDevice2));
+            binding.btRecord2.setOnClickListener(v -> onRecordButtonClick(usbDevice2));
         } else {
             binding.btRecord2.setEnabled(false);
         }
@@ -88,7 +88,6 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         }
 
         yuvc.autoRestart();
-
         YDelay.run(1000 * 10, () -> {
             for (Assembly item : yuvc.getAssemblies())
                 if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
@@ -111,15 +110,20 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         super.onResume();
         applyImmersiveMode();
     }
-    private void onRecordButtonClick(int cameraId) {
-        if (yuvc.isRecording(cameraId) || yuvc.hasPendingRecording(cameraId)) {
-            stopRecordAndSave(cameraId);
+
+    private void onRecordButtonClick(int vId, int pId) {
+        if (yuvc.isRecording(vId, pId) || yuvc.hasPendingRecording(vId, pId)) {
+            stopRecordAndSave(vId, pId);
             return;
         }
-        showRecordStartDialog(cameraId);
+        showRecordStartDialog(vId, pId);
     }
 
-    private void showRecordStartDialog(int cameraId) {
+    private void onRecordButtonClick(UsbDevice usbDevice) {
+        onRecordButtonClick(usbDevice.getDeviceId(), usbDevice.getProductId());
+    }
+
+    private void showRecordStartDialog(int vId, int pId) {
         List<RecordDirOption> dirs = YUVC.getRecordDirectoryOptions(this);
         if (dirs.isEmpty()) {
             Toast.makeText(this, "没有可写的保存目录", Toast.LENGTH_SHORT).show();
@@ -146,51 +150,49 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
                 return;
             }
             dialog.dismiss();
-            beginRecording(cameraId, outFile.getAbsolutePath());
+            beginRecording(vId, pId, outFile.getAbsolutePath());
         });
         dialog.show();
     }
 
-    private void beginRecording(int cameraId, String outputPath) {
-        recordOutputPaths.put(cameraId, outputPath);
+    private void beginRecording(int vId, int pId, String outputPath) {
         YUVCRecordListener listener = new YUVCRecordListener() {
             @Override
             public void onStartRecording() {
-                startRecordDurationUi(cameraId);
+                startRecordDurationUi(vId, pId);
             }
 
             @Override
             public void onStopRecording(String path) {
-                onRecordFinished(cameraId, path, null);
+                onRecordFinished(vId, pId, path, null);
             }
 
             @Override
             public void onError(Exception e) {
-                onRecordFinished(cameraId, null, e);
+                onRecordFinished(vId, pId, null, e);
             }
         };
-        boolean started = yuvc.startRecording(cameraId, outputPath, listener);
-        setRecordButtonText(cameraId, "结束录制");
+        boolean started = yuvc.startRecording(vId, pId, outputPath, listener);
+        setRecordButtonText(vId, pId, "结束录制");
         if (!started) {
-            startRecordDurationUi(cameraId);
+            startRecordDurationUi(vId, pId);
             Toast.makeText(this, "等待摄像头就绪，连接后自动开始录制", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void stopRecordAndSave(int cameraId) {
-        boolean pending = yuvc.hasPendingRecording(cameraId);
-        boolean recording = yuvc.isRecording(cameraId);
-        yuvc.stopRecording(cameraId);
+    private void stopRecordAndSave(int vId, int pId) {
+        boolean pending = yuvc.hasPendingRecording(vId, pId);
+        boolean recording = yuvc.isRecording(vId, pId);
+        yuvc.stopRecording(vId, pId);
         if (pending && !recording) {
-            onRecordFinished(cameraId, null, null);
+            onRecordFinished(vId, pId, null, null);
             Toast.makeText(this, "已取消录制", Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void onRecordFinished(int cameraId, String outputPath, Exception error) {
-        stopRecordDurationUi(cameraId);
-        setRecordButtonText(cameraId, "录制视频");
-        recordOutputPaths.remove(cameraId);
+    private void onRecordFinished(int vId, int pId, String outputPath, Exception error) {
+        stopRecordDurationUi(vId, pId);
+        setRecordButtonText(vId, pId, "录制视频");
         if (error != null) {
             Toast.makeText(this, "录制失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
             return;
@@ -200,20 +202,20 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         }
     }
 
-    private void startRecordDurationUi(int cameraId) {
-        TextView tv = getRecordDurationView(cameraId);
+    private void startRecordDurationUi(int vId, int pId) {
+        TextView tv = getRecordDurationView(vId, pId);
         if (tv == null) return;
-        stopRecordDurationUi(cameraId);
-        recordStartMs.put(cameraId, SystemClock.elapsedRealtime());
+        stopRecordDurationUi(vId, pId);
+        recordStartMs.put(vId + pId, SystemClock.elapsedRealtime());
         tv.setVisibility(View.VISIBLE);
         tv.setText("00:00");
         Runnable tick = new Runnable() {
             @Override
             public void run() {
-                Long start = recordStartMs.get(cameraId);
-                TextView durationView = getRecordDurationView(cameraId);
+                Long start = recordStartMs.get(vId + pId);
+                TextView durationView = getRecordDurationView(vId, pId);
                 if (start == null || durationView == null) return;
-                if (!yuvc.isRecording(cameraId) && !yuvc.hasPendingRecording(cameraId)) {
+                if (!yuvc.isRecording(vId, pId) && !yuvc.hasPendingRecording(vId, pId)) {
                     return;
                 }
                 long sec = (SystemClock.elapsedRealtime() - start) / 1000;
@@ -221,44 +223,43 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
                 recordHandler.postDelayed(this, 1000);
             }
         };
-        recordTickTasks.put(cameraId, tick);
+        recordTickTasks.put(vId + pId, tick);
         recordHandler.post(tick);
     }
 
-    private void stopRecordDurationUi(int cameraId) {
-        Runnable tick = recordTickTasks.remove(cameraId);
+    private void stopRecordDurationUi(int vId, int pId) {
+        Runnable tick = recordTickTasks.remove(vId + pId);
         if (tick != null) {
             recordHandler.removeCallbacks(tick);
         }
-        recordStartMs.remove(cameraId);
-        TextView tv = getRecordDurationView(cameraId);
+        TextView tv = getRecordDurationView(vId, pId);
         if (tv != null) {
             tv.setVisibility(View.GONE);
         }
     }
 
-    private void setRecordButtonText(int cameraId, String text) {
-        Button btn = getRecordButton(cameraId);
+    private void setRecordButtonText(int vId, int pId, String text) {
+        Button btn = getRecordButton(vId, pId);
         if (btn != null) {
             btn.setText(text);
         }
     }
 
-    private Button getRecordButton(int cameraId) {
-        if (cameraId == cameraId1) {
+    private Button getRecordButton(int vId, int pId) {
+        if (vId == usbDevice1.getVendorId() && pId == usbDevice1.getProductId()) {
             return binding.btRecord1;
         }
-        if (cameraId == cameraId2) {
+        if (vId == usbDevice2.getVendorId() && pId == usbDevice2.getProductId()) {
             return binding.btRecord2;
         }
         return null;
     }
 
-    private TextView getRecordDurationView(int cameraId) {
-        if (cameraId == cameraId1) {
+    private TextView getRecordDurationView(int vId, int pId) {
+        if (vId == usbDevice1.getVendorId() && pId == usbDevice1.getProductId()) {
             return binding.tvRecordTime1;
         }
-        if (cameraId == cameraId2) {
+        if (vId == usbDevice2.getVendorId() && pId == usbDevice2.getProductId()) {
             return binding.tvRecordTime2;
         }
         return null;

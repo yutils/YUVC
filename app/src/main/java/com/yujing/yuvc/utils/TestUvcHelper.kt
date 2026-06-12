@@ -6,7 +6,6 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import com.serenegiant.usb.Size
 import com.yujing.uvc.CameraKey
-import com.yujing.uvc.CameraKey.Companion.from
 import com.yujing.uvc.YUVC
 
 /** 测试页共用：设备列表、CameraKey、文案 */
@@ -21,7 +20,7 @@ object TestUvcHelper {
     fun listSlots(yuvc: YUVC): List<CameraSlot> {
         return yuvc.usbDevice
             .filterNotNull()
-            .mapIndexed { index, device -> CameraSlot(device, from(device), index) }
+            .mapIndexed { index, device -> CameraSlot(device, CameraKey(device.vendorId, device.productId), index) }
     }
 
     fun firstDevice(list: MutableList<out UsbDevice?>?): UsbDevice? {
@@ -33,7 +32,7 @@ object TestUvcHelper {
     }
 
     fun keyFrom(device: UsbDevice?): CameraKey? {
-        return if (device == null) null else from(device)
+        return if (device == null) null else CameraKey(device.vendorId, device.productId)
     }
 
     fun deviceInfo(device: UsbDevice?): String {

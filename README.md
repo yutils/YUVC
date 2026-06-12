@@ -89,8 +89,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         yuvc = YUVC(this)
         if (yuvc.usbDevice.isNotEmpty()) {
-            val dev = yuvc.usbDevice[0]!!
-            yuvc.add(dev.productId, findViewById(R.id.camera_view))
+            yuvc.add(yuvc.usbDevice[0]!!, findViewById(R.id.camera_view))
             yuvc.autoRestart()
         }
     }
@@ -117,8 +116,7 @@ class MainActivity : AppCompatActivity() {
 ```java
 yuvc = new YUVC(this);
 if (!yuvc.getUsbDevice().isEmpty()) {
-    int pid = yuvc.getUsbDevice().get(0).getProductId();
-    yuvc.add(pid, textureView);
+    yuvc.add(yuvc.getUsbDevice().get(0), textureView);
     yuvc.autoRestart();
 }
 // onStart / onStop / onDestroy 中同样调用 yuvc.onStart() / onStop() / onDestroy()
@@ -167,7 +165,6 @@ gradlew :app:assembleDebug
 ## 注意事项（必读）
 
 1. **生命周期**：`onStart` / `onStop` / `onDestroy` 必须与 Activity 同步；`onStop` 会注销 USB 监视器，返回页面后需再 `onStart()`。
-2. **多路同 PID 摄像头**：必须使用 `CameraKey(vendorId, productId)`，不能只用 `productId`。
 3. **帧回调线程**：`YUVCListener`、`BitmapListener` 在后台协程执行，更新 UI 请 `runOnUiThread`。
 4. **Bitmap 回调**：每帧转 Bitmap CPU 开销大，人脸识别等场景可设 `YUVCConfig.useRenderScriptForBitmap = true`。
 5. **双路摄像头**：默认不录外置麦克风（`recordAudioEnabled = false`），避免编码压力过大。

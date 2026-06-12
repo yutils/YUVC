@@ -55,8 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * ## 最简用法（与历史版本兼容）
  * ```kotlin
  * val yuvc = YUVC(activity)
- * val pid = yuvc.usbDevice[0].productId
- * yuvc.add(pid, textureView)
+ * yuvc.add(yuvc.usbDevice[0], textureView)
  * // 生命周期必须与 Activity 同步：
  * yuvc.onStart()   // onStart
  * yuvc.onStop()    // onStop
@@ -260,19 +259,30 @@ class YUVC {
         mergeOrAdd(assembly) { initCamera(it) }
     }
 
-    /** 仅 productId + 预览视图，分辨率默认 640×480（见 [Assembly]） */
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?) {
-        add(CameraKey.legacy(pId), mCameraView, null, null, null)
+    fun add(vId: Int, pId: Int, mCameraView: UVCCameraTextureView?) {
+        add(CameraKey(vId, pId), mCameraView, null, null, null)
     }
 
-    /** 仅 productId + NV21 帧回调 */
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?, yUvcListener: YUVCListener?) {
-        add(CameraKey.legacy(pId), mCameraView, yUvcListener, null, null)
+    fun add(vId: Int, pId: Int, mCameraView: UVCCameraTextureView?, yUvcListener: YUVCListener?) {
+        add(CameraKey(vId, pId), mCameraView, yUvcListener, null, null)
     }
 
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?, width: Int, height: Int, bitmapYListener: BitmapListener?) {
+    fun add(vId: Int, pId: Int, mCameraView: UVCCameraTextureView?, width: Int, height: Int, bitmapYListener: BitmapListener?) {
         val cam = YUVCCameraConfig.defaults().setPreviewSize(width, height)
-        add(CameraKey.legacy(pId), mCameraView, null, bitmapYListener, cam)
+        add(CameraKey(vId, pId), mCameraView, null, bitmapYListener, cam)
+    }
+
+    fun add(usbDevice: UsbDevice, mCameraView: UVCCameraTextureView?) {
+        add(CameraKey(usbDevice.vendorId, usbDevice.productId), mCameraView, null, null, null)
+    }
+
+    fun add(usbDevice: UsbDevice, mCameraView: UVCCameraTextureView?, yUvcListener: YUVCListener?) {
+        add(CameraKey(usbDevice.vendorId, usbDevice.productId), mCameraView, yUvcListener, null, null)
+    }
+
+    fun add(usbDevice: UsbDevice, mCameraView: UVCCameraTextureView?, width: Int, height: Int, bitmapYListener: BitmapListener?) {
+        val cam = YUVCCameraConfig.defaults().setPreviewSize(width, height)
+        add(CameraKey(usbDevice.vendorId, usbDevice.productId), mCameraView, null, bitmapYListener, cam)
     }
 
     /** 指定 vendorId + productId，避免同型号多摄像头冲突 */
@@ -281,9 +291,9 @@ class YUVC {
         vendorId: Int,
         productId: Int,
         mCameraView: UVCCameraTextureView?,
-        yUvcListener: YUVCListener? = null,
-        bitmapYListener: BitmapListener? = null,
-        cameraConfig: YUVCCameraConfig? = null,
+        yUvcListener: YUVCListener?,
+        bitmapYListener: BitmapListener?,
+        cameraConfig: YUVCCameraConfig?,
     ) {
         add(CameraKey(vendorId, productId), mCameraView, yUvcListener, bitmapYListener, cameraConfig)
     }
@@ -352,8 +362,8 @@ class YUVC {
 
     /** 设置预览视图的 Surface 回调（会与库内部回调合并，请勿再对 View 直接 [UVCCameraTextureView.setCallback]）。 */
     @JvmOverloads
-    fun setCameraViewCallback(pId: Int, callback: CameraViewInterface.Callback?) {
-        setCameraViewCallback(CameraKey.legacy(pId), callback)
+    fun setCameraViewCallback(vId: Int, pId: Int, callback: CameraViewInterface.Callback?) {
+        setCameraViewCallback(CameraKey(vId, pId), callback)
     }
 
     fun setCameraViewCallback(key: CameraKey, callback: CameraViewInterface.Callback?) {
@@ -575,17 +585,16 @@ class YUVC {
     //   onStop()  -> Activity.onStop（会 unregister USB）
     //   onDestroy() -> Activity.onDestroy（释放全部资源）
 
-    /** 运行时替换 NV21 监听（仅 productId 路由） */
-    fun setListener(pId: Int, yUvcListener: YUVCListener?) {
-        findAssembly(CameraKey.legacy(pId))?.yuvcListener = yUvcListener
+    fun setListener(vId: Int, pId: Int, yUvcListener: YUVCListener?) {
+        findAssembly(CameraKey(vId, pId))?.yuvcListener = yUvcListener
     }
 
     fun setListener(key: CameraKey, yUvcListener: YUVCListener?) {
         findAssembly(key)?.yuvcListener = yUvcListener
     }
 
-    fun setListener(pId: Int, width: Int, height: Int, bitmapYListener: BitmapListener?) {
-        val a = findAssembly(CameraKey.legacy(pId)) ?: return
+    fun setListener(pId: Int, vId: Int, width: Int, height: Int, bitmapYListener: BitmapListener?) {
+        val a = findAssembly(CameraKey(pId, vId)) ?: return
         a.bitmapYListener = bitmapYListener
         // 不再用 w/h 覆盖 assembly.width/height，避免 BitmapListener 传入旧尺寸
         // 导致后续帧用错误宽高生成 Bitmap/触发 nv21ToBitmap 越界。
@@ -675,13 +684,18 @@ class YUVC {
         previewResumeRunnables.clear()
     }
 
-    /** 停止单路预览并 [close] Handler，不 remove 注册信息 */
-    fun onStop(pId: Int) = onStop(pId, -1)
+    fun onStop(usbDevice: UsbDevice) {
+        val key = CameraKey(usbDevice.vendorId, usbDevice.productId)
+        onStop(key)
+    }
 
-    /** vendorId 小于 0 时按 legacy productId 匹配 */
-    fun onStop(pId: Int, vendorId: Int) {
+    fun onStop(vId: Int, pId: Int) {
+        val key = CameraKey(vId, pId)
+        onStop(key)
+    }
+
+    fun onStop(key: CameraKey) {
         try {
-            val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
             stopRecording(key)
             findAssembly(key)?.mHandler?.close()
         } catch (t: Throwable) {
@@ -739,26 +753,26 @@ class YUVC {
     // region 状态查询（须在摄像头已 add 且尽量在 onStart 之后调用）
 
     /** Handler 是否已 open（USB 已授权并连接） */
-    fun isOpened(pId: Int): Boolean = isOpened(CameraKey.legacy(pId))
+    fun isOpened(vId: Int, pId: Int): Boolean = isOpened(CameraKey(vId, pId))
 
     fun isOpened(key: CameraKey): Boolean = findAssembly(key)?.mHandler?.isOpened == true
 
-    fun isPreviewing(pId: Int): Boolean = isPreviewing(CameraKey.legacy(pId))
+    fun isPreviewing(vId: Int, pId: Int): Boolean = isPreviewing(CameraKey(vId, pId))
 
     fun isPreviewing(key: CameraKey): Boolean = findAssembly(key)?.mHandler?.isPreviewing == true
 
-    fun isRunSuccess(pId: Int): Boolean = findAssembly(CameraKey.legacy(pId))?.runSuccess == true
+    fun isRunSuccess(vId: Int, pId: Int): Boolean = findAssembly(CameraKey(vId, pId))?.runSuccess == true
 
     fun isRunSuccess(key: CameraKey): Boolean = findAssembly(key)?.runSuccess == true
 
-    fun getPreviewSize(pId: Int): IntArray? = getPreviewSize(CameraKey.legacy(pId))
+    fun getPreviewSize( vId: Int,pId: Int): IntArray? = getPreviewSize(CameraKey(vId, pId))
 
     fun getPreviewSize(key: CameraKey): IntArray? {
         val h = findAssembly(key)?.mHandler ?: return null
         return intArrayOf(h.width, h.height)
     }
 
-    fun getAssemblyState(pId: Int): YUVCAssemblyState? = getAssemblyState(CameraKey.legacy(pId))
+    fun getAssemblyState(vId: Int, pId: Int): YUVCAssemblyState? = getAssemblyState(CameraKey(vId, pId))
 
     fun getAssemblyState(key: CameraKey): YUVCAssemblyState? {
         val a = findAssembly(key) ?: return null
@@ -776,18 +790,18 @@ class YUVC {
     }
 
     /** 预览渲染帧率（无 TextureView 时为 0） */
-    fun getPreviewFps(pId: Int): Float = getPreviewFps(CameraKey.legacy(pId))
+    fun getPreviewFps(vId: Int, pId: Int): Float = getPreviewFps(CameraKey(vId, pId))
 
     fun getPreviewFps(key: CameraKey): Float {
         val view = findAssembly(key)?.mUVCCameraView as? UVCCameraTextureView ?: return 0f
         return view.fps
     }
 
-    fun getSupportedSizeJson(pId: Int): String? = getSupportedSizeJson(CameraKey.legacy(pId))
+    fun getSupportedSizeJson(vId: Int, pId: Int): String? = getSupportedSizeJson(CameraKey(vId, pId))
 
     fun getSupportedSizeJson(key: CameraKey): String? = findAssembly(key)?.mHandler?.supportedSize
 
-    fun getSupportedSizeList(pId: Int): List<Size>? = getSupportedSizeList(CameraKey.legacy(pId))
+    fun getSupportedSizeList(vId: Int, pId: Int): List<Size>? = getSupportedSizeList(CameraKey(vId, pId))
 
     @Suppress("RETURN_TYPE_MISMATCH_ON_OVERRIDE")
     fun getSupportedSizeList(key: CameraKey): List<Size>? =
@@ -810,9 +824,11 @@ class YUVC {
         private const val RESTART_CONNECT_INITIAL_DELAY_MS = 150L
         private const val RESTART_CONNECT_POLL_MS = 50L
         private const val RESTART_CONNECT_MAX_ATTEMPTS = 30
+
         /** close 后 mUVCCamera 会先置 null，但 libusb release 可能仍在进行 */
         private const val RESTART_USB_SETTLE_MS = 500L
         private const val PREVIEW_SURFACE_DEBOUNCE_MS = 300L
+
         /** 沉浸式/工具栏布局稳定后再补绑预览 */
         private const val PREVIEW_LAYOUT_SETTLE_MS = 600L
         private val VIDEO_NAME_FORMAT = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
@@ -905,8 +921,8 @@ class YUVC {
 
     /** 使用预览视图截屏保存 PNG（需已连接并预览） */
     @JvmOverloads
-    fun captureStill(pId: Int, outputPath: String? = null, listener: YUVCPhotoListener? = null) {
-        captureStill(CameraKey.legacy(pId), outputPath, listener)
+    fun captureStill(vId: Int, pId: Int, outputPath: String? = null, listener: YUVCPhotoListener? = null) {
+        captureStill(CameraKey(vId, pId), outputPath, listener)
     }
 
     @JvmOverloads
@@ -994,38 +1010,38 @@ class YUVC {
 
     // region 图像调节（依赖 UVCCamera PU_*，仅部分设备支持；须已 open）
 
-    fun isControlSupported(pId: Int, flag: Int): Boolean =
-        isControlSupported(CameraKey.legacy(pId), flag)
+    fun isControlSupported(vId: Int, pId: Int, flag: Int): Boolean =
+        isControlSupported(CameraKey(vId, pId), flag)
 
     fun isControlSupported(key: CameraKey, flag: Int): Boolean =
         findAssembly(key)?.mHandler?.checkSupportFlag(flag.toLong()) == true
 
-    fun getBrightness(pId: Int): Int = getBrightness(CameraKey.legacy(pId))
+    fun getBrightness(vId: Int, pId: Int): Int = getBrightness(CameraKey(vId, pId))
 
     fun getBrightness(key: CameraKey): Int =
         findAssembly(key)?.mHandler?.getValue(UVCCamera.PU_BRIGHTNESS) ?: 0
 
-    fun setBrightness(pId: Int, value: Int): Int = setBrightness(CameraKey.legacy(pId), value)
+    fun setBrightness(vId: Int, pId: Int, value: Int): Int = setBrightness(CameraKey(vId, pId), value)
 
     fun setBrightness(key: CameraKey, value: Int): Int =
         findAssembly(key)?.mHandler?.setValue(UVCCamera.PU_BRIGHTNESS, value) ?: value
 
-    fun getContrast(pId: Int): Int = getContrast(CameraKey.legacy(pId))
+    fun getContrast(vId: Int, pId: Int): Int = getContrast(CameraKey(vId, pId))
 
     fun getContrast(key: CameraKey): Int =
         findAssembly(key)?.mHandler?.getValue(UVCCamera.PU_CONTRAST) ?: 0
 
-    fun setContrast(pId: Int, value: Int): Int = setContrast(CameraKey.legacy(pId), value)
+    fun setContrast(vId: Int, pId: Int, value: Int): Int = setContrast(CameraKey(vId, pId), value)
 
     fun setContrast(key: CameraKey, value: Int): Int =
         findAssembly(key)?.mHandler?.setValue(UVCCamera.PU_CONTRAST, value) ?: value
 
-    fun resetBrightness(pId: Int): Int = resetBrightness(CameraKey.legacy(pId))
+    fun resetBrightness(vId: Int, pId: Int): Int = resetBrightness(CameraKey(vId, pId))
 
     fun resetBrightness(key: CameraKey): Int =
         findAssembly(key)?.mHandler?.resetValue(UVCCamera.PU_BRIGHTNESS) ?: 0
 
-    fun resetContrast(pId: Int): Int = resetContrast(CameraKey.legacy(pId))
+    fun resetContrast(vId: Int, pId: Int): Int = resetContrast(CameraKey(vId, pId))
 
     fun resetContrast(key: CameraKey): Int =
         findAssembly(key)?.mHandler?.resetValue(UVCCamera.PU_CONTRAST) ?: 0
@@ -1033,8 +1049,8 @@ class YUVC {
     /**
      * 预览镜像：0 正常，1 水平，2 垂直，3 双向（修改 TextureView scale）。
      */
-    fun setMirror(pId: Int, mirrorMode: Int) {
-        val a = findAssembly(CameraKey.legacy(pId)) ?: return
+    fun setMirror(vId: Int, pId: Int, mirrorMode: Int) {
+        val a = findAssembly(CameraKey(vId, pId)) ?: return
         a.mirrorMode = mirrorMode
         applyMirror(a)
     }
@@ -1077,17 +1093,17 @@ class YUVC {
     // startRecording 若尚未 open 会返回 false 并内部排队，连接成功后自动开始
     // 使用 YUVC.buildRecordFile / getRecordDirectoryOptions 生成路径
 
-    fun isRecording(pId: Int): Boolean = isRecording(CameraKey.legacy(pId))
+    fun isRecording(vId: Int, pId: Int): Boolean = isRecording(CameraKey(vId, pId))
 
     fun isRecording(key: CameraKey): Boolean = findAssembly(key)?.mHandler?.isRecording == true
 
-    fun hasPendingRecording(pId: Int): Boolean = hasPendingRecording(CameraKey.legacy(pId))
+    fun hasPendingRecording(vId: Int, pId: Int): Boolean = hasPendingRecording(CameraKey(vId, pId))
 
     fun hasPendingRecording(key: CameraKey): Boolean = pendingRecords.containsKey(keyStr(key))
 
     @JvmOverloads
-    fun startRecording(pId: Int, outputPath: String, listener: YUVCRecordListener? = null): Boolean =
-        startRecording(CameraKey.legacy(pId), outputPath, listener)
+    fun startRecording(vId: Int, pId: Int, outputPath: String, listener: YUVCRecordListener? = null): Boolean =
+        startRecording(CameraKey(vId, pId), outputPath, listener)
 
     @JvmOverloads
     fun startRecording(key: CameraKey, outputPath: String, listener: YUVCRecordListener? = null): Boolean {
@@ -1104,7 +1120,7 @@ class YUVC {
         return true
     }
 
-    fun stopRecording(pId: Int) = stopRecording(CameraKey.legacy(pId))
+    fun stopRecording(vId: Int, pId: Int) = stopRecording(CameraKey(vId, pId))
 
     fun stopRecording(key: CameraKey) {
         cancelPendingRecording(key)
@@ -1192,17 +1208,27 @@ class YUVC {
         }
     }
 
-    fun reStart(pId: Int) = reStart(CameraKey.legacy(pId))
+    fun reStart(vId: Int, pId: Int) = reStart(CameraKey(vId, pId))
 
-    fun reStart(pId: Int, vendorId: Int) {
-        val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
-        reStart(key)
+    fun reStart(device: UsbDevice) {
+        reStart(CameraKey(device.vendorId, device.productId))
     }
 
-    fun isRestarting(pId: Int): Boolean = isRestarting(CameraKey.legacy(pId))
+    fun reStartAll() {
+        usbDevice.forEach {
+            it?.let {
+                reStart(it.vendorId, it.productId)
+            }
+        }
+    }
+
+    fun isRestarting(vId: Int, pId: Int): Boolean = isRestarting(CameraKey(vId, pId))
 
     fun isRestarting(key: CameraKey): Boolean =
         restartingKeys[keyStr(key)]?.get() == true
+
+    fun isRestarting(usbDevice: UsbDevice): Boolean =
+        restartingKeys[keyStr(CameraKey(usbDevice.vendorId, usbDevice.productId))]?.get() == true
 
     private fun tryBeginRestart(key: CameraKey): Boolean {
         val flag = restartingKeys.getOrPut(keyStr(key)) { AtomicBoolean(false) }
@@ -1211,6 +1237,10 @@ class YUVC {
 
     private fun endRestart(key: CameraKey) {
         restartingKeys[keyStr(key)]?.set(false)
+    }
+
+    private fun endRestart(usbDevice: UsbDevice) {
+        restartingKeys[keyStr(CameraKey(usbDevice.vendorId, usbDevice.productId))]?.set(false)
     }
 
     private fun scheduleRestartUnlock(key: CameraKey) {
@@ -1309,7 +1339,7 @@ class YUVC {
         return findAssembly(key)?.runSuccess == true
     }
 
-    fun remove(pId: Int) = remove(CameraKey.legacy(pId))
+    fun remove(vId: Int, pId: Int) = remove(CameraKey(vId, pId))
 
     fun remove(key: CameraKey) {
         endRestart(key)
@@ -1464,7 +1494,7 @@ class YUVC {
     private fun keyStr(key: CameraKey): String =
         if (key.vendorId < 0) "p${key.productId}" else "v${key.vendorId}_p${key.productId}"
 
-    fun findAssembly(pId: Int): Assembly? = findAssembly(CameraKey.legacy(pId))
+    fun findAssembly(vId: Int, pId: Int): Assembly? = findAssembly(CameraKey(vId, pId))
 
     fun findAssembly(key: CameraKey): Assembly? {
         for (item in assemblies) {
@@ -1580,7 +1610,7 @@ class YUVC {
     }
 
     private fun vidPidMatches(assembly: Assembly, device: UsbDevice): Boolean =
-        CameraKey.from(device).let { key ->
+        CameraKey(device.vendorId, device.productId).let { key ->
             if (assembly.vendorId < 0) device.productId == assembly.pId
             else key.vendorId == assembly.vendorId && key.productId == assembly.pId
         }
@@ -1820,6 +1850,5 @@ class YUVC {
                 }
             }
         }
-
     // endregion
 }

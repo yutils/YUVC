@@ -87,8 +87,8 @@ val yuvc = YUVC(config)
 
 ```kotlin
 // 方式 A：仅 productId（单摄像头、旧项目）
-val pid = yuvc.usbDevice.firstOrNull()?.productId ?: return
-yuvc.add(pid, binding.cameraView)
+val usbDevice = yuvc.usbDevice.firstOrNull()?: return
+yuvc.add(usbDevice, binding.cameraView)
 
 // 方式 B：vendorId + productId（多路同型号必用）
 val dev = yuvc.usbDevice.firstOrNull() ?: return
@@ -97,12 +97,12 @@ val camCfg = YUVCCameraConfig.defaults().setPreviewSize(1280, 720)
 yuvc.add(key, binding.cameraView, yuvListener = null, bitmapYListener = null, camCfg)
 
 // 方式 C：NV21 回调
-yuvc.add(pid, binding.cameraView) { nv21: ByteArray ->
+yuvc.add(usbDevice, binding.cameraView) { nv21: ByteArray ->
     // 非主线程！不要直接改 UI
 }
 
 // 方式 D：Bitmap 回调（人脸识别）
-yuvc.add(pid, binding.cameraView, 640, 480) { bitmap ->
+yuvc.add(usbDevice, binding.cameraView, 640, 480) { bitmap ->
     // 非主线程
 }
 
@@ -237,6 +237,7 @@ Attach 时已对已注册路由自动 `requestPermission`；手动点击申请�
 YUVC yuvc = new YUVC(this);
 Assembly assembly = new Assembly();
 assembly.pId = device.getProductId();
+assembly.vendorId = item.getVendorId();
 assembly.mUVCCameraView = textureView;
 assembly.bitmapYListener = bitmap -> { /* 后台线程 */ };
 yuvc.add(assembly);

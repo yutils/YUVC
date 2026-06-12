@@ -87,8 +87,7 @@ class Assembly {
 
     internal var previewWillReleaseListener: UVCCameraTextureView.OnPreviewSurfaceWillReleaseListener? = null
 
-    fun getCameraKey(): CameraKey =
-        if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
+    fun getCameraKey(): CameraKey = CameraKey(vendorId, pId)
 
     fun applyConfig(config: YUVCCameraConfig?) {
         if (config == null) return
