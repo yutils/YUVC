@@ -73,9 +73,13 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     private var cameraSlots: List<CameraSlot> = emptyList()
     private var currentSlotIndex = 0
 
-    // 默认分辨率见 DEFAULT_W/H；如摄像头不支持则由 applyBestResolution 自动校准
+    // 当前预览分辨率；打开页面默认 DEFAULT_W/H
     private var previewWidth: Int = DEFAULT_W
     private var previewHeight: Int = DEFAULT_H
+
+    /** 用户手动切换过分辨率后，本 Activity 存活期间保持该偏好（拔插/重连仍优先使用） */
+    private var userPreferredWidth: Int? = null
+    private var userPreferredHeight: Int? = null
 
     private var segmentedRecordSession: SegmentedRecordSession? = null
     private var recordingStartMs: Long = 0L
@@ -187,7 +191,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
                 scheduleApplyBestResolution(attempt + 1)
                 return@postDelayed
             }
-            applyBestResolution()
+            applyPreferredResolution()
         }, 400L + attempt * 300L)
     }
 
@@ -255,10 +259,6 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         cameraKey = slot.key
         usbDevice = slot.device
         currentSlotIndex = cameraSlots.indexOf(slot).coerceAtLeast(0)
-        if (switchedDevice || previousKey != slot.key) {
-            previewWidth = DEFAULT_W
-            previewHeight = DEFAULT_H
-        }
         routeDisconnected = false
         rebindCurrentRoute()
         requestPermissionWhenSurfaceReady()
@@ -465,12 +465,13 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     }
 
     /**
-     * 默认目标 1920x1080；若当前摄像头不支持，则切换到它支持的最大分辨率。
-     * 须在 onConnect 且 supportedSizeList 就绪后调用。
+     * 连接就绪后应用目标分辨率：
+     * - 未手动切换过：默认 1280×720（不支持则取设备最大）
+     * - 已手动切换过：优先用户选择；不支持则回落 1280×720（再不支持则取最大）
      *
      * 与手动「切换分辨率」相同，走 [YUVC.setCameraConfig] 重建预览，避免热插拔时 remove+add 竞态黑屏。
      */
-    private fun applyBestResolution() {
+    private fun applyPreferredResolution() {
         val key = cameraKey ?: return
         val y = yuvc ?: return
         val raw = y.getSupportedSizeList(key) ?: return
@@ -482,25 +483,54 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
                     .thenByDescending { it.width }
                     .thenByDescending { it.height }
             )
-        val best = sortedDesc.firstOrNull { it.width == DEFAULT_W && it.height == DEFAULT_H }
-            ?: sortedDesc.first()
+        val (target, fellBackFromUserPreference) = resolveTargetSize(sortedDesc)
         val current = y.getPreviewSize(key)
-        if (current != null && current[0] == best.width && current[1] == best.height) {
-            previewWidth = best.width
-            previewHeight = best.height
+        if (current != null && current[0] == target.width && current[1] == target.height) {
+            previewWidth = target.width
+            previewHeight = target.height
             return
         }
-        previewWidth = best.width
-        previewHeight = best.height
-        val cfg = defaults().setPreviewSize(best.width, best.height)
+        previewWidth = target.width
+        previewHeight = target.height
+        val cfg = defaults().setPreviewSize(target.width, target.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
         applyingResolution = true
         try {
             y.setCameraConfig(key, cfg, true)
+            if (fellBackFromUserPreference) {
+                val prefW = userPreferredWidth
+                val prefH = userPreferredHeight
+                if (prefW != null && prefH != null) {
+                    Toast.makeText(
+                        this,
+                        "当前摄像头不支持 ${prefW}×${prefH}，已切换为 ${target.width}×${target.height}",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                }
+            }
         } finally {
             binding.cameraView.postDelayed({ applyingResolution = false }, 800)
         }
+    }
+
+    private data class ResolvedSize(val size: Size, val fellBackFromUserPreference: Boolean)
+
+    private fun resolveTargetSize(sortedDesc: List<Size>): ResolvedSize {
+        val prefW = userPreferredWidth
+        val prefH = userPreferredHeight
+        if (prefW != null && prefH != null) {
+            sortedDesc.firstOrNull { it.width == prefW && it.height == prefH }?.let {
+                return ResolvedSize(it, false)
+            }
+            sortedDesc.firstOrNull { it.width == DEFAULT_W && it.height == DEFAULT_H }?.let {
+                return ResolvedSize(it, true)
+            }
+            return ResolvedSize(sortedDesc.first(), true)
+        }
+        val best = sortedDesc.firstOrNull { it.width == DEFAULT_W && it.height == DEFAULT_H }
+            ?: sortedDesc.first()
+        return ResolvedSize(best, false)
     }
 
     private fun showSettingsMenu(anchor: View) {
@@ -560,12 +590,20 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     private fun applyResolution(size: Size) {
         val key = cameraKey ?: return
         val y = yuvc ?: return
+        applyResolutionGeneration++
+        userPreferredWidth = size.width
+        userPreferredHeight = size.height
         previewWidth = size.width
         previewHeight = size.height
         val cfg = defaults().setPreviewSize(size.width, size.height)
         cfg.previewFormat = UVCCamera.FRAME_FORMAT_MJPEG
         cfg.bandwidthFactor = 0.5f
-        y.setCameraConfig(key, cfg, true)
+        applyingResolution = true
+        try {
+            y.setCameraConfig(key, cfg, true)
+        } finally {
+            binding.cameraView.postDelayed({ applyingResolution = false }, 800)
+        }
         Toast.makeText(this, "已切换分辨率: ${size.width}×${size.height}", Toast.LENGTH_SHORT).show()
     }
     // endregion
@@ -595,8 +633,6 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         routeDisconnected = false
         currentSlotIndex = (currentSlotIndex + 1) % cameraSlots.size
         val slot = cameraSlots[currentSlotIndex]
-        previewWidth = DEFAULT_W
-        previewHeight = DEFAULT_H
         detachAllRoutes(y)
         binding.cameraView.clearPreview()
         cameraKey = slot.key
@@ -933,7 +969,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             context.startActivity(intent)
         }
 
-        /** 手机 OTG 带宽有限，先用 640×480 拉起预览，再由 applyBestResolution 升级 */
+        /** 打开页面时的默认分辨率；用户手动切换后由 [userPreferredWidth]/[userPreferredHeight] 保持 */
         private const val DEFAULT_W = 1280
         private const val DEFAULT_H = 720
         private const val REQ_CAMERA = 1001
