@@ -39,7 +39,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     private final Map<String, Long> recordStartMs = new HashMap<>();
     private final Map<String, Runnable> recordTickTasks = new HashMap<>();
     private final Map<String, SegmentedRecordSession> segmentedSessions = new HashMap<>();
-
+    AlertDialog dialog;
     public MainActivityAutoTwo() {
         super(R.layout.activity_main2);
     }
@@ -113,6 +113,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     }
 
     private void onRecordButtonClick(int vId, int pId) {
+        if (dialog != null && dialog.isShowing()) return;
         String key = recordKey(vId, pId);
         SegmentedRecordSession session = segmentedSessions.get(key);
         if (session != null && session.isActive()) {
@@ -132,6 +133,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
             Toast.makeText(this, "没有可写的保存目录", Toast.LENGTH_SHORT).show();
             return;
         }
+
         View content = LayoutInflater.from(this).inflate(R.layout.dialog_record_save, null);
         Spinner spDir = content.findViewById(R.id.sp_dir);
         Spinner spSegmentMinutes = content.findViewById(R.id.sp_segment_minutes);
@@ -140,7 +142,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         spDir.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, dirs));
         SegmentedRecordSession.bindSegmentMinuteSpinner(spSegmentMinutes, this);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
+        dialog = new AlertDialog.Builder(this)
                 .setView(content)
                 .create();
         if (dialog.getWindow() != null) {
@@ -329,6 +331,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     @Override
     public void finish() {
         yuvc.onStop();
+        dialog.dismiss();
         super.finish();
     }
 

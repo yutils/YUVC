@@ -24,9 +24,10 @@ import com.serenegiant.usb.UVCCamera
 import com.serenegiant.widget.CameraViewInterface
 import com.yujing.base.YBaseActivity
 import com.yujing.utils.YScreenUtil
-import com.yujing.utils.YUtils
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
+import com.yujing.uvc.SegmentedRecordListener
+import com.yujing.uvc.SegmentedRecordSession
 import com.yujing.uvc.YUVC
 import com.yujing.uvc.YUVC.Companion.buildSegmentedRecordFile
 import com.yujing.uvc.YUVC.Companion.defaultVideoFileName
@@ -36,8 +37,6 @@ import com.yujing.uvc.YUVCConfig
 import com.yujing.uvc.YUVCDeviceListenerAdapter
 import com.yujing.uvc.YUVCErrorListenerAdapter
 import com.yujing.uvc.YUVCPhotoListener
-import com.yujing.uvc.SegmentedRecordListener
-import com.yujing.uvc.SegmentedRecordSession
 import com.yujing.yuvc.databinding.ActivityUsbCameraBinding
 import com.yujing.yuvc.databinding.DialogAdjustImageBinding
 import com.yujing.yuvc.databinding.DialogRecordSaveBinding
@@ -96,6 +95,10 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
     /** 录像中切换摄像头：先停录保存，完成后再执行切换 */
     private var pendingSwitchAfterRecordStop = false
+
+    var dlg: AlertDialog? = null
+
+    var dialog: AlertDialog? = null
 
     private val recordingTick: Runnable = object : Runnable {
         override fun run() {
@@ -637,6 +640,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
     // region 调节画面
     private fun showAdjustDialog() {
+        if (dlg != null && dlg!!.isShowing) return
         val key = cameraKey ?: return
         val y = yuvc ?: return
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_adjust_image, null, false)
@@ -647,12 +651,12 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         b.btMirrorH.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_HORIZONTAL) }
         b.btMirrorV.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_VERTICAL) }
 
-        val dlg = AlertDialog.Builder(this)
+        dlg = AlertDialog.Builder(this)
             .setTitle("调节画面")
             .setView(view)
             .setNegativeButton("关闭", null)
             .create()
-        dlg.setOnShowListener {
+        dlg?.setOnShowListener {
             brightnessSupported = y.isControlSupported(key, UVCCamera.PU_BRIGHTNESS)
             contrastSupported = y.isControlSupported(key, UVCCamera.PU_CONTRAST)
             if (brightnessSupported) {
@@ -704,7 +708,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
             })
         }
-        dlg.show()
+        dlg?.show()
     }
     // endregion
 
@@ -761,11 +765,11 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         b.etFileName.setText(defaultVideoFileName())
         SegmentedRecordSession.bindSegmentMinuteSpinner(b.spSegmentMinutes, this)
 
-        val dlg = AlertDialog.Builder(this)
+        dialog = AlertDialog.Builder(this)
             .setView(view)
             .setCancelable(true)
             .create()
-        b.btCancel.setOnClickListener { dlg.dismiss() }
+        b.btCancel.setOnClickListener { dialog?.dismiss() }
         b.btStart.setOnClickListener {
             val dirOpt: RecordDirOption = dirs.getOrNull(b.spDir.selectedItemPosition) ?: dirs[0]
             val baseName = b.etFileName.text.toString()
@@ -774,10 +778,10 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
                 Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            dlg.dismiss()
+            dialog?.dismiss()
             startSegmentedRecording(dirOpt.directory, baseName, segmentMinutes)
         }
-        dlg.show()
+        dialog?.show()
     }
 
     private fun startSegmentedRecording(directory: File, baseFileName: String, segmentMinutes: Int) {
@@ -880,6 +884,12 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         if (isRecording()) stopRecording()
         yuvc?.onStop()
         super.onStop()
+    }
+
+    override fun finish() {
+        super.finish()
+        dlg?.dismiss()
+        dialog?.dismiss()
     }
 
     override fun onDestroy() {

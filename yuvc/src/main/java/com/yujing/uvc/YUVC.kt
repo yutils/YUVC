@@ -768,7 +768,7 @@ class YUVC {
 
     fun isRunSuccess(key: CameraKey): Boolean = findAssembly(key)?.runSuccess == true
 
-    fun getPreviewSize( vId: Int,pId: Int): IntArray? = getPreviewSize(CameraKey(vId, pId))
+    fun getPreviewSize(vId: Int, pId: Int): IntArray? = getPreviewSize(CameraKey(vId, pId))
 
     fun getPreviewSize(key: CameraKey): IntArray? {
         val h = findAssembly(key)?.mHandler ?: return null

@@ -115,7 +115,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                     binding.tvTips.setText("设备ID：" + item.getProductId());
                 });
                 //设置退出按键
-                btStops[finalI].setOnClickListener(v -> yuvc.onStop(item.getVendorId(),item.getProductId()));
+                btStops[finalI].setOnClickListener(v -> yuvc.onStop(item.getVendorId(), item.getProductId()));
             }
         }
 
