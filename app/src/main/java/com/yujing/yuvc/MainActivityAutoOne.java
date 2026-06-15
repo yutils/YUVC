@@ -2,13 +2,14 @@ package com.yujing.yuvc;
 
 import android.graphics.Bitmap;
 import android.hardware.usb.UsbDevice;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Button;
 import android.widget.Toast;
 
 import com.serenegiant.widget.UVCCameraTextureView;
 import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YBitmapUtil;
-import com.yujing.utils.YDelay;
 import com.yujing.utils.YImageDialog;
 import com.yujing.utils.YScreenUtil;
 import com.yujing.utils.YToast;
@@ -20,11 +21,16 @@ import com.yujing.uvc.YUVCListener;
 import com.yujing.yuvc.databinding.ActivityMain1Binding;
 
 public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
+    private static final long STARTUP_CHECK_DELAY_MS = 10_000L;
+
     YUVC yuvc;
     UVCCameraTextureView[] UVCCameraTextureViews;
     Button[] btTakePictures;
     Button[] btStarts;
     Button[] btStops;
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable startupCheckRunnable;
 
     public MainActivityAutoOne() {
         super(R.layout.activity_main1);
@@ -121,12 +127,41 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
 
         //4秒后自动重启
         yuvc.autoRestart();
-        //10秒后，检查状况
-        YDelay.run(1000 * 10, () -> {
-            for (Assembly item : yuvc.getAssemblies())
-                if (!item.runSuccess && !item.isOnPause) YToast.show("摄像头启动失败");
-        });
+        scheduleStartupCheck();
         applyImmersiveMode();
+    }
+
+    /**
+     * 仅在本页前台时检测；跳转其他页面后 onStop 会取消，避免误报
+     */
+    private void scheduleStartupCheck() {
+        cancelStartupCheck();
+        startupCheckRunnable = () -> {
+            if (isFinishing() || isDestroyed() || yuvc == null) return;
+            for (Assembly item : yuvc.getAssemblies()) {
+                if (item.isOnPause) continue;
+                if (isAssemblyStarted(item)) continue;
+                YToast.show("摄像头启动失败");
+                return;
+            }
+        };
+        mainHandler.postDelayed(startupCheckRunnable, STARTUP_CHECK_DELAY_MS);
+    }
+
+    /**
+     * 取消启动检查
+     */
+    private void cancelStartupCheck() {
+        if (startupCheckRunnable != null) {
+            mainHandler.removeCallbacks(startupCheckRunnable);
+            startupCheckRunnable = null;
+        }
+    }
+
+    private boolean isAssemblyStarted(Assembly item) {
+        return item.runSuccess
+                || yuvc.isPreviewing(item.vendorId, item.pId)
+                || yuvc.isOpened(item.vendorId, item.pId);
     }
 
     private void applyImmersiveMode() {
@@ -153,6 +188,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
 
     @Override
     public void onStop() {
+        cancelStartupCheck();
         yuvc.onStop();
         super.onStop();
     }
@@ -170,6 +206,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
 
     @Override
     public void onDestroy() {
+        cancelStartupCheck();
         yuvc.onDestroy();
         super.onDestroy();
     }

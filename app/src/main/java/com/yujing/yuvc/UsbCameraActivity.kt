@@ -96,8 +96,10 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     /** 录像中切换摄像头：先停录保存，完成后再执行切换 */
     private var pendingSwitchAfterRecordStop = false
 
+    /** 调节弹窗 */
     var dlg: AlertDialog? = null
 
+    /** 录制弹窗 */
     var dialog: AlertDialog? = null
 
     private val recordingTick: Runnable = object : Runnable {

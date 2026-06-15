@@ -15,7 +15,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import com.yujing.base.YBaseActivity;
-import com.yujing.utils.YDelay;
 import com.yujing.utils.YScreenUtil;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.RecordDirOption;
@@ -39,7 +38,15 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     private final Map<String, Long> recordStartMs = new HashMap<>();
     private final Map<String, Runnable> recordTickTasks = new HashMap<>();
     private final Map<String, SegmentedRecordSession> segmentedSessions = new HashMap<>();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private Runnable startupCheckRunnable;
+    private static final long STARTUP_CHECK_DELAY_MS = 10_000L;
+
+    /**
+     * 录制弹窗
+     */
     AlertDialog dialog;
+
     public MainActivityAutoTwo() {
         super(R.layout.activity_main2);
     }
@@ -89,11 +96,41 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         }
 
         yuvc.autoRestart();
-        YDelay.run(1000 * 10, () -> {
-            for (Assembly item : yuvc.getAssemblies())
-                if (!item.runSuccess && !item.isOnPause) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
-        });
+        scheduleStartupCheck();
         applyImmersiveMode();
+    }
+
+    /**
+     * 启动检查
+     */
+    private void scheduleStartupCheck() {
+        cancelStartupCheck();
+        startupCheckRunnable = () -> {
+            if (isFinishing() || isDestroyed() || yuvc == null) return;
+            for (Assembly item : yuvc.getAssemblies()) {
+                if (item.isOnPause) continue;
+                if (isAssemblyStarted(item)) continue;
+                Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
+                return;
+            }
+        };
+        mainHandler.postDelayed(startupCheckRunnable, STARTUP_CHECK_DELAY_MS);
+    }
+
+    /**
+     * 取消启动检查
+     */
+    private void cancelStartupCheck() {
+        if (startupCheckRunnable != null) {
+            mainHandler.removeCallbacks(startupCheckRunnable);
+            startupCheckRunnable = null;
+        }
+    }
+
+    private boolean isAssemblyStarted(Assembly item) {
+        return item.runSuccess
+                || yuvc.isPreviewing(item.vendorId, item.pId)
+                || yuvc.isOpened(item.vendorId, item.pId);
     }
 
     private void applyImmersiveMode() {
@@ -315,6 +352,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
 
     @Override
     public void onStop() {
+        cancelStartupCheck();
         for (SegmentedRecordSession session : segmentedSessions.values()) {
             session.stop();
         }
@@ -331,12 +369,13 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     @Override
     public void finish() {
         yuvc.onStop();
-        dialog.dismiss();
+        if (dialog != null) dialog.dismiss();
         super.finish();
     }
 
     @Override
     public void onDestroy() {
+        cancelStartupCheck();
         recordHandler.removeCallbacksAndMessages(null);
         for (SegmentedRecordSession session : segmentedSessions.values()) {
             session.stop();
