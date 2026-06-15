@@ -698,17 +698,14 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                 muxer = mMuxer;
                 mMuxer = null;
                 mVideoEncoder = null;
-                if (mUVCCamera != null) {
+                // type 1(MediaVideoEncoder) 走 TextureView 编码，未调用 startCapture，勿 stopCapture 以免破坏预览
+                if (mUVCCamera != null && (mEncoderType == 0 || mEncoderType == 2)) {
                     mUVCCamera.stopCapture();
                 }
             }
-            try {
-                mWeakCameraView.get().setVideoEncoder(null);
-            } catch (final Exception e) {
-                // ignore
-            }
+            // setVideoEncoder(null) 延后到 MediaEncoder.onStopped，避免编码器尚未 EOS 时拆掉导致渲染/预览卡死
             if (muxer != null) {
-                if (mUVCCamera != null) {
+                if (mUVCCamera != null && mEncoderType == 2) {
                     mUVCCamera.setFrameCallback(null, 0);
                 }
                 muxer.stopRecording();
@@ -800,13 +797,12 @@ public abstract class AbstractUVCCameraHandler extends Handler {
             @Override
             public void onStopped(final MediaEncoder encoder) {
                 if (DEBUG) Log.v(TAG_THREAD, "onStopped:encoder=" + encoder);
-                if ((encoder instanceof MediaVideoEncoder)
-                        || (encoder instanceof MediaSurfaceEncoder))
+                if (encoder instanceof MediaVideoEncoder || encoder instanceof MediaSurfaceEncoder) {
                     try {
                         final Activity parent = mWeakParent.get();
                         mWeakCameraView.get().setVideoEncoder(null);
                         synchronized (mSync) {
-                            if (mUVCCamera != null) {
+                            if (mUVCCamera != null && encoder instanceof MediaSurfaceEncoder) {
                                 mUVCCamera.stopCapture();
                             }
                         }
@@ -817,6 +813,18 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                     } catch (final Exception e) {
                         Log.e(TAG, "onPrepared:", e);
                     }
+                } else if (encoder instanceof MediaVideoBufferEncoder) {
+                    try {
+                        synchronized (mSync) {
+                            if (mUVCCamera != null) {
+                                mUVCCamera.setFrameCallback(null, 0);
+                                mUVCCamera.stopCapture();
+                            }
+                        }
+                    } catch (final Exception e) {
+                        Log.e(TAG, "onStopped buffer encoder:", e);
+                    }
+                }
             }
         };
 

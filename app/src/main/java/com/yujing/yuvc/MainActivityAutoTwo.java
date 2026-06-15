@@ -1,6 +1,5 @@
 package com.yujing.yuvc;
 
-
 import android.app.AlertDialog;
 import android.hardware.usb.UsbDevice;
 import android.os.Handler;
@@ -20,15 +19,16 @@ import com.yujing.utils.YDelay;
 import com.yujing.utils.YScreenUtil;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.RecordDirOption;
+import com.yujing.uvc.SegmentedRecordListener;
+import com.yujing.uvc.SegmentedRecordSession;
 import com.yujing.uvc.YUVC;
-import com.yujing.uvc.YUVCRecordListener;
 import com.yujing.yuvc.databinding.ActivityMain2Binding;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 
 public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     YUVC yuvc = null;
@@ -38,6 +38,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     private final Handler recordHandler = new Handler(Looper.getMainLooper());
     private final Map<String, Long> recordStartMs = new HashMap<>();
     private final Map<String, Runnable> recordTickTasks = new HashMap<>();
+    private final Map<String, SegmentedRecordSession> segmentedSessions = new HashMap<>();
 
     public MainActivityAutoTwo() {
         super(R.layout.activity_main2);
@@ -90,7 +91,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         yuvc.autoRestart();
         YDelay.run(1000 * 10, () -> {
             for (Assembly item : yuvc.getAssemblies())
-                if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
+                if (!item.runSuccess && !item.isOnPause) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
         });
         applyImmersiveMode();
     }
@@ -112,8 +113,10 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     }
 
     private void onRecordButtonClick(int vId, int pId) {
-        if (yuvc.isRecording(vId, pId) || yuvc.hasPendingRecording(vId, pId)) {
-            stopRecordAndSave(vId, pId);
+        String key = recordKey(vId, pId);
+        SegmentedRecordSession session = segmentedSessions.get(key);
+        if (session != null && session.isActive()) {
+            stopSegmentedRecording(vId, pId);
             return;
         }
         showRecordStartDialog(vId, pId);
@@ -131,9 +134,11 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         }
         View content = LayoutInflater.from(this).inflate(R.layout.dialog_record_save, null);
         Spinner spDir = content.findViewById(R.id.sp_dir);
+        Spinner spSegmentMinutes = content.findViewById(R.id.sp_segment_minutes);
         EditText etName = content.findViewById(R.id.et_file_name);
         etName.setText(YUVC.defaultVideoFileName());
         spDir.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, dirs));
+        SegmentedRecordSession.bindSegmentMinuteSpinner(spSegmentMinutes, this);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(content)
@@ -144,78 +149,109 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         content.findViewById(R.id.bt_cancel).setOnClickListener(v -> dialog.dismiss());
         content.findViewById(R.id.bt_start).setOnClickListener(v -> {
             RecordDirOption option = (RecordDirOption) spDir.getSelectedItem();
-            File outFile = YUVC.buildRecordFile(option.directory, etName.getText().toString());
-            if (outFile == null) {
+            String baseName = etName.getText().toString();
+            int segmentMinutes = SegmentedRecordSession.readSegmentMinutes(spSegmentMinutes);
+            if (YUVC.buildSegmentedRecordFile(option.directory, baseName, 1) == null) {
                 Toast.makeText(this, "无法创建保存文件", Toast.LENGTH_SHORT).show();
                 return;
             }
             dialog.dismiss();
-            beginRecording(vId, pId, outFile.getAbsolutePath());
+            beginSegmentedRecording(vId, pId, option.directory, baseName, segmentMinutes);
         });
         dialog.show();
     }
 
-    private void beginRecording(int vId, int pId, String outputPath) {
-        YUVCRecordListener listener = new YUVCRecordListener() {
-            @Override
-            public void onStartRecording() {
-                startRecordDurationUi(vId, pId);
-            }
+    private void beginSegmentedRecording(int vId, int pId, File directory, String baseFileName, int segmentMinutes) {
+        String key = recordKey(vId, pId);
+        SegmentedRecordSession session = SegmentedRecordSession.start(
+                recordHandler,
+                yuvc,
+                vId,
+                pId,
+                directory,
+                baseFileName,
+                segmentMinutes,
+                new SegmentedRecordListener() {
+                    @Override
+                    public void onRecordingStarted() {
+                        startRecordDurationUi(vId, pId);
+                        Toast.makeText(
+                                MainActivityAutoTwo.this,
+                                "开始录制，每 " + segmentMinutes + " 分钟自动分段",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                    }
 
-            @Override
-            public void onStopRecording(String path) {
-                onRecordFinished(vId, pId, path, null);
-            }
+                    @Override
+                    public void onSegmentStarted(int segmentIndex, String outputPath) {
+                    }
 
-            @Override
-            public void onError(Exception e) {
-                onRecordFinished(vId, pId, null, e);
-            }
-        };
-        boolean started = yuvc.startRecording(vId, pId, outputPath, listener);
+                    @Override
+                    public void onSegmentSaved(int segmentIndex, String outputPath) {
+                    }
+
+                    @Override
+                    public void onRecordingStopped(List<String> savedSegments) {
+                        onSegmentedRecordFinished(vId, pId, savedSegments, null);
+                    }
+
+                    @Override
+                    public void onError(Exception e) {
+                        onSegmentedRecordFinished(vId, pId, new ArrayList<>(), e);
+                    }
+                }
+        );
+        segmentedSessions.put(key, session);
         setRecordButtonText(vId, pId, "结束录制");
-        if (!started) {
-            startRecordDurationUi(vId, pId);
-            Toast.makeText(this, "等待摄像头就绪，连接后自动开始录制", Toast.LENGTH_SHORT).show();
+    }
+
+    private void stopSegmentedRecording(int vId, int pId) {
+        SegmentedRecordSession session = segmentedSessions.get(recordKey(vId, pId));
+        if (session != null) {
+            session.stop();
         }
     }
 
-    private void stopRecordAndSave(int vId, int pId) {
-        boolean pending = yuvc.hasPendingRecording(vId, pId);
-        boolean recording = yuvc.isRecording(vId, pId);
-        yuvc.stopRecording(vId, pId);
-        if (pending && !recording) {
-            onRecordFinished(vId, pId, null, null);
-            Toast.makeText(this, "已取消录制", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    private void onRecordFinished(int vId, int pId, String outputPath, Exception error) {
+    private void onSegmentedRecordFinished(int vId, int pId, List<String> savedSegments, Exception error) {
+        segmentedSessions.remove(recordKey(vId, pId));
         stopRecordDurationUi(vId, pId);
         setRecordButtonText(vId, pId, "录制视频");
         if (error != null) {
             Toast.makeText(this, "录制失败：" + error.getMessage(), Toast.LENGTH_LONG).show();
             return;
         }
-        if (outputPath != null && !outputPath.isEmpty()) {
-            Toast.makeText(this, "录制完成\n" + outputPath, Toast.LENGTH_LONG).show();
+        if (savedSegments == null || savedSegments.isEmpty()) {
+            Toast.makeText(this, "录制已结束", Toast.LENGTH_SHORT).show();
+            return;
         }
+        StringBuilder msg = new StringBuilder();
+        if (savedSegments.size() == 1) {
+            msg.append("已保存：").append(new File(savedSegments.get(0)).getName());
+        } else {
+            msg.append("已保存 ").append(savedSegments.size()).append(" 个文件：\n");
+            for (String path : savedSegments) {
+                msg.append(new File(path).getName()).append("\n");
+            }
+        }
+        Toast.makeText(this, msg.toString().trim(), Toast.LENGTH_LONG).show();
     }
 
     private void startRecordDurationUi(int vId, int pId) {
         TextView tv = getRecordDurationView(vId, pId);
         if (tv == null) return;
         stopRecordDurationUi(vId, pId);
-        recordStartMs.put("" + vId + pId, SystemClock.elapsedRealtime());
+        recordStartMs.put(recordKey(vId, pId), SystemClock.elapsedRealtime());
         tv.setVisibility(View.VISIBLE);
         tv.setText("00:00");
         Runnable tick = new Runnable() {
             @Override
             public void run() {
-                Long start = recordStartMs.get("" + vId + pId);
+                String key = recordKey(vId, pId);
+                Long start = recordStartMs.get(key);
                 TextView durationView = getRecordDurationView(vId, pId);
+                SegmentedRecordSession session = segmentedSessions.get(key);
                 if (start == null || durationView == null) return;
-                if (!yuvc.isRecording(vId, pId) && !yuvc.hasPendingRecording(vId, pId)) {
+                if (session == null || !session.isActive()) {
                     return;
                 }
                 long sec = (SystemClock.elapsedRealtime() - start) / 1000;
@@ -223,12 +259,12 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
                 recordHandler.postDelayed(this, 1000);
             }
         };
-        recordTickTasks.put("" + vId + pId, tick);
+        recordTickTasks.put(recordKey(vId, pId), tick);
         recordHandler.post(tick);
     }
 
     private void stopRecordDurationUi(int vId, int pId) {
-        Runnable tick = recordTickTasks.remove("" + vId + pId);
+        Runnable tick = recordTickTasks.remove(recordKey(vId, pId));
         if (tick != null) {
             recordHandler.removeCallbacks(tick);
         }
@@ -245,21 +281,25 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
         }
     }
 
+    private String recordKey(int vId, int pId) {
+        return vId + "_" + pId;
+    }
+
     private Button getRecordButton(int vId, int pId) {
-        if (vId == usbDevice1.getVendorId() && pId == usbDevice1.getProductId()) {
+        if (usbDevice1 != null && vId == usbDevice1.getVendorId() && pId == usbDevice1.getProductId()) {
             return binding.btRecord1;
         }
-        if (vId == usbDevice2.getVendorId() && pId == usbDevice2.getProductId()) {
+        if (usbDevice2 != null && vId == usbDevice2.getVendorId() && pId == usbDevice2.getProductId()) {
             return binding.btRecord2;
         }
         return null;
     }
 
     private TextView getRecordDurationView(int vId, int pId) {
-        if (vId == usbDevice1.getVendorId() && pId == usbDevice1.getProductId()) {
+        if (usbDevice1 != null && vId == usbDevice1.getVendorId() && pId == usbDevice1.getProductId()) {
             return binding.tvRecordTime1;
         }
-        if (vId == usbDevice2.getVendorId() && pId == usbDevice2.getProductId()) {
+        if (usbDevice2 != null && vId == usbDevice2.getVendorId() && pId == usbDevice2.getProductId()) {
             return binding.tvRecordTime2;
         }
         return null;
@@ -273,6 +313,10 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
 
     @Override
     public void onStop() {
+        for (SegmentedRecordSession session : segmentedSessions.values()) {
+            session.stop();
+        }
+        segmentedSessions.clear();
         yuvc.onStop();
         super.onStop();
     }
@@ -291,6 +335,10 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     @Override
     public void onDestroy() {
         recordHandler.removeCallbacksAndMessages(null);
+        for (SegmentedRecordSession session : segmentedSessions.values()) {
+            session.stop();
+        }
+        segmentedSessions.clear();
         yuvc.onDestroy();
         super.onDestroy();
     }

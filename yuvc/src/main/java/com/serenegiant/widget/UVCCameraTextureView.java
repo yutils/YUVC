@@ -360,6 +360,13 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
         }
     }
 
+    /** 段间切换或编码器释放后，主动刷新一帧预览 */
+    public void requestPreviewRender() {
+        if (mRenderHandler != null) {
+            mRenderHandler.requestPreviewRender();
+        }
+    }
+
     /**
      * render camera frames on this view on a private thread
      *
@@ -440,6 +447,12 @@ public class UVCCameraTextureView extends AspectRatioTextureView    // API >= 14
             if (DEBUG) Log.v(TAG, "clearPreview:");
             if (mIsActive) {
                 sendEmptyMessage(MSG_CLEAR);
+            }
+        }
+
+        public final void requestPreviewRender() {
+            if (mIsActive) {
+                sendEmptyMessage(MSG_REQUEST_RENDER);
             }
         }
 

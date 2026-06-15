@@ -135,6 +135,9 @@ class YUVC {
     /** 某路预览 Surface 恢复进行中，与 [tryBeginSurfaceResume] 配对 */
     private val surfaceResumingKeys = ConcurrentHashMap<String, AtomicBoolean>()
 
+    /** 分段录制中的路由；段间 stop 时不拆除 recordCallback */
+    private val segmentRecordingKeys = mutableSetOf<String>()
+
     /** 恢复进行期间又有新的布局变更，完成后只再跑最后一次 */
     private val surfaceResumePendingKeys = ConcurrentHashMap<String, AtomicBoolean>()
 
@@ -831,6 +834,9 @@ class YUVC {
 
         /** 沉浸式/工具栏布局稳定后再补绑预览 */
         private const val PREVIEW_LAYOUT_SETTLE_MS = 600L
+
+        /** 分段切段后等待编码器/EGL 完全释放再开下一段 */
+        private const val RECORDING_SEGMENT_SETTLE_MS = 1500L
         private val VIDEO_NAME_FORMAT = SimpleDateFormat("yyyy-MM-dd-HH-mm-ss", Locale.US)
         private val PHOTO_NAME_FORMAT = VIDEO_NAME_FORMAT
 
@@ -855,6 +861,30 @@ class YUVC {
             val name = if (raw.isEmpty()) defaultVideoFileName()
             else if (raw.endsWith(".mp4", true)) raw else "$raw.mp4"
             return name.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        }
+
+        /** 分段录制基名（去掉 .mp4 后缀并清理非法字符） */
+        @JvmStatic
+        fun normalizeRecordBaseName(fileName: String?): String {
+            val raw = fileName?.trim().orEmpty()
+            val base = if (raw.isEmpty()) {
+                stripMp4Extension(defaultVideoFileName())
+            } else {
+                stripMp4Extension(raw)
+            }
+            return base.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        }
+
+        private fun stripMp4Extension(name: String): String =
+            if (name.endsWith(".mp4", ignoreCase = true)) name.dropLast(4) else name
+
+        /** 生成分段文件名，如 哈哈哈_01.mp4 */
+        @JvmStatic
+        fun buildSegmentedRecordFile(directory: File?, baseName: String?, segmentIndex: Int): File? {
+            if (directory == null) return null
+            val base = normalizeRecordBaseName(baseName)
+            val name = String.format(Locale.US, "%s_%02d", base, segmentIndex.coerceAtLeast(1))
+            return buildRecordFile(directory, name)
         }
 
         @JvmStatic
@@ -1125,6 +1155,108 @@ class YUVC {
     fun stopRecording(key: CameraKey) {
         cancelPendingRecording(key)
         findAssembly(key)?.mHandler?.stopRecording()
+    }
+
+    /** 标记进入分段录制，段间 stop 时保留录制回调 */
+    fun beginSegmentRecording(key: CameraKey) {
+        segmentRecordingKeys.add(keyStr(key))
+    }
+
+    /** 结束分段录制，恢复单次录制的回调清理逻辑 */
+    fun endSegmentRecording(key: CameraKey) {
+        val k = keyStr(key)
+        segmentRecordingKeys.remove(k)
+        clearRecordCallback(key)
+    }
+
+    /**
+     * 分段录制：等待上一段编码器完全释放且预览恢复后再写入新文件。
+     * 避免快速 stop→start 时 isRecording 仍为 true 或预览被 stopCapture 破坏。
+     */
+    @JvmOverloads
+    fun startRecordingSegment(
+        vId: Int,
+        pId: Int,
+        outputPath: String,
+        listener: YUVCRecordListener? = null,
+    ) = startRecordingSegment(CameraKey(vId, pId), outputPath, listener)
+
+    @JvmOverloads
+    fun startRecordingSegment(
+        key: CameraKey,
+        outputPath: String,
+        listener: YUVCRecordListener? = null,
+        attempt: Int = 0,
+        awaitSettle: Boolean = true,
+    ) {
+        val assembly = findAssembly(key)
+        val handler = assembly?.mHandler
+        if (handler == null || handler.isReleased) {
+            retrySegmentStart(key, outputPath, listener, attempt, 60, "摄像头未就绪，无法开始下一段")
+            return
+        }
+        if (!handler.isOpened) {
+            val k = keyStr(key)
+            pendingRecords[k] = PendingRecord(outputPath, listener)
+            watchPendingRecording(key)
+            return
+        }
+        if (handler.isRecording) {
+            retrySegmentStart(key, outputPath, listener, attempt, 100, "等待上一段结束超时")
+            return
+        }
+        if (!handler.isPreviewing) {
+            preparePreviewBetweenSegments(assembly)
+            retrySegmentStart(key, outputPath, listener, attempt, 120, "预览恢复失败，无法开始下一段")
+            return
+        }
+        preparePreviewBetweenSegments(assembly)
+        if (awaitSettle) {
+            mainHandler.postDelayed({
+                startRecordingSegment(key, outputPath, listener, attempt, awaitSettle = false)
+            }, RECORDING_SEGMENT_SETTLE_MS)
+            return
+        }
+        startRecordingNow(key, outputPath, listener)
+    }
+
+    /** 段间释放编码器并刷新预览，防止 TextureView 渲染管线卡死 */
+    private fun preparePreviewBetweenSegments(assembly: Assembly) {
+        val view = assembly.mUVCCameraView as? UVCCameraTextureView ?: return
+        runOnUi {
+            view.setVideoEncoder(null)
+            view.requestPreviewRender()
+        }
+        tryStartPreviewIfReady(assembly)
+    }
+
+    private fun retrySegmentStart(
+        key: CameraKey,
+        outputPath: String,
+        listener: YUVCRecordListener?,
+        attempt: Int,
+        maxAttempts: Int,
+        timeoutMessage: String,
+    ) {
+        if (attempt < maxAttempts) {
+            mainHandler.postDelayed({ startRecordingSegment(key, outputPath, listener, attempt + 1) }, 100)
+        } else {
+            failSegmentStart(key, listener, attempt, maxAttempts, timeoutMessage)
+        }
+    }
+
+    private fun failSegmentStart(
+        key: CameraKey,
+        listener: YUVCRecordListener?,
+        attempt: Int,
+        maxAttempts: Int,
+        message: String,
+    ) {
+        if (attempt >= maxAttempts) {
+            val err = IllegalStateException(message)
+            config.errorListener?.onError(key, err)
+            runOnUi { listener?.onError(err) }
+        }
     }
 
     // endregion
@@ -1521,7 +1653,11 @@ class YUVC {
         frameWorkers.clear()
     }
 
-    private fun startRecordingNow(key: CameraKey, outputPath: String, listener: YUVCRecordListener?) {
+    private fun startRecordingNow(
+        key: CameraKey,
+        outputPath: String,
+        listener: YUVCRecordListener?,
+    ) {
         val handler = findAssembly(key)?.mHandler ?: return
         if (handler.isRecording) return
         val k = keyStr(key)
@@ -1540,7 +1676,9 @@ class YUVC {
                 runOnUi {
                     if (config.notifyMediaScanner) scanMedia(outputPath)
                     recordListeners[k]?.onStopRecording(outputPath)
-                    clearRecordCallback(key)
+                    if (k !in segmentRecordingKeys) {
+                        clearRecordCallback(key)
+                    }
                 }
             }
 
@@ -1548,6 +1686,7 @@ class YUVC {
                 runOnUi {
                     config.errorListener?.onError(key, e)
                     recordListeners[k]?.onError(e)
+                    segmentRecordingKeys.remove(k)
                     clearRecordCallback(key)
                 }
             }
@@ -1582,7 +1721,9 @@ class YUVC {
         if (!handler.isOpened) return false
         pendingRecords.remove(k)
         pendingRecordJobs.remove(k)?.cancel()
-        runOnUi { startRecordingNow(key, pending.outputPath, pending.listener) }
+        val path = pending.outputPath
+        val listener = pending.listener
+        runOnUi { startRecordingSegment(key, path, listener) }
         return true
     }
 

@@ -28,7 +28,7 @@ import com.yujing.utils.YUtils
 import com.yujing.uvc.CameraKey
 import com.yujing.uvc.RecordDirOption
 import com.yujing.uvc.YUVC
-import com.yujing.uvc.YUVC.Companion.buildRecordFile
+import com.yujing.uvc.YUVC.Companion.buildSegmentedRecordFile
 import com.yujing.uvc.YUVC.Companion.defaultVideoFileName
 import com.yujing.uvc.YUVC.Companion.getRecordDirectoryOptions
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
@@ -36,7 +36,8 @@ import com.yujing.uvc.YUVCConfig
 import com.yujing.uvc.YUVCDeviceListenerAdapter
 import com.yujing.uvc.YUVCErrorListenerAdapter
 import com.yujing.uvc.YUVCPhotoListener
-import com.yujing.uvc.YUVCRecordListener
+import com.yujing.uvc.SegmentedRecordListener
+import com.yujing.uvc.SegmentedRecordSession
 import com.yujing.yuvc.databinding.ActivityUsbCameraBinding
 import com.yujing.yuvc.databinding.DialogAdjustImageBinding
 import com.yujing.yuvc.databinding.DialogRecordSaveBinding
@@ -77,8 +78,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     private var previewWidth: Int = DEFAULT_W
     private var previewHeight: Int = DEFAULT_H
 
-    private var recording = false
-    private var recordingPath: String? = null
+    private var segmentedRecordSession: SegmentedRecordSession? = null
     private var recordingStartMs: Long = 0L
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -93,6 +93,9 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
     /** 当前路由已物理断开，等待重插（可能是另一台摄像头） */
     private var routeDisconnected = false
+
+    /** 录像中切换摄像头：先停录保存，完成后再执行切换 */
+    private var pendingSwitchAfterRecordStop = false
 
     private val recordingTick: Runnable = object : Runnable {
         override fun run() {
@@ -144,7 +147,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             if (!assembly.awaitingReconnect) return
             routeDisconnected = true
             applyResolutionGeneration++
-            if (recording) stopRecording()
+            if (isRecording()) stopRecording()
             binding.cameraView?.postDelayed({
                 if (routeDisconnected && !isRoutePreviewing()) {
                     showStatusHint("未检测到摄像头")
@@ -499,7 +502,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.menu_usb_camera, popup.menu)
         // 录制菜单项文字按状态切换
-        popup.menu.findItem(R.id.menu_record)?.setTitle(if (recording) "停止录制" else "录制")
+        popup.menu.findItem(R.id.menu_record)?.setTitle(if (isRecording()) "停止录制" else "录制")
         // 没有摄像头时禁用大部分选项
         val enabled = cameraKey != null
         popup.menu.findItem(R.id.menu_resolution)?.isEnabled = enabled
@@ -564,6 +567,16 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
     // region 切换摄像头
     private fun switchToNextCameraOrPlaceholder() {
+        if (isRecording()) {
+            pendingSwitchAfterRecordStop = true
+            stopRecording()
+            Toast.makeText(this, "正在保存录像，随后切换摄像头…", Toast.LENGTH_SHORT).show()
+            return
+        }
+        performCameraSwitch(stoppedRecording = false)
+    }
+
+    private fun performCameraSwitch(stoppedRecording: Boolean) {
         applyResolutionGeneration++
         permissionRequestInFlight = false
         val y = yuvc ?: return
@@ -587,11 +600,18 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         bindAssemblyToTargetDevice(slot.device)
         requestPermissionWhenSurfaceReady(force = true)
         scheduleApplyBestResolution(0)
+        val suffix = if (stoppedRecording) "，录制已停止" else ""
         Toast.makeText(
             this,
-            "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}  ${slot.device.deviceName}",
+            "已切换摄像头 ${currentSlotIndex + 1}/${cameraSlots.size}  ${slot.device.deviceName}$suffix",
             Toast.LENGTH_SHORT,
         ).show()
+    }
+
+    private fun onPendingSwitchAfterRecordFinished() {
+        if (!pendingSwitchAfterRecordStop) return
+        pendingSwitchAfterRecordStop = false
+        performCameraSwitch(stoppedRecording = true)
     }
     // endregion
 
@@ -603,7 +623,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             Toast.makeText(this, "正在重启摄像头", Toast.LENGTH_SHORT).show()
             return
         }
-        if (recording) stopRecording()
+        if (isRecording()) stopRecording()
         routeDisconnected = false
         permissionRequestInFlight = false
         applyResolutionGeneration++
@@ -719,8 +739,10 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     // endregion
 
     // region 录制
+    private fun isRecording(): Boolean = segmentedRecordSession?.isActive() == true
+
     private fun toggleRecording() {
-        if (recording) stopRecording() else showRecordSaveDialog()
+        if (isRecording()) stopRecording() else showRecordSaveDialog()
     }
 
     private fun showRecordSaveDialog() {
@@ -737,6 +759,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         b.spDir.adapter = android.widget.ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, labels)
         b.spDir.setSelection(0)
         b.etFileName.setText(defaultVideoFileName())
+        SegmentedRecordSession.bindSegmentMinuteSpinner(b.spSegmentMinutes, this)
 
         val dlg = AlertDialog.Builder(this)
             .setView(view)
@@ -745,61 +768,83 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         b.btCancel.setOnClickListener { dlg.dismiss() }
         b.btStart.setOnClickListener {
             val dirOpt: RecordDirOption = dirs.getOrNull(b.spDir.selectedItemPosition) ?: dirs[0]
-            val out: File = buildRecordFile(dirOpt.directory, b.etFileName.text.toString())
-                ?: run {
-                    Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
-                    return@setOnClickListener
-                }
+            val baseName = b.etFileName.text.toString()
+            val segmentMinutes = SegmentedRecordSession.readSegmentMinutes(b.spSegmentMinutes)
+            if (buildSegmentedRecordFile(dirOpt.directory, baseName, 1) == null) {
+                Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             dlg.dismiss()
-            startRecording(out.absolutePath)
+            startSegmentedRecording(dirOpt.directory, baseName, segmentMinutes)
         }
         dlg.show()
     }
 
-    private fun startRecording(path: String) {
+    private fun startSegmentedRecording(directory: File, baseFileName: String, segmentMinutes: Int) {
         val key = cameraKey ?: return
         val y = yuvc ?: return
-        recordingPath = path
         recordingStartMs = System.currentTimeMillis()
         binding.tvRecordingTime.text = "REC 00:00"
         binding.layoutRecordingIndicator.visibility = View.VISIBLE
         mainHandler.post(recordingTick)
-        val ok = y.startRecording(key, path, object : YUVCRecordListener {
-            override fun onStartRecording() {
-                recording = true
-            }
-
-            override fun onStopRecording(outputPath: String) {
-                recording = false
-                mainHandler.removeCallbacks(recordingTick)
-                binding.layoutRecordingIndicator.visibility = View.GONE
-                runOnUiThread {
-                    Toast.makeText(this@UsbCameraActivity, "已保存：$outputPath", Toast.LENGTH_LONG).show()
+        segmentedRecordSession = SegmentedRecordSession.start(
+            mainHandler,
+            y,
+            key,
+            directory,
+            baseFileName,
+            segmentMinutes,
+            object : SegmentedRecordListener {
+                override fun onRecordingStarted() {
+                    Toast.makeText(
+                        this@UsbCameraActivity,
+                        "开始录制，每 ${segmentMinutes} 分钟自动分段",
+                        Toast.LENGTH_SHORT,
+                    ).show()
                 }
-            }
 
-            override fun onError(e: Exception) {
-                recording = false
-                mainHandler.removeCallbacks(recordingTick)
-                binding.layoutRecordingIndicator.visibility = View.GONE
-                runOnUiThread {
-                    Toast.makeText(this@UsbCameraActivity, "录制失败：${e.message}", Toast.LENGTH_LONG).show()
+                override fun onSegmentStarted(segmentIndex: Int, outputPath: String) {}
+
+                override fun onSegmentSaved(segmentIndex: Int, outputPath: String) {}
+
+                override fun onRecordingStopped(savedSegments: List<String>) {
+                    mainHandler.removeCallbacks(recordingTick)
+                    binding.layoutRecordingIndicator.visibility = View.GONE
+                    segmentedRecordSession = null
+                    val msg = formatSavedSegmentsMessage(savedSegments)
+                    Toast.makeText(this@UsbCameraActivity, msg, Toast.LENGTH_LONG).show()
+                    onPendingSwitchAfterRecordFinished()
                 }
-            }
-        })
-        if (!ok) {
-            // 未就绪：YUVC 内部会排队，连接成功后自动开始；此处仅给个提示
-            Toast.makeText(this, "等待摄像头就绪后开始录制", Toast.LENGTH_SHORT).show()
+
+                override fun onError(e: Exception) {
+                    mainHandler.removeCallbacks(recordingTick)
+                    binding.layoutRecordingIndicator.visibility = View.GONE
+                    segmentedRecordSession = null
+                    Toast.makeText(
+                        this@UsbCameraActivity,
+                        "录制失败：${e.message}",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    onPendingSwitchAfterRecordFinished()
+                }
+            },
+        )
+    }
+
+    private fun formatSavedSegmentsMessage(paths: List<String>): String {
+        if (paths.isEmpty()) return "录制已结束"
+        val names = paths.map { File(it).name }
+        return if (names.size == 1) {
+            "已保存：${names[0]}"
+        } else {
+            "已保存 ${names.size} 个文件：\n" + names.joinToString("\n")
         }
     }
 
     private fun stopRecording() {
-        val key = cameraKey ?: return
-        // 主动停止：UI 立即收敛，避免 onStopRecording 回调到达前 tick 还在跑
         mainHandler.removeCallbacks(recordingTick)
         binding.layoutRecordingIndicator.visibility = View.GONE
-        recording = false
-        yuvc?.stopRecording(key)
+        segmentedRecordSession?.stop()
     }
     // endregion
 
@@ -832,7 +877,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
     override fun onStop() {
         permissionRequestInFlight = false
-        if (recording) stopRecording()
+        if (isRecording()) stopRecording()
         yuvc?.onStop()
         super.onStop()
     }
@@ -842,7 +887,9 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             instanceRef = null
         }
         mainHandler.removeCallbacks(recordingTick)
-        if (recording) yuvc?.let { cameraKey?.let { k -> it.stopRecording(k) } }
+        pendingSwitchAfterRecordStop = false
+        segmentedRecordSession?.stop()
+        segmentedRecordSession = null
         yuvc?.onDestroy()
         super.onDestroy()
     }

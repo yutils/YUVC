@@ -124,7 +124,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
         //10秒后，检查状况
         YDelay.run(1000 * 10, () -> {
             for (Assembly item : yuvc.getAssemblies())
-                if (!item.runSuccess) YToast.show("摄像头启动失败");
+                if (!item.runSuccess && !item.isOnPause) YToast.show("摄像头启动失败");
         });
         applyImmersiveMode();
     }
