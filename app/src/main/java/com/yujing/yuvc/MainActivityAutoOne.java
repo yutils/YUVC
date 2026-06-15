@@ -93,7 +93,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                     if ((boolean) btTakePictures[finalI].getTag()) {
                         btTakePictures[finalI].setTag(false);
                         long time = System.currentTimeMillis();
-                        Bitmap bitmap = Utils.nv21ToBitmap(data, width, height, getApplicationContext());
+                        Bitmap bitmap = Utils.nv21ToBitmap(data, width, height);
                         //显示图片
                         runOnUiThread(() -> {
                             YImageDialog.show(MainActivityAutoOne.this, bitmap);

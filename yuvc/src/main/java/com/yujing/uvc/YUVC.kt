@@ -43,6 +43,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * UVC 多路 USB 摄像头统一封装（基于 serenegiant/libuvc）。
@@ -190,7 +191,27 @@ class YUVC {
      * - [lastNv21] 供 [captureStillFromLastFrame] 在无 TextureView 时保存 PNG
      */
     /** 帧数据 + 出生时的尺寸打包，避免 dispatchFrame 时被 setCameraConfig 改写 assembly 尺寸导致越界 */
-    private data class Frame(val data: ByteArray, val width: Int, val height: Int)
+    private data class Frame(val data: ByteArray, val width: Int, val height: Int) {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (javaClass != other?.javaClass) return false
+
+            other as Frame
+
+            if (width != other.width) return false
+            if (height != other.height) return false
+            if (!data.contentEquals(other.data)) return false
+
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = width
+            result = 31 * result + height
+            result = 31 * result + data.contentHashCode()
+            return result
+        }
+    }
 
     private inner class AssemblyFrameWorker(private val assembly: Assembly) {
         private val capacity = config.frameQueueCapacity.coerceAtLeast(1)
@@ -983,7 +1004,7 @@ class YUVC {
         handler.captureStill(path)
         pendingPhotoJobs[assemblyKeyOf(assembly)] = frameScope.launch {
             repeat(30) {
-                delay(100)
+                delay(100.milliseconds)
                 val f = File(path)
                 if (f.exists() && f.length() > 0) {
                     if (config.notifyMediaScanner) scanMedia(path)
@@ -1327,13 +1348,13 @@ class YUVC {
     fun autoRestart(millisecond: Int = config.autoRestartIntervalMs, maxAttempts: Int = config.autoRestartMaxAttempts) {
         frameScope.launch {
             repeat(maxAttempts.coerceAtLeast(1)) { attempt ->
-                delay(millisecond.toLong())
+                delay(millisecond.toLong().milliseconds)
                 if (config.autoRestartOnlyWhenResumed && !activityResumed.get()) return@launch
                 for (item in assemblies) {
                     if (!item.runSuccess) {
                         config.errorListener?.onAutoRestart(item.getCameraKey(), attempt + 1)
                         reStart(item.getCameraKey())
-                        delay(millisecond.toLong())
+                        delay(millisecond.toLong().milliseconds)
                     }
                 }
             }
@@ -1466,7 +1487,7 @@ class YUVC {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (findAssembly(key)?.runSuccess == true) return true
-            delay(pollMs)
+            delay(pollMs.milliseconds)
         }
         return findAssembly(key)?.runSuccess == true
     }
@@ -1702,7 +1723,7 @@ class YUVC {
         pendingRecordJobs[k]?.cancel()
         pendingRecordJobs[k] = frameScope.launch {
             repeat(40) {
-                delay(500)
+                delay(500.milliseconds)
                 if (!isActive) return@launch
                 if (tryStartPendingRecording(key)) return@launch
             }

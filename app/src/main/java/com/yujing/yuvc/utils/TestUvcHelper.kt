@@ -73,7 +73,7 @@ object TestUvcHelper {
         onPicked: (Size) -> Unit,
     ) {
         val raw = yuvc.getSupportedSizeList(key)
-        if (raw == null || raw.isEmpty()) {
+        if (raw.isNullOrEmpty()) {
             Toast.makeText(activity, "请先连接摄像头或该设备无可用分辨率", Toast.LENGTH_LONG).show()
             return
         }

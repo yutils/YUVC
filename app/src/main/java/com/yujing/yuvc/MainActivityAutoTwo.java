@@ -14,6 +14,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+
 import com.yujing.base.YBaseActivity;
 import com.yujing.utils.YScreenUtil;
 import com.yujing.uvc.Assembly;
@@ -222,20 +224,20 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
                     }
 
                     @Override
-                    public void onSegmentStarted(int segmentIndex, String outputPath) {
+                    public void onSegmentStarted(int segmentIndex, @NonNull String outputPath) {
                     }
 
                     @Override
-                    public void onSegmentSaved(int segmentIndex, String outputPath) {
+                    public void onSegmentSaved(int segmentIndex, @NonNull String outputPath) {
                     }
 
                     @Override
-                    public void onRecordingStopped(List<String> savedSegments) {
+                    public void onRecordingStopped(@NonNull List<String> savedSegments) {
                         onSegmentedRecordFinished(vId, pId, savedSegments, null);
                     }
 
                     @Override
-                    public void onError(Exception e) {
+                    public void onError(@NonNull Exception e) {
                         onSegmentedRecordFinished(vId, pId, new ArrayList<>(), e);
                     }
                 }

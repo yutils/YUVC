@@ -7,6 +7,7 @@ import android.renderscript.Element
 import android.renderscript.RenderScript
 import android.renderscript.ScriptIntrinsicYuvToRGB
 import android.renderscript.Type
+import androidx.core.graphics.createBitmap
 
 object Utils {
 
@@ -31,7 +32,7 @@ object Utils {
         `in`.copyFrom(nv21)
         toRgb.setInput(`in`)
         toRgb.forEach(out)
-        val newBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val newBitmap = createBitmap(width, height)
         out.copyTo(newBitmap)
 
         out.destroy()

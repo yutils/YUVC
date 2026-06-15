@@ -108,7 +108,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             // 可能晚于 tick 首次执行；所以无条件刷新并 re-post，由 onStopRecording / stopRecording 中的
             // removeCallbacks 统一停止 tick。
             val elapsed = (System.currentTimeMillis() - recordingStartMs) / 1000
-            binding.tvRecordingTime?.text = "REC ${YUVC.formatRecordDuration(elapsed)}"
+            binding.tvRecordingTime.text = "REC ${YUVC.formatRecordDuration(elapsed)}"
             mainHandler.postDelayed(this, 500)
         }
     }
@@ -153,7 +153,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             routeDisconnected = true
             applyResolutionGeneration++
             if (isRecording()) stopRecording()
-            binding.cameraView?.postDelayed({
+            binding.cameraView.postDelayed({
                 if (routeDisconnected && !isRoutePreviewing()) {
                     showStatusHint("未检测到摄像头")
                 }
@@ -173,7 +173,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     private fun scheduleApplyBestResolution(attempt: Int) {
         if (attempt >= 6) return
         val gen = applyResolutionGeneration
-        binding.cameraView?.postDelayed({
+        binding.cameraView.postDelayed({
             if (gen != applyResolutionGeneration || cameraKey == null) return@postDelayed
             val y = yuvc ?: return@postDelayed
             val key = cameraKey!!
@@ -322,7 +322,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         if (!ensureCameraPermission()) return
         val device = usbDevice ?: return
         val y = yuvc ?: return
-        val view = binding.cameraView ?: return
+        val view = binding.cameraView
         if (force) permissionRequestInFlight = false
         val requestOnce: () -> Unit = {
             if ((!permissionRequestInFlight || force) && !isFinishing) {
@@ -339,7 +339,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val retry = object : Runnable {
             override fun run() {
                 if (isFinishing || usbDevice == null || yuvc == null) return
-                val v = binding.cameraView ?: return
+                val v = binding.cameraView
                 if (v.hasSurface() && v.surfaceTexture != null) {
                     requestOnce.invoke()
                     return
@@ -390,7 +390,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
     /** 预览已起来但 onConnect 未隐藏提示时的兜底 */
     private fun scheduleHideHintWhenPreviewing(attempt: Int = 0) {
         if (attempt >= 30) return
-        binding.cameraView?.postDelayed({
+        binding.cameraView.postDelayed({
             if (routeDisconnected) return@postDelayed
             if (isRoutePreviewing()) {
                 hideStatusHint()
@@ -478,7 +478,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val sortedDesc = raw
             .distinctBy { it.width to it.height }
             .sortedWith(
-                compareByDescending<com.serenegiant.usb.Size> { it.width.toLong() * it.height }
+                compareByDescending<Size> { it.width.toLong() * it.height }
                     .thenByDescending { it.width }
                     .thenByDescending { it.height }
             )
@@ -499,7 +499,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         try {
             y.setCameraConfig(key, cfg, true)
         } finally {
-            binding.cameraView?.postDelayed({ applyingResolution = false }, 800)
+            binding.cameraView.postDelayed({ applyingResolution = false }, 800)
         }
     }
 
@@ -507,7 +507,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val popup = PopupMenu(this, anchor)
         popup.menuInflater.inflate(R.menu.menu_usb_camera, popup.menu)
         // 录制菜单项文字按状态切换
-        popup.menu.findItem(R.id.menu_record)?.setTitle(if (isRecording()) "停止录制" else "录制")
+        popup.menu.findItem(R.id.menu_record)?.title = if (isRecording()) "停止录制" else "录制"
         // 没有摄像头时禁用大部分选项
         val enabled = cameraKey != null
         popup.menu.findItem(R.id.menu_resolution)?.isEnabled = enabled
@@ -598,7 +598,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         previewWidth = DEFAULT_W
         previewHeight = DEFAULT_H
         detachAllRoutes(y)
-        binding.cameraView?.clearPreview()
+        binding.cameraView.clearPreview()
         cameraKey = slot.key
         usbDevice = slot.device
         bindCurrentCamera()
@@ -647,8 +647,8 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         val y = yuvc ?: return
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_adjust_image, null, false)
         val b = DialogAdjustImageBinding.bind(view)
-        var brightnessSupported = false
-        var contrastSupported = false
+        var brightnessSupported: Boolean
+        var contrastSupported: Boolean
         b.btMirrorNormal.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_NORMAL) }
         b.btMirrorH.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_HORIZONTAL) }
         b.btMirrorV.setOnClickListener { y.setMirror(key, IRendererCommon.MIRROR_VERTICAL) }
@@ -723,7 +723,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             return
         }
         val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)
-        val out = com.yujing.uvc.YUVC.buildPhotoFile(dir, com.yujing.uvc.YUVC.defaultPhotoFileName())
+        val out = YUVC.buildPhotoFile(dir, YUVC.defaultPhotoFileName())
         if (out == null) {
             Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
             return

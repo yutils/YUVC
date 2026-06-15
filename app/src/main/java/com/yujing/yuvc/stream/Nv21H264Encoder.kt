@@ -81,7 +81,7 @@ class Nv21H264Encoder(
         val ptsUs = frameIndex * 1_000_000L / fps
         frameIndex++
 
-        var inputIndex = c.dequeueInputBuffer(TIMEOUT_US)
+        val inputIndex = c.dequeueInputBuffer(TIMEOUT_US)
         if (inputIndex >= 0) {
             val inBuf = c.getInputBuffer(inputIndex) ?: return
             inBuf.clear()
