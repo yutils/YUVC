@@ -17,7 +17,7 @@ dependencyResolutionManagement {
 
 ```
 //引用
-implementation 'com.kotlinx:yuvc:1.0.9'
+implementation 'com.kotlinx:yuvc:1.1.0'
 ```
 ---
 ## 依赖与权限
