@@ -24,11 +24,9 @@ class Assembly {
     @JvmField
     var pId: Int = 0
 
-    /**
-     * vendorId；默认 -1 表示仅按 [pId] 匹配 USB 设备（旧行为）。
-     */
+    /** vendorId */
     @JvmField
-    var vendorId: Int = -1
+    var vendorId: Int = 0
 
     @JvmField
     var isOnPause: Boolean = false
@@ -74,8 +72,14 @@ class Assembly {
     @JvmField
     var awaitingReconnect: Boolean = false
 
-    fun getCameraKey(): CameraKey =
-        if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
+    /** 由 [YUVC.setCameraViewCallback] 设置的外部 Surface 回调 */
+    @JvmField
+    var viewCallback: CameraViewInterface.Callback? = null
+
+    /** Surface 恢复 debounce 代数 */
+    internal var surfaceResumeGeneration: Int = 0
+
+    fun getCameraKey(): CameraKey = CameraKey(vendorId, pId)
 
     fun applyConfig(config: YUVCCameraConfig?) {
         if (config == null) return

@@ -7,6 +7,9 @@
         android:id="@+id/menu_switch_camera"
         android:title="切换摄像头" />
     <item
+        android:id="@+id/menu_restart"
+        android:title="重启摄像头" />
+    <item
         android:id="@+id/menu_adjust"
         android:title="调节画面" />
     <item

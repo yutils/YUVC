@@ -128,6 +128,12 @@ class YUVC {
     /** 配合 [YUVCConfig.autoRestartOnlyWhenResumed] */
     private val activityResumed = AtomicBoolean(true)
 
+    /** 某路正在重启中，忽略重复的 [reStart] 请求 */
+    private val restartingKeys = java.util.concurrent.ConcurrentHashMap<String, AtomicBoolean>()
+
+    /** 分段录制中的路由；段间 stop 时不拆除 recordCallback */
+    private val segmentRecordingKeys = mutableSetOf<String>()
+
     /**
      * 是否录制音轨，默认 false。
      * 双 USB 摄像头同时录制时建议保持 false，减轻编码与 IO 压力。
@@ -246,21 +252,6 @@ class YUVC {
         mergeOrAdd(assembly) { initCamera(it) }
     }
 
-    /** 仅 productId + 预览视图，分辨率默认 640×480（见 [Assembly]） */
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?) {
-        add(CameraKey.legacy(pId), mCameraView, null, null, null)
-    }
-
-    /** 仅 productId + NV21 帧回调 */
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?, yUvcListener: YUVCListener?) {
-        add(CameraKey.legacy(pId), mCameraView, yUvcListener, null, null)
-    }
-
-    fun add(pId: Int, mCameraView: UVCCameraTextureView?, width: Int, height: Int, bitmapYListener: BitmapListener?) {
-        val cam = YUVCCameraConfig.defaults().setPreviewSize(width, height)
-        add(CameraKey.legacy(pId), mCameraView, null, bitmapYListener, cam)
-    }
-
     /** 指定 vendorId + productId，避免同型号多摄像头冲突 */
     @JvmOverloads
     fun add(
@@ -332,6 +323,7 @@ class YUVC {
         }
         onNew(assembly)
         assemblies.add(assembly)
+        installCameraViewCallbacks(assembly)
     }
 
     /** 更新已注册摄像头的预览参数（修改分辨率会重建 Handler，短暂断流） */
@@ -358,21 +350,8 @@ class YUVC {
     //   onStop()  -> Activity.onStop（会 unregister USB）
     //   onDestroy() -> Activity.onDestroy（释放全部资源）
 
-    /** 运行时替换 NV21 监听（仅 productId 路由） */
-    fun setListener(pId: Int, yUvcListener: YUVCListener?) {
-        findAssembly(CameraKey.legacy(pId))?.yuvcListener = yUvcListener
-    }
-
     fun setListener(key: CameraKey, yUvcListener: YUVCListener?) {
         findAssembly(key)?.yuvcListener = yUvcListener
-    }
-
-    fun setListener(pId: Int, width: Int, height: Int, bitmapYListener: BitmapListener?) {
-        val a = findAssembly(CameraKey.legacy(pId)) ?: return
-        a.bitmapYListener = bitmapYListener
-        // 不再用 w/h 覆盖 assembly.width/height，避免 BitmapListener 传入旧尺寸
-        // 导致后续帧用错误宽高生成 Bitmap/触发 nv21ToBitmap 越界。
-        // 实际帧尺寸以 Handler 协商结果为准，由 createHandler / applyConfig 设置。
     }
 
     fun setListener(key: CameraKey, width: Int, height: Int, bitmapYListener: BitmapListener?) {
@@ -385,6 +364,37 @@ class YUVC {
 
     fun setDeviceListener(listener: YUVCDeviceListener?) {
         config.deviceListener = listener
+    }
+
+    /** 设置预览视图的 Surface 回调（会与库内部回调合并，请勿再对 View 直接 [UVCCameraTextureView.setCallback]）。 */
+    @JvmOverloads
+    fun setCameraViewCallback(vId: Int, pId: Int, callback: com.serenegiant.widget.CameraViewInterface.Callback?) {
+        setCameraViewCallback(CameraKey(vId, pId), callback)
+    }
+
+    fun setCameraViewCallback(key: CameraKey, callback: com.serenegiant.widget.CameraViewInterface.Callback?) {
+        val assembly = findAssembly(key) ?: return
+        assembly.viewCallback = callback
+        installCameraViewCallbacks(assembly)
+    }
+
+    private fun installCameraViewCallbacks(assembly: Assembly) {
+        val view = assembly.mUVCCameraView as? UVCCameraTextureView ?: return
+        val userCallback = assembly.viewCallback
+        view.setCallback(object : com.serenegiant.widget.CameraViewInterface.Callback {
+            override fun onSurfaceCreated(view: com.serenegiant.widget.CameraViewInterface, surface: Surface) {
+                userCallback?.onSurfaceCreated(view, surface)
+            }
+
+            override fun onSurfaceChanged(view: com.serenegiant.widget.CameraViewInterface, surface: Surface, width: Int, height: Int) {
+                userCallback?.onSurfaceChanged(view, surface, width, height)
+            }
+
+            override fun onSurfaceDestroy(view: com.serenegiant.widget.CameraViewInterface, surface: Surface) {
+                userCallback?.onSurfaceDestroy(view, surface)
+                assembly.mHandler?.stopPreview()
+            }
+        })
     }
 
     fun setErrorListener(listener: YUVCErrorListener?) {
@@ -416,6 +426,15 @@ class YUVC {
 
     /** 停止单路预览并 [close] Handler，不 remove 注册信息 */
     fun onStop(pId: Int) = onStop(pId, -1)
+
+    fun onStop(key: CameraKey) {
+        try {
+            stopRecording(key)
+            findAssembly(key)?.mHandler?.close()
+        } catch (t: Throwable) {
+            Log.e(TAG, "onStop 失败", t)
+        }
+    }
 
     /** vendorId 小于 0 时按 legacy productId 匹配 */
     fun onStop(pId: Int, vendorId: Int) {
@@ -614,6 +633,30 @@ class YUVC {
             return File(directory, normalizeVideoFileName(fileName))
         }
 
+        /** 分段录制基名（去掉 .mp4 后缀并清理非法字符） */
+        @JvmStatic
+        fun normalizeRecordBaseName(fileName: String?): String {
+            val raw = fileName?.trim().orEmpty()
+            val base = if (raw.isEmpty()) {
+                stripMp4Extension(defaultVideoFileName())
+            } else {
+                stripMp4Extension(raw)
+            }
+            return base.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+        }
+
+        private fun stripMp4Extension(name: String): String =
+            if (name.endsWith(".mp4", ignoreCase = true)) name.dropLast(4) else name
+
+        /** 生成分段文件名，如 哈哈哈_01.mp4 */
+        @JvmStatic
+        fun buildSegmentedRecordFile(directory: File?, baseName: String?, segmentIndex: Int): File? {
+            if (directory == null) return null
+            val base = normalizeRecordBaseName(baseName)
+            val name = String.format(Locale.US, "%s_%02d", base, segmentIndex.coerceAtLeast(1))
+            return buildRecordFile(directory, name)
+        }
+
         @JvmStatic
         fun buildPhotoFile(directory: File?, fileName: String?): File? {
             if (directory == null) return null
@@ -630,6 +673,17 @@ class YUVC {
             return if (h > 0) String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
             else String.format(Locale.US, "%02d:%02d", m, s)
         }
+
+        /** 重启保护期：防止短时间内重复触发 reStart */
+        private const val RESTART_GUARD_MS = 10_000L
+        /** close 后轮询等待 USB 释放的间隔 */
+        private const val RESTART_CONNECT_POLL_MS = 100L
+        private const val RESTART_CONNECT_INITIAL_DELAY_MS = 200L
+        private const val RESTART_CONNECT_MAX_ATTEMPTS = 30
+        /** close 后 mUVCCamera 会先置 null，但 libusb release 可能仍在进行 */
+        private const val RESTART_USB_SETTLE_MS = 500L
+        /** 分段切段后等待编码器/EGL 完全释放再开下一段 */
+        private const val RECORDING_SEGMENT_SETTLE_MS = 1500L
     }
 
     /** 使用预览视图截屏保存 PNG（需已连接并预览） */
@@ -840,6 +894,84 @@ class YUVC {
         findAssembly(key)?.mHandler?.stopRecording()
     }
 
+    /** 标记进入分段录制，段间 stop 时保留录制回调 */
+    fun beginSegmentRecording(key: CameraKey) {
+        segmentRecordingKeys.add(keyStr(key))
+    }
+
+    /** 结束分段录制，恢复单次录制的回调清理逻辑 */
+    fun endSegmentRecording(key: CameraKey) {
+        val k = keyStr(key)
+        segmentRecordingKeys.remove(k)
+        clearRecordCallback(key)
+    }
+
+    /**
+     * 分段录制：等待上一段编码器完全释放且预览恢复后再写入新文件。
+     * 避免快速 stop→start 时 isRecording 仍为 true 或预览被 stopCapture 破坏。
+     */
+    @JvmOverloads
+    fun startRecordingSegment(
+        vId: Int,
+        pId: Int,
+        outputPath: String,
+        listener: YUVCRecordListener? = null,
+    ) = startRecordingSegment(CameraKey(vId, pId), outputPath, listener)
+
+    @JvmOverloads
+    fun startRecordingSegment(
+        key: CameraKey,
+        outputPath: String,
+        listener: YUVCRecordListener? = null,
+        attempt: Int = 0,
+        awaitSettle: Boolean = true,
+    ) {
+        val assembly = findAssembly(key)
+        val handler = assembly?.mHandler
+        if (handler == null || handler.isReleased) {
+            retrySegmentStart(key, outputPath, listener, attempt, 60, "摄像头未就绪，无法开始下一段")
+            return
+        }
+        if (!handler.isOpened) {
+            val k = keyStr(key)
+            pendingRecords[k] = PendingRecord(outputPath, listener)
+            watchPendingRecording(key)
+            return
+        }
+        if (handler.isRecording) {
+            retrySegmentStart(key, outputPath, listener, attempt, 100, "等待上一段结束超时")
+            return
+        }
+        if (!handler.isPreviewing) {
+            retrySegmentStart(key, outputPath, listener, attempt, 120, "预览恢复失败，无法开始下一段")
+            return
+        }
+        if (awaitSettle) {
+            mainHandler.postDelayed({
+                startRecordingSegment(key, outputPath, listener, attempt, awaitSettle = false)
+            }, RECORDING_SEGMENT_SETTLE_MS)
+            return
+        }
+        startRecordingNow(key, outputPath, listener)
+    }
+
+    private fun retrySegmentStart(
+        key: CameraKey,
+        outputPath: String,
+        listener: YUVCRecordListener?,
+        attempt: Int,
+        maxAttempts: Int,
+        timeoutMessage: String,
+    ) {
+        if (attempt < maxAttempts) {
+            mainHandler.postDelayed({ startRecordingSegment(key, outputPath, listener, attempt + 1) }, 100)
+        } else {
+            val err = IllegalStateException("$timeoutMessage (${attempt}/${maxAttempts})")
+            config.errorListener?.onError(key, err)
+            runOnUi { listener?.onError(err) }
+        }
+    }
+
     // endregion
 
     // region USB / 权限 / 重连
@@ -921,32 +1053,113 @@ class YUVC {
         }
     }
 
-    fun reStart(pId: Int) = reStart(CameraKey.legacy(pId))
-
     fun reStart(pId: Int, vendorId: Int) {
-        val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
+        val key = CameraKey(vendorId, pId)
         reStart(key)
+    }
+
+    fun reStartAll() {
+        usbDevice.forEach {
+            it?.let {
+                reStart(it.vendorId, it.productId)
+            }
+        }
+    }
+
+    fun isRestarting(vId: Int, pId: Int): Boolean = isRestarting(CameraKey(vId, pId))
+
+    fun isRestarting(key: CameraKey): Boolean =
+        restartingKeys[keyStr(key)]?.get() == true
+
+    fun isRestarting(usbDevice: UsbDevice): Boolean =
+        restartingKeys[keyStr(CameraKey(usbDevice.vendorId, usbDevice.productId))]?.get() == true
+
+    private fun tryBeginRestart(key: CameraKey): Boolean {
+        val flag = restartingKeys.getOrPut(keyStr(key)) { AtomicBoolean(false) }
+        return flag.compareAndSet(false, true)
+    }
+
+    private fun endRestart(key: CameraKey) {
+        restartingKeys[keyStr(key)]?.set(false)
+    }
+
+    private fun scheduleRestartUnlock(key: CameraKey) {
+        mainHandler.postDelayed({ endRestart(key) }, RESTART_GUARD_MS)
+    }
+
+    private fun scheduleRestartConnect(key: CameraKey, item: Assembly, attempt: Int = 0) {
+        mainHandler.postDelayed({
+            if (!isRestarting(key)) return@postDelayed
+            val handler = item.mHandler
+            if (handler != null && !handler.isReleased && handler.isOpened) {
+                if (attempt < RESTART_CONNECT_MAX_ATTEMPTS) {
+                    scheduleRestartConnect(key, item, attempt + 1)
+                } else {
+                    Log.w(TAG, "reStart: 等待 close 超时 key=$key")
+                    scheduleRestartUsbSettle(key, item)
+                }
+                return@postDelayed
+            }
+            scheduleRestartUsbSettle(key, item)
+        }, if (attempt == 0) RESTART_CONNECT_INITIAL_DELAY_MS else RESTART_CONNECT_POLL_MS)
+    }
+
+    private fun scheduleRestartUsbSettle(key: CameraKey, item: Assembly) {
+        mainHandler.postDelayed({
+            if (!isRestarting(key)) return@postDelayed
+            proceedRestartConnect(key, item)
+        }, RESTART_USB_SETTLE_MS)
+    }
+
+    private fun proceedRestartConnect(key: CameraKey, item: Assembly) {
+        if (!isRestarting(key)) return
+        val device = findUsbDeviceForAssembly(item) ?: findUsbDevice(key)
+        if (device != null) {
+            if (requestPermission(device)) {
+                endRestart(key)
+            }
+        } else {
+            endRestart(key)
+        }
+    }
+
+    private fun waitRestartPreviewReady(key: CameraKey, attempt: Int = 0) {
+        if (!isRestarting(key)) return
+        val handler = findAssembly(key)?.mHandler
+        if (handler != null && handler.isPreviewing) {
+            endRestart(key)
+            return
+        }
+        if (attempt >= 60) return
+        mainHandler.postDelayed({ waitRestartPreviewReady(key, attempt + 1) }, RESTART_CONNECT_POLL_MS)
     }
 
     /** 仅重启指定路由，不 unregister 整个 [USBMonitor]，不影响同实例内其他路。 */
     fun reStart(key: CameraKey) {
         val item = findAssembly(key) ?: return
+        if (!tryBeginRestart(key)) {
+            if (showLog) Log.v(TAG, "reStart ignored, already restarting: $key")
+            return
+        }
+        scheduleRestartUnlock(key)
         item.runSuccess = false
         item.awaitingReconnect = true
         try {
             stopRecording(key)
-            item.mHandler?.close()
+            stopFrameWorker(item)
+            val handler = item.mHandler
+            if (handler != null && !handler.isReleased) {
+                handler.close()
+            }
             val view = item.mUVCCameraView
             if (view != null && item.isOnPause) {
                 view.onResume()
                 item.isOnPause = false
             }
-            initCamera(item)
-            val device = findUsbDeviceForAssembly(item) ?: findUsbDevice(key)
-            if (device != null) {
-                requestPermission(device)
-            }
+            // 不在此处 initCamera：仅 close，由 onConnect 统一 initCamera + open，避免重复创建 Handler
+            scheduleRestartConnect(key, item)
         } catch (t: Throwable) {
+            endRestart(key)
             Log.e(TAG, "重启摄像头失败${t.message}")
             config.errorListener?.onError(key, t as? Exception ?: Exception(t))
         }
@@ -1163,7 +1376,9 @@ class YUVC {
                 runOnUi {
                     if (config.notifyMediaScanner) scanMedia(outputPath)
                     recordListeners[k]?.onStopRecording(outputPath)
-                    clearRecordCallback(key)
+                    if (k !in segmentRecordingKeys) {
+                        clearRecordCallback(key)
+                    }
                 }
             }
 
@@ -1171,6 +1386,7 @@ class YUVC {
                 runOnUi {
                     config.errorListener?.onError(key, e)
                     recordListeners[k]?.onError(e)
+                    segmentRecordingKeys.remove(k)
                     clearRecordCallback(key)
                 }
             }

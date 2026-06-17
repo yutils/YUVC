@@ -8,3 +8,4 @@
 .externalNativeBuild
 *.rar
 /gradles
+/.kotlin

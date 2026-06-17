@@ -97,6 +97,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                 };
 
                 Assembly assembly = new Assembly();
+                assembly.vendorId = item.getVendorId();
                 assembly.pId = item.getProductId();
                 assembly.mUVCCameraView = UVCCameraTextureViews[finalI];
                 assembly.bitmapYListener = bitmapYListener;
@@ -110,7 +111,7 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                 btTakePictures[finalI].setOnClickListener(v -> btTakePictures[finalI].setTag(true));
                 //设置重启按键
                 btStarts[finalI].setOnClickListener(v -> {
-                    yuvc.reStart(item.getProductId());
+                    yuvc.reStart(item.getProductId(),item.getVendorId());
                     binding.tvTips.setText("设备ID：" + item.getProductId());
                 });
                 //设置退出按键
