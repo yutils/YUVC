@@ -2,6 +2,7 @@ package com.yujing.yuvc;
 
 import android.graphics.Bitmap;
 import android.hardware.usb.UsbDevice;
+import android.view.ViewTreeObserver;
 import android.widget.Button;
 import android.widget.Toast;
 
@@ -18,6 +19,9 @@ import com.yujing.uvc.Utils;
 import com.yujing.uvc.YUVC;
 import com.yujing.uvc.YUVCListener;
 import com.yujing.yuvc.databinding.ActivityMain1Binding;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
     YUVC yuvc;
@@ -48,6 +52,9 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
         yuvc = new YUVC(this);
         binding.tv1.setText("摄像头列表\n");
         Boolean[] grays = new Boolean[yuvc.getUsbDevice().size()];//摄像头颜色
+
+        // 先收集所有待绑定的 Assembly，延迟到布局稳定后再 yuvc.add()
+        List<Assembly> pendingAssemblies = new ArrayList<>();
 
         for (int i = 0; i < yuvc.getUsbDevice().size(); i++) {
             final int finalI = i;
@@ -82,42 +89,46 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                     }).start();
                 };
 
-                //每帧数据
-                YUVCListener yuvcListener = data -> {
-                    if ((boolean) btTakePictures[finalI].getTag()) {
-                        btTakePictures[finalI].setTag(false);
-                        long time = System.currentTimeMillis();
-                        Bitmap bitmap = Utils.nv21ToBitmap(data, width, height, getApplicationContext());
-                        //显示图片
-                        runOnUiThread(() -> {
-                            YImageDialog.show(MainActivityAutoOne.this, bitmap);
-                            Toast.makeText(MainActivityAutoOne.this, "分辨率：" + bitmap.getWidth() + "*" + bitmap.getHeight() + "\n延迟：" + (System.currentTimeMillis() - time), Toast.LENGTH_LONG).show();
-                        });
-                    }
-                };
-
                 Assembly assembly = new Assembly();
                 assembly.vendorId = item.getVendorId();
                 assembly.pId = item.getProductId();
                 assembly.mUVCCameraView = UVCCameraTextureViews[finalI];
                 assembly.bitmapYListener = bitmapYListener;
-                //assembly.yuvcListener = yuvcListener;
                 assembly.width = width;
                 assembly.height = height;
+                pendingAssemblies.add(assembly);
 
-                yuvc.add(assembly);
                 //设置拍照按键
                 btTakePictures[finalI].setTag(false);
                 btTakePictures[finalI].setOnClickListener(v -> btTakePictures[finalI].setTag(true));
                 //设置重启按键
                 btStarts[finalI].setOnClickListener(v -> {
-                    yuvc.reStart(item.getProductId(),item.getVendorId());
+                    yuvc.reStart(item.getProductId(), item.getVendorId());
                     binding.tvTips.setText("设备ID：" + item.getProductId());
                 });
                 //设置退出按键
                 btStops[finalI].setOnClickListener(v -> yuvc.onStop(item.getProductId()));
             }
         }
+
+        // 等待沉浸式布局稳定后再绑定摄像头，避免 UVCCameraTextureView 尺寸未定导致渲染卡死
+        final boolean[] added = {false};
+        Runnable bindAll = () -> {
+            if (added[0]) return;
+            added[0] = true;
+            for (Assembly a : pendingAssemblies) {
+                yuvc.add(a);
+            }
+        };
+        ViewTreeObserver vto = binding.getRoot().getViewTreeObserver();
+        vto.addOnGlobalLayoutListener(new ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override
+            public void onGlobalLayout() {
+                binding.getRoot().getViewTreeObserver().removeOnGlobalLayoutListener(this);
+                // 额外等待 200ms 让沉浸式全屏稳定
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(bindAll, 200);
+            }
+        });
 
         //4秒后自动重启
         yuvc.autoRestart();

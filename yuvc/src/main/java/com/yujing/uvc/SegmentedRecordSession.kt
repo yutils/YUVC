@@ -10,6 +10,9 @@ import java.io.File
 /**
  * 按固定时长自动切段保存 MP4（文件名 _01、_02… 递增）。
  * 每段独立文件，避免长时间单文件过大导致卡顿。
+ *
+ * 计时策略：从原始录制起点（[recordingStartMs]）计算绝对段边界，
+ * 消除段间 settle 延迟累积漂移。
  */
 class SegmentedRecordSession private constructor(
     private val handler: Handler,
@@ -26,37 +29,56 @@ class SegmentedRecordSession private constructor(
     private var rotating = false
     private var startedNotified = false
     private var segmentIndex = 1
-    private var segmentStartMs = 0L
+    /** 原始录制起点（首次 onStartRecording 时设定，不再重置） */
+    private var recordingStartMs = 0L
     private var currentPath: String? = null
     private var segmentRetryCount = 0
 
+    /**
+     * 精确调度下一次段边界检查。
+     * 从原始起点计算当前段还剩多久到期，用 postDelayed 精确触发，
+     * 避免轮询导致的累积漂移。
+     */
+    private fun scheduleNextCheck() {
+        handler.removeCallbacks(segmentCheck)
+        if (!active || recordingStartMs <= 0L) return
+        val now = SystemClock.elapsedRealtime()
+        val totalElapsed = now - recordingStartMs
+        val nextBoundary = segmentIndex * segmentDurationMs
+        val remaining = nextBoundary - totalElapsed
+        if (remaining <= 0) {
+            // 已经跨过边界，立即触发
+            segmentCheck.run()
+        } else {
+            handler.postDelayed(segmentCheck, remaining)
+        }
+    }
+
     private val segmentCheck = object : Runnable {
         override fun run() {
-            if (!active) return
-            if (segmentStartMs <= 0L) {
-                handler.postDelayed(this, SEGMENT_POLL_MS)
-                return
-            }
-            val elapsed = SystemClock.elapsedRealtime() - segmentStartMs
-            if (elapsed >= segmentDurationMs) {
+            if (!active || recordingStartMs <= 0L) return
+            val totalElapsed = SystemClock.elapsedRealtime() - recordingStartMs
+            if (totalElapsed >= segmentIndex * segmentDurationMs) {
                 rotating = true
                 yuvc.stopRecording(key)
             } else {
-                handler.postDelayed(this, SEGMENT_POLL_MS)
+                scheduleNextCheck()
             }
         }
     }
 
     private val recordListener = object : YUVCRecordListener {
         override fun onStartRecording() {
-            segmentStartMs = SystemClock.elapsedRealtime()
+            if (recordingStartMs <= 0L) {
+                // 首段：记录原始起点
+                recordingStartMs = SystemClock.elapsedRealtime()
+            }
             if (!startedNotified) {
                 startedNotified = true
                 listener.onRecordingStarted()
             }
             currentPath?.let { listener.onSegmentStarted(segmentIndex, it) }
-            handler.removeCallbacks(segmentCheck)
-            handler.postDelayed(segmentCheck, SEGMENT_POLL_MS)
+            scheduleNextCheck()
         }
 
         override fun onStopRecording(outputPath: String) {
@@ -137,7 +159,6 @@ class SegmentedRecordSession private constructor(
     }
 
     companion object {
-        private const val SEGMENT_POLL_MS = 500L
         private const val SEGMENT_RETRY_GAP_MS = 2000L
         private const val MIN_VALID_SEGMENT_BYTES = 8 * 1024L
         private const val MAX_SEGMENT_RETRY = 2

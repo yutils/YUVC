@@ -297,7 +297,26 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
             requestPermissionWhenSurfaceReady()
         }
 
-        override fun onSurfaceChanged(view: CameraViewInterface, surface: Surface, width: Int, height: Int) {}
+        override fun onSurfaceChanged(view: CameraViewInterface, surface: Surface, width: Int, height: Int) {
+            // 尺寸变化后 render 线程会创建新的 SurfaceTexture，
+            // 但摄像头 Handler 仍持有旧的且 mIsPreviewing=true，startPreview 会直接 return。
+            // 必须先 stopPreview 再用新 surface startPreview。
+            val key = cameraKey ?: return
+            val y = yuvc ?: return
+            val handler = y.findAssembly(key)?.mHandler ?: return
+            if (!handler.isOpened || !handler.isPreviewing) return
+            handler.stopPreview()
+            mainHandler.postDelayed({
+                if (isFinishing) return@postDelayed
+                val currentKey = cameraKey ?: return@postDelayed
+                val currentView = binding.cameraView ?: return@postDelayed
+                val currentSurface = currentView.surfaceTexture ?: return@postDelayed
+                val h = yuvc?.findAssembly(currentKey)?.mHandler ?: return@postDelayed
+                if (h.isOpened && !h.isPreviewing) {
+                    h.startPreview(currentSurface)
+                }
+            }, 100)
+        }
 
         override fun onSurfaceDestroy(view: CameraViewInterface, surface: Surface) {}
     }

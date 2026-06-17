@@ -388,6 +388,20 @@ class YUVC {
 
             override fun onSurfaceChanged(view: com.serenegiant.widget.CameraViewInterface, surface: Surface, width: Int, height: Int) {
                 userCallback?.onSurfaceChanged(view, surface, width, height)
+                // 尺寸变化后 render 线程会创建新的 SurfaceTexture，
+                // 但摄像头 Handler 仍持有旧的且 mIsPreviewing=true，startPreview 会直接 return。
+                // 必须先 stopPreview 再用新 surface startPreview。
+                val handler = assembly.mHandler
+                if (handler != null && handler.isOpened && handler.isPreviewing && !handler.isReleased) {
+                    handler.stopPreview()
+                    val currentView = assembly.mUVCCameraView as? UVCCameraTextureView
+                    mainHandler.postDelayed({
+                        val currentSurface = currentView?.surfaceTexture
+                        if (currentSurface != null && handler.isOpened && !handler.isPreviewing && !handler.isReleased) {
+                            handler.startPreview(currentSurface)
+                        }
+                    }, 100)
+                }
             }
 
             override fun onSurfaceDestroy(view: com.serenegiant.widget.CameraViewInterface, surface: Surface) {
