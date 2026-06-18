@@ -4,7 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
-import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.hardware.usb.UsbDevice
@@ -19,7 +18,6 @@ import android.widget.Toast
 import androidx.annotation.RequiresApi
 import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
 import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.DeviceFilter
 import com.serenegiant.usb.Size
@@ -704,17 +702,6 @@ class YUVC {
             else String.format(Locale.US, "%02d:%02d", m, s)
         }
 
-        /** 重启保护期：防止短时间内重复触发 reStart */
-        private const val RESTART_GUARD_MS = 10_000L
-
-        /** close 后轮询等待 USB 释放的间隔 */
-        private const val RESTART_CONNECT_POLL_MS = 100L
-        private const val RESTART_CONNECT_INITIAL_DELAY_MS = 200L
-        private const val RESTART_CONNECT_MAX_ATTEMPTS = 30
-
-        /** close 后 mUVCCamera 会先置 null，但 libusb release 可能仍在进行 */
-        private const val RESTART_USB_SETTLE_MS = 500L
-
         /** 分段切段后等待编码器/EGL 完全释放再开下一段 */
         private const val RECORDING_SEGMENT_SETTLE_MS = 1500L
     }
@@ -1106,74 +1093,16 @@ class YUVC {
     fun isRestarting(usbDevice: UsbDevice): Boolean =
         restartingKeys[keyStr(CameraKey(usbDevice.vendorId, usbDevice.productId))]?.get() == true
 
-    private fun tryBeginRestart(key: CameraKey): Boolean {
-        val flag = restartingKeys.getOrPut(keyStr(key)) { AtomicBoolean(false) }
-        return flag.compareAndSet(false, true)
-    }
-
     private fun endRestart(key: CameraKey) {
         restartingKeys[keyStr(key)]?.set(false)
-    }
-
-    private fun scheduleRestartUnlock(key: CameraKey) {
-        mainHandler.postDelayed({ endRestart(key) }, RESTART_GUARD_MS)
-    }
-
-    private fun scheduleRestartConnect(key: CameraKey, item: Assembly, attempt: Int = 0) {
-        mainHandler.postDelayed({
-            if (!isRestarting(key)) return@postDelayed
-            val handler = item.mHandler
-            if (handler != null && !handler.isReleased && handler.isOpened) {
-                if (attempt < RESTART_CONNECT_MAX_ATTEMPTS) {
-                    scheduleRestartConnect(key, item, attempt + 1)
-                } else {
-                    Log.w(TAG, "reStart: 等待 close 超时 key=$key")
-                    scheduleRestartUsbSettle(key, item)
-                }
-                return@postDelayed
-            }
-            scheduleRestartUsbSettle(key, item)
-        }, if (attempt == 0) RESTART_CONNECT_INITIAL_DELAY_MS else RESTART_CONNECT_POLL_MS)
-    }
-
-    private fun scheduleRestartUsbSettle(key: CameraKey, item: Assembly) {
-        mainHandler.postDelayed({
-            if (!isRestarting(key)) return@postDelayed
-            proceedRestartConnect(key, item)
-        }, RESTART_USB_SETTLE_MS)
-    }
-
-    private fun proceedRestartConnect(key: CameraKey, item: Assembly) {
-        if (!isRestarting(key)) return
-        val device = findUsbDeviceForAssembly(item) ?: findUsbDevice(key)
-        if (device != null) {
-            if (requestPermission(device)) {
-                endRestart(key)
-            }
-        } else {
-            endRestart(key)
-        }
-    }
-
-    private fun waitRestartPreviewReady(key: CameraKey, attempt: Int = 0) {
-        if (!isRestarting(key)) return
-        val handler = findAssembly(key)?.mHandler
-        if (handler != null && handler.isPreviewing) {
-            endRestart(key)
-            return
-        }
-        if (attempt >= 60) return
-        mainHandler.postDelayed({ waitRestartPreviewReady(key, attempt + 1) }, RESTART_CONNECT_POLL_MS)
     }
 
     /** 仅重启指定路由，不 unregister 整个 [USBMonitor]，不影响同实例内其他路。 */
     fun reStart(key: CameraKey) {
         val item = findAssembly(key) ?: return
-        if (!tryBeginRestart(key)) {
-            if (showLog) Log.v(TAG, "重启指令已忽略，设备正在重启中: $key")
-            return
-        }
-        scheduleRestartUnlock(key)
+        // 标记重启中（供 isRestarting 查询），不阻塞重复调用
+        val flag = restartingKeys.getOrPut(keyStr(key)) { AtomicBoolean(false) }
+        flag.set(true)
         item.runSuccess = false
         item.awaitingReconnect = true
         try {
@@ -1188,10 +1117,14 @@ class YUVC {
                 view.onResume()
                 item.isOnPause = false
             }
-            // 不在此处 initCamera：仅 close，由 onConnect 统一 initCamera + open，避免重复创建 Handler
-            scheduleRestartConnect(key, item)
+            // 立即重建 Handler（与 1.0.8 行为一致），再申请权限触发 onConnect → open + startPreview
+            initCamera(item)
+            val device = findUsbDeviceForAssembly(item) ?: findUsbDevice(key)
+            if (device != null) {
+                requestPermission(device)
+            }
         } catch (t: Throwable) {
-            endRestart(key)
+            flag.set(false)
             Log.e(TAG, "重启摄像头失败${t.message}")
             config.errorListener?.onError(key, t as? Exception ?: Exception(t))
         }
@@ -1697,6 +1630,8 @@ class YUVC {
                             initCamera(item)
                         }
                         markAssemblyConnected(item, device)
+                        // 重启流程完成，清除重启中标记
+                        endRestart(item.getCameraKey())
                         startPreviewForAssembly(item, ctrlBlock)
                         tryStartPendingRecording(item.getCameraKey())
                     } catch (t: Throwable) {
