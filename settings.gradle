@@ -3,6 +3,7 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+        maven { url 'https://maven.aliyun.com/repository/gradle-plugin' }
     }
 }
 dependencyResolutionManagement {
@@ -11,7 +12,9 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url 'http://maven.kotlinx.com:8081/repository/maven-public'; allowInsecureProtocol = true }
-        maven { url 'https://jitpack.io' }
+//        maven { url 'https://jitpack.io' }
+        maven { url 'https://repo1.maven.org/maven2' }
+        maven { url 'https://maven.google.com/' }
     }
 }
 include ':yuvc'

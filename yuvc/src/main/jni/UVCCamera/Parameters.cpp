@@ -2,7 +2,8 @@
  * UVC摄像头
  * 用于在非 Root 的 Android 设备上访问 UVC 网络摄像头
  *
- * Copyright (c) 2014-2026 yujing 3373217@qq.com
+ * Copyright (c) 2014-2017 saki t_saki@serenegiant.com
+ * Copyright (c) 2026 yujing 3373217@qq.com
  *
  * 文件名： Parameters.cpp
  *

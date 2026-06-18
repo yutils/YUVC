@@ -10,19 +10,10 @@ Android 平台上的 **USB UVC 摄像头** 解决方案：底层基于 [serenegi
 库模块详细 API 见 **[yuvc/README.md](yuvc/README.md)**。
 
 ---
-引用：
-```
-//settings.gradle
-dependencyResolutionManagement {
-    repositories {
-        maven { url 'http://maven.kotlinx.com:8081/repository/maven-public/'; allowInsecureProtocol = true }
-    }
-}
-```
 
 ```
 //引用
-implementation 'com.kotlinx:yuvc:1.0.8'
+implementation 'com.kotlinx:yuvc:1.1.1'
 ```
 ## 效果
 
@@ -84,15 +75,25 @@ Android 6+ 存储权限、Android 13+ 媒体权限请按业务自行申请；USB
 ```kotlin
 class MainActivity : AppCompatActivity() {
     private lateinit var yuvc: YUVC
+    private var cameraKey: CameraKey? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         yuvc = YUVC(this)
         if (yuvc.usbDevice.isNotEmpty()) {
-            val dev = yuvc.usbDevice[0]!!
-            yuvc.add(dev.productId, findViewById(R.id.camera_view))
+            val dev = yuvc.usbDevice[0] ?: return
+            cameraKey = CameraKey.from(dev)
+            yuvc.add(cameraKey!!, findViewById(R.id.camera_view), null, null, null)
             yuvc.autoRestart()
         }
+    }
+
+    // 单路停止 / 重启（可选按钮绑定）
+    fun onStopCamera() {
+        cameraKey?.let { yuvc.onStop(it) }  // 标记 stoppedByUser，不误报
+    }
+    fun onRestartCamera() {
+        cameraKey?.let { yuvc.reStart(it) } // 清除标记，立即重建
     }
 
     override fun onStart() {
@@ -101,7 +102,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
-        yuvc.onStop()
+        yuvc.onStop()  // Activity 级：关闭全部 + unregister USB
         super.onStop()
     }
 
@@ -115,13 +116,30 @@ class MainActivity : AppCompatActivity() {
 ### 5. 最小代码（Java）
 
 ```java
-yuvc = new YUVC(this);
-if (!yuvc.getUsbDevice().isEmpty()) {
-    int pid = yuvc.getUsbDevice().get(0).getProductId();
-    yuvc.add(pid, textureView);
-    yuvc.autoRestart();
+private YUVC yuvc;
+private CameraKey cameraKey;
+
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    yuvc = new YUVC(this);
+    if (!yuvc.getUsbDevice().isEmpty()) {
+        UsbDevice dev = yuvc.getUsbDevice().get(0);
+        cameraKey = CameraKey.from(dev);
+        yuvc.add(cameraKey, textureView, null, null, null);
+        yuvc.autoRestart();
+    }
 }
-// onStart / onStop / onDestroy 中同样调用 yuvc.onStart() / onStop() / onDestroy()
+
+// 单路停止 / 重启（可选按钮绑定）
+void onStopCamera() {
+    if (cameraKey != null) yuvc.onStop(cameraKey);
+}
+void onRestartCamera() {
+    if (cameraKey != null) yuvc.reStart(cameraKey);
+}
+
+// onStart / onStop / onDestroy 中同样调用 yuvc.onStart() / yuvc.onStop() / yuvc.onDestroy()
 ```
 
 ---
@@ -167,11 +185,13 @@ gradlew :app:assembleDebug
 ## 注意事项（必读）
 
 1. **生命周期**：`onStart` / `onStop` / `onDestroy` 必须与 Activity 同步；`onStop` 会注销 USB 监视器，返回页面后需再 `onStart()`。
-2. **多路同 PID 摄像头**：必须使用 `CameraKey(vendorId, productId)`，不能只用 `productId`。
-3. **帧回调线程**：`YUVCListener`、`BitmapListener` 在后台协程执行，更新 UI 请 `runOnUiThread`。
-4. **Bitmap 回调**：每帧转 Bitmap CPU 开销大，人脸识别等场景可设 `YUVCConfig.useRenderScriptForBitmap = true`。
-5. **双路摄像头**：默认不录外置麦克风（`recordAudioEnabled = false`），避免编码压力过大。
-6. **OTG 与供电**：部分设备需外接供电 USB Hub，否则易掉线或无法枚举。
+2. **单路停止与重启**：`onStop(key)` 会标记 `stoppedByUser = true`，10 秒启动检测会跳过该摄像头，不会误报"启动失败"；调用 `reStart(key)` 后标记自动清除。
+3. **多路同 PID 摄像头**：必须使用 `CameraKey(vendorId, productId)`，不能只用 `productId`。
+4. **帧回调线程**：`YUVCListener`、`BitmapListener` 在后台协程执行，更新 UI 请 `runOnUiThread`。
+5. **Bitmap 回调**：每帧转 Bitmap CPU 开销大，人脸识别等场景可设 `YUVCConfig.useRenderScriptForBitmap = true`。
+6. **双路摄像头**：默认不录外置麦克风（`recordAudioEnabled = false`），避免编码压力过大。
+7. **OTG 与供电**：部分设备需外接供电 USB Hub，否则易掉线或无法枚举。
+8. **录制分段**：弹窗中时间分段默认 5 分钟，可在 Spinner 中选择 1-60 分钟。
 
 ---
 

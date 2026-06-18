@@ -59,8 +59,7 @@ import kotlin.time.Duration.Companion.milliseconds
  * ## 最简用法（与历史版本兼容）
  * ```kotlin
  * val yuvc = YUVC(activity)
- * val pid = yuvc.usbDevice[0].productId
- * yuvc.add(pid, textureView)
+ * yuvc.add(CameraKey.from(yuvc.getUsbDevice().get(0)), textureView)
  * // 生命周期必须与 Activity 同步：
  * yuvc.onStart()   // onStart
  * yuvc.onStop()    // onStop
@@ -68,7 +67,6 @@ import kotlin.time.Duration.Companion.milliseconds
  * ```
  *
  * ## 设备标识
- * - 旧代码仅用 `productId`：使用 [CameraKey.legacy] 或 `add(pId, view)`
  * - 多路同型号摄像头：必须用 [CameraKey]（vendorId + productId），见 `add(vendorId, productId, ...)`
  *
  * ## 线程与回调
@@ -81,6 +79,8 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * ## 生命周期注意
  * - [onStop] 会 `USBMonitor.unregister()`，之后需 [onStart] 或 [ensureUsbMonitorRegistered] 才能再申请权限
+ * - [onStop(key)] 会标记 [Assembly.stoppedByUser] = true，用于区分"用户主动关闭"与"启动失败"
+ * - [reStart] 会清除 [Assembly.stoppedByUser]，同步重建 Handler 后申请权限
  * - [onDestroy] 释放所有 Handler、监视器，不可再使用同一实例
  *
  * 更多说明见模块根目录 `yuvc/README.md`。
@@ -134,7 +134,7 @@ class YUVC {
     /** 配合 [YUVCConfig.autoRestartOnlyWhenResumed] */
     private val activityResumed = AtomicBoolean(true)
 
-    /** 某路正在重启中，忽略重复的 [reStart] 请求 */
+    /** 某路正在重启中（供 [isRestarting] 查询），不阻塞重复调用 */
     private val restartingKeys = java.util.concurrent.ConcurrentHashMap<String, AtomicBoolean>()
 
     /** 分段录制中的路由；段间 stop 时不拆除 recordCallback */
@@ -457,7 +457,10 @@ class YUVC {
         }
     }
 
-    /** 停止单路预览并 [close] Handler，不 remove 注册信息 */
+    /**
+     * 停止单路预览并 [close] Handler，不 remove 注册信息。
+     * 同时标记 [Assembly.stoppedByUser] = true，供启动检测跳过已主动关闭的摄像头。
+     */
     fun onStop(key: CameraKey) {
         try {
             stopRecording(key)
@@ -1098,7 +1101,13 @@ class YUVC {
         restartingKeys[keyStr(key)]?.set(false)
     }
 
-    /** 仅重启指定路由，不 unregister 整个 [USBMonitor]，不影响同实例内其他路。 */
+    /**
+     * 仅重启指定路由，不 unregister 整个 [USBMonitor]，不影响同实例内其他路。
+     *
+     * 流程：stopRecording → close Handler → 立即 initCamera 重建 Handler → requestPermission。
+     * 权限通过后 [onConnect] 回调中 open + startPreview。
+     * 会清除 [Assembly.stoppedByUser] 标记，允许启动检测正常工作。
+     */
     fun reStart(key: CameraKey) {
         val item = findAssembly(key) ?: return
         // 标记重启中（供 isRestarting 查询），不阻塞重复调用

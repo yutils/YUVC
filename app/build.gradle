@@ -9,8 +9,8 @@ android {
         applicationId "com.yujing.yuvc"
         minSdk 23
         targetSdk 34
-        versionCode 8
-        versionName "1.0.8"
+        versionCode 11
+        versionName "1.1.1"
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
     //签名
@@ -75,7 +75,7 @@ android {
         viewBinding = true
         buildConfig = true
     }
-    lintOptions {
+    lint {
         abortOnError false
     }
 }

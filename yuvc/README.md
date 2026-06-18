@@ -5,19 +5,9 @@
 
 ---
 
-引用：
-```
-//settings.gradle
-dependencyResolutionManagement {
-    repositories {
-        maven { url 'http://maven.kotlinx.com:8081/repository/maven-public/'; allowInsecureProtocol = true }
-    }
-}
-```
-
 ```
 //引用
-implementation 'com.kotlinx:yuvc:1.0.8'
+implementation 'com.kotlinx:yuvc:1.1.1'
 ```
 ---
 ## 依赖与权限
@@ -26,7 +16,7 @@ implementation 'com.kotlinx:yuvc:1.0.8'
 
 ```gradle
 implementation project(':yuvc')
-// 或 implementation files('yuvc-1.0.x.jar') + libs 下 aar
+// 或 implementation files('yuvc-1.1.x.aar') + libs 下 aar
 ```
 
 本模块已依赖：
@@ -86,27 +76,26 @@ val yuvc = YUVC(config)
 ### 2. 注册摄像头
 
 ```kotlin
-// 方式 A：仅 productId（单摄像头、旧项目）
-val pid = yuvc.usbDevice.firstOrNull()?.productId ?: return
-yuvc.add(pid, binding.cameraView)
-
-// 方式 B：vendorId + productId（多路同型号必用）
+// 方式 A（推荐）：vendorId + productId（多路同型号必用）
 val dev = yuvc.usbDevice.firstOrNull() ?: return
 val key = CameraKey.from(dev)
 val camCfg = YUVCCameraConfig.defaults().setPreviewSize(1280, 720)
 yuvc.add(key, binding.cameraView, yuvListener = null, bitmapYListener = null, camCfg)
 
-// 方式 C：NV21 回调
-yuvc.add(pid, binding.cameraView) { nv21: ByteArray ->
+// 方式 B：NV21 回调
+val dev = yuvc.usbDevice.firstOrNull() ?: return
+val key = CameraKey.from(dev)
+yuvc.add(key, binding.cameraView, yUvcListener = { nv21: ByteArray ->
     // 非主线程！不要直接改 UI
-}
+}, bitmapYListener = null, cameraConfig = null)
 
-// 方式 D：Bitmap 回调（人脸识别）
-yuvc.add(pid, binding.cameraView, 640, 480) { bitmap ->
+// 方式 C：Bitmap 回调（人脸识别）
+val camCfg = YUVCCameraConfig().apply { width = 640; height = 480 }
+yuvc.add(key, binding.cameraView, yuvListener = null, bitmapYListener = { bitmap ->
     // 非主线程
-}
+}, cameraConfig = camCfg)
 
-// 方式 E：无界面纯取流
+// 方式 D：无界面纯取流
 yuvc.addFrameOnly(key, yUvcListener = { data -> }, bitmapYListener = null)
 ```
 
@@ -119,7 +108,7 @@ override fun onStart() {
 }
 
 override fun onStop() {
-    yuvc.onStop()       // 关闭预览、unregister USB
+    yuvc.onStop()       // 关闭全部预览、unregister USB
     super.onStop()
 }
 
@@ -130,6 +119,16 @@ override fun onDestroy() {
 ```
 
 跳页前建议 `onStop()`；`finish()` 前必须 `onDestroy()`。
+
+**单路停止 / 重启**（按钮绑定）：
+
+```kotlin
+// 停止指定摄像头（标记 stoppedByUser，10 秒启动检测不会误报）
+binding.btStop.setOnClickListener { yuvc.onStop(cameraKey) }
+
+// 重启指定摄像头（清除 stoppedByUser，同步重建 Handler → requestPermission）
+binding.btRestart.setOnClickListener { yuvc.reStart(cameraKey) }
+```
 
 ### 4. 启动检测与自动重连
 
@@ -164,6 +163,7 @@ yuvc.stopRecording(key)
 
 - `recordAudioEnabled = true` 可录麦克风（双路场景慎用）
 - 摄像头未 open 时 `startRecording` 返回 `false`，内部排队，连接后自动开录
+- 分段录制弹窗中时间分段默认 5 分钟，可在 Spinner 中选择 1-60 分钟
 
 ---
 
@@ -235,11 +235,21 @@ Attach 时已对已注册路由自动 `requestPermission`；手动点击申请�
 
 ```java
 YUVC yuvc = new YUVC(this);
+CameraKey key = CameraKey.from(device);
+// 简单调用
+yuvc.add(key, textureView, null, null, null);
+
+// 或手动配置 Assembly
 Assembly assembly = new Assembly();
+assembly.vendorId = device.getVendorId();
 assembly.pId = device.getProductId();
 assembly.mUVCCameraView = textureView;
 assembly.bitmapYListener = bitmap -> { /* 后台线程 */ };
 yuvc.add(assembly);
+
+// 单路停止 / 重启
+yuvc.onStop(key);    // 标记 stoppedByUser
+yuvc.reStart(key);   // 清除标记，立即重建
 ```
 
 ---
