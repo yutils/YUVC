@@ -81,7 +81,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
 
         YDelay.run(1000 * 10, () -> {
             for (Assembly item : yuvc.getAssemblies())
-                if (!item.runSuccess) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
+                if (!item.runSuccess && !item.stoppedByUser) Toast.makeText(this, "摄像头启动失败", Toast.LENGTH_LONG).show();
         });
     }
 

@@ -463,6 +463,7 @@ class YUVC {
             stopRecording(key)
             val assembly = findAssembly(key)
             stopAudioForAssembly(assembly ?: return)
+            assembly.stoppedByUser = true
             assembly.mHandler?.close()
         } catch (t: Throwable) {
             Log.e(TAG, "onStop 失败", t)
@@ -1104,6 +1105,7 @@ class YUVC {
         val flag = restartingKeys.getOrPut(keyStr(key)) { AtomicBoolean(false) }
         flag.set(true)
         item.runSuccess = false
+        item.stoppedByUser = false
         item.awaitingReconnect = true
         try {
             stopRecording(key)
@@ -1630,6 +1632,7 @@ class YUVC {
                             initCamera(item)
                         }
                         markAssemblyConnected(item, device)
+                        item.stoppedByUser = false
                         // 重启流程完成，清除重启中标记
                         endRestart(item.getCameraKey())
                         startPreviewForAssembly(item, ctrlBlock)

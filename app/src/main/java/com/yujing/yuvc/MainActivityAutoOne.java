@@ -129,10 +129,10 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
 
         //4秒后自动重启
         yuvc.autoRestart();
-        //10秒后，检查状况
+        //10秒后，检查状况（跳过用户主动关闭的摄像头）
         YDelay.run(1000 * 10, () -> {
             for (Assembly item : yuvc.getAssemblies())
-                if (!item.runSuccess) YToast.show("摄像头启动失败");
+                if (!item.runSuccess && !item.stoppedByUser) YToast.show("摄像头启动失败");
         });
     }
 

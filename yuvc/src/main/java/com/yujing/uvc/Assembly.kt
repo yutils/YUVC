@@ -72,6 +72,10 @@ class Assembly {
     @JvmField
     var awaitingReconnect: Boolean = false
 
+    /** 用户主动调用 [YUVC.onStop] 关闭了本路，不应再提示"启动失败" */
+    @JvmField
+    var stoppedByUser: Boolean = false
+
     /** 由 [YUVC.setCameraViewCallback] 设置的外部 Surface 回调 */
     @JvmField
     var viewCallback: CameraViewInterface.Callback? = null
