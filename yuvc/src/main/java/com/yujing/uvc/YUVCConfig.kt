@@ -56,6 +56,17 @@ class YUVCConfig {
     @JvmField
     var clearPreviewOnDisconnect: Boolean = true
 
+    /**
+     * 预览 [com.serenegiant.widget.UVCCameraTextureView] 尺寸变化时自动 [YUVC.reStart]，
+     * 避免横竖屏、分屏、窗口缩放后画面卡住。默认 true。
+     */
+    @JvmField
+    var autoRestartOnLayoutChange: Boolean = true
+
+    /** 布局变化触发重启的去抖间隔（毫秒），默认 300 */
+    @JvmField
+    var autoRestartOnLayoutChangeDebounceMs: Int = 300
+
     constructor()
 
     constructor(activity: AppCompatActivity?) {

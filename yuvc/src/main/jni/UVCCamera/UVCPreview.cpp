@@ -65,6 +65,8 @@ UVCPreview::UVCPreview(uvc_device_handle_t *devh)
 	previewFormat(WINDOW_FORMAT_RGBA_8888),
 	mIsRunning(false),
 	mIsCapturing(false),
+	mPreviewThreadActive(false),
+	mCaptureThreadActive(false),
 	captureQueu(NULL),
 	mFrameCallbackObj(NULL),
 	mFrameCallbackFunc(NULL),
@@ -347,6 +349,8 @@ int UVCPreview::startPreview() {
 				pthread_cond_signal(&preview_sync);
 			}
 			pthread_mutex_unlock(&preview_mutex);
+		} else {
+			mPreviewThreadActive = true;
 		}
 	}
 	RETURN(result, int);
@@ -354,17 +358,38 @@ int UVCPreview::startPreview() {
 
 int UVCPreview::stopPreview() {
 	ENTER();
-	bool b = isRunning();
-	if (LIKELY(b)) {
-		mIsRunning = false;
-		pthread_cond_signal(&preview_sync);
-		pthread_cond_signal(&capture_sync);
+	bool joinPreview = false;
+	bool joinCapture = false;
+	pthread_mutex_lock(&preview_mutex);
+	{
+		const bool b = isRunning();
+		if (LIKELY(b)) {
+			mIsRunning = false;
+			pthread_cond_signal(&preview_sync);
+			pthread_cond_signal(&capture_sync);
+		}
+		joinPreview = mPreviewThreadActive;
+		joinCapture = mCaptureThreadActive;
+	}
+	pthread_mutex_unlock(&preview_mutex);
+
+	if (joinCapture) {
 		if (pthread_join(capture_thread, NULL) != EXIT_SUCCESS) {
 			LOGW("UVCPreview::terminate capture thread: pthread_join failed");
 		}
+		pthread_mutex_lock(&preview_mutex);
+		mCaptureThreadActive = false;
+		pthread_mutex_unlock(&preview_mutex);
+	}
+	if (joinPreview) {
 		if (pthread_join(preview_thread, NULL) != EXIT_SUCCESS) {
 			LOGW("UVCPreview::terminate preview thread: pthread_join failed");
 		}
+		pthread_mutex_lock(&preview_mutex);
+		mPreviewThreadActive = false;
+		pthread_mutex_unlock(&preview_mutex);
+	}
+	if (joinPreview || joinCapture) {
 		clearDisplay();
 	}
 	clearPreviewFrame();
@@ -520,7 +545,9 @@ void UVCPreview::do_preview(uvc_stream_ctrl_t *ctrl) {
 
 	if (LIKELY(!result)) {
 		clearPreviewFrame();
-		pthread_create(&capture_thread, NULL, capture_thread_func, (void *)this);
+		if (pthread_create(&capture_thread, NULL, capture_thread_func, (void *)this) == EXIT_SUCCESS) {
+			mCaptureThreadActive = true;
+		}
 
 #if LOCAL_DEBUG
 		LOGI("Streaming...");
