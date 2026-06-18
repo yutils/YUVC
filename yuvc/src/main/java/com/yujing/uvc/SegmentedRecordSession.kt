@@ -205,7 +205,7 @@ class SegmentedRecordSession private constructor(
             spinner.adapter = ArrayAdapter(
                 context, android.R.layout.simple_spinner_dropdown_item, labels,
             )
-            spinner.setSelection(0)
+            spinner.setSelection(4) // 默认5分钟
         }
 
         @JvmStatic
