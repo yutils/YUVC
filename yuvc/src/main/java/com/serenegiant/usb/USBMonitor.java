@@ -67,14 +67,14 @@ public final class USBMonitor {
     /**
      * 已打开的UsbControlBlock
      */
-    private final ConcurrentHashMap<UsbDevice, UsbControlBlock> mCtrlBlocks = new ConcurrentHashMap<UsbDevice, UsbControlBlock>();
-    private final SparseArray<WeakReference<UsbDevice>> mHasPermissions = new SparseArray<WeakReference<UsbDevice>>();
+    private final ConcurrentHashMap<UsbDevice, UsbControlBlock> mCtrlBlocks = new ConcurrentHashMap<>();
+    private final SparseArray<WeakReference<UsbDevice>> mHasPermissions = new SparseArray<>();
 
     private final WeakReference<Context> mWeakContext;
     private final UsbManager mUsbManager;
     private final OnDeviceConnectListener mOnDeviceConnectListener;
     private PendingIntent mPermissionIntent = null;
-    private List<DeviceFilter> mDeviceFilters = new ArrayList<DeviceFilter>();
+    private List<DeviceFilter> mDeviceFilters = new ArrayList<>();
 
     /**
      * 在工作线程中回调调用用于的处理器
@@ -129,7 +129,7 @@ public final class USBMonitor {
         if (DEBUG) Log.v(TAG, "USBMonitor:Constructor");
         if (listener == null)
             throw new IllegalArgumentException("OnDeviceConnectListener should not null.");
-        mWeakContext = new WeakReference<Context>(context);
+        mWeakContext = new WeakReference<>(context);
         mUsbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
         mOnDeviceConnectListener = listener;
         mAsyncHandler = HandlerThreadHandler.createHandler(TAG);
@@ -342,7 +342,7 @@ public final class USBMonitor {
     public List<UsbDevice> getDeviceList(final List<DeviceFilter> filters) throws IllegalStateException {
         if (destroyed) throw new IllegalStateException("already destroyed");
         final HashMap<String, UsbDevice> deviceList = mUsbManager.getDeviceList();
-        final List<UsbDevice> result = new ArrayList<UsbDevice>();
+        final List<UsbDevice> result = new ArrayList<>();
         if (deviceList != null) {
             if ((filters == null) || filters.isEmpty()) {
                 result.addAll(deviceList.values());
@@ -373,7 +373,7 @@ public final class USBMonitor {
     public List<UsbDevice> getDeviceList(final DeviceFilter filter) throws IllegalStateException {
         if (destroyed) throw new IllegalStateException("already destroyed");
         final HashMap<String, UsbDevice> deviceList = mUsbManager.getDeviceList();
-        final List<UsbDevice> result = new ArrayList<UsbDevice>();
+        final List<UsbDevice> result = new ArrayList<>();
         if (deviceList != null) {
             for (final UsbDevice device : deviceList.values()) {
                 if ((filter == null) || (filter.matches(device) && !filter.isExclude)) {
@@ -449,7 +449,7 @@ public final class USBMonitor {
         synchronized (mHasPermissions) {
             if (hasPermission) {
                 if (mHasPermissions.get(deviceKey) == null) {
-                    mHasPermissions.put(deviceKey, new WeakReference<UsbDevice>(device));
+                    mHasPermissions.put(deviceKey, new WeakReference<>(device));
                 }
             } else {
                 mHasPermissions.remove(deviceKey);
@@ -585,12 +585,7 @@ public final class USBMonitor {
                 if (mOnDeviceConnectListener != null) {
                     for (int i = 0; i < n; i++) {
                         final UsbDevice device = devices.get(i);
-                        mAsyncHandler.post(new Runnable() {
-                            @Override
-                            public void run() {
-                                mOnDeviceConnectListener.onAttach(device);
-                            }
-                        });
+                        mAsyncHandler.post(() -> mOnDeviceConnectListener.onAttach(device));
                     }
                 }
             }
@@ -606,23 +601,20 @@ public final class USBMonitor {
     private final void processConnect(final UsbDevice device) {
         if (destroyed) return;
         updatePermission(device, true);
-        mAsyncHandler.post(new Runnable() {
-            @Override
-            public void run() {
-                if (DEBUG) Log.v(TAG, "processConnect:device=" + device);
-                UsbControlBlock ctrlBlock;
-                final boolean createNew;
-                ctrlBlock = mCtrlBlocks.get(device);
-                if (ctrlBlock == null) {
-                    ctrlBlock = new UsbControlBlock(USBMonitor.this, device);
-                    mCtrlBlocks.put(device, ctrlBlock);
-                    createNew = true;
-                } else {
-                    createNew = false;
-                }
-                if (mOnDeviceConnectListener != null) {
-                    mOnDeviceConnectListener.onConnect(device, ctrlBlock, createNew);
-                }
+        mAsyncHandler.post(() -> {
+            if (DEBUG) Log.v(TAG, "processConnect:device=" + device);
+            UsbControlBlock ctrlBlock;
+            final boolean createNew;
+            ctrlBlock = mCtrlBlocks.get(device);
+            if (ctrlBlock == null) {
+                ctrlBlock = new UsbControlBlock(USBMonitor.this, device);
+                mCtrlBlocks.put(device, ctrlBlock);
+                createNew = true;
+            } else {
+                createNew = false;
+            }
+            if (mOnDeviceConnectListener != null) {
+                mOnDeviceConnectListener.onConnect(device, ctrlBlock, createNew);
             }
         });
     }
@@ -1019,7 +1011,7 @@ public final class USBMonitor {
         protected final UsbDeviceInfo mInfo;
         private final int mBusNum;
         private final int mDevNum;
-        private final SparseArray<SparseArray<UsbInterface>> mInterfaces = new SparseArray<SparseArray<UsbInterface>>();
+        private final SparseArray<SparseArray<UsbInterface>> mInterfaces = new SparseArray<>();
 
         /**
          * this class needs permission to access USB device before constructing
@@ -1029,8 +1021,8 @@ public final class USBMonitor {
          */
         private UsbControlBlock(final USBMonitor monitor, final UsbDevice device) {
             if (DEBUG) Log.i(TAG, "UsbControlBlock:constructor");
-            mWeakMonitor = new WeakReference<USBMonitor>(monitor);
-            mWeakDevice = new WeakReference<UsbDevice>(device);
+            mWeakMonitor = new WeakReference<>(monitor);
+            mWeakDevice = new WeakReference<>(device);
             mConnection = monitor.mUsbManager.openDevice(device);
             mInfo = updateDeviceInfo(monitor.mUsbManager, device, null);
             final String name = device.getDeviceName();
@@ -1071,8 +1063,8 @@ public final class USBMonitor {
                 throw new IllegalStateException("device may already be removed or have no permission");
             }
             mInfo = updateDeviceInfo(monitor.mUsbManager, device, null);
-            mWeakMonitor = new WeakReference<USBMonitor>(monitor);
-            mWeakDevice = new WeakReference<UsbDevice>(device);
+            mWeakMonitor = new WeakReference<>(monitor);
+            mWeakDevice = new WeakReference<>(device);
             mBusNum = src.mBusNum;
             mDevNum = src.mDevNum;
             // FIXME USBMonitor.mCtrlBlocks在添加(今HashMap的以添加与置き換会乱掉所以不行, ListかHashMap在Listぶら下げ?)
@@ -1418,10 +1410,10 @@ public final class USBMonitor {
 
 //		@Override
 //		protected void finalize() throws Throwable {
-///			close();
+
+        ///            close();
 //			super.finalize();
 //		}
-
         private synchronized void checkConnection() throws IllegalStateException {
             if (mConnection == null) {
                 throw new IllegalStateException("already closed");

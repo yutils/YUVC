@@ -24,8 +24,6 @@
 package com.serenegiant.usb;
 
 
-import com.yujing.uvc.R;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -43,6 +41,7 @@ import android.widget.Button;
 import android.widget.CheckedTextView;
 import android.widget.Spinner;
 
+import com.yujing.uvc.R;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -95,8 +94,7 @@ public class CameraDialog extends DialogFragment {
         if (mUSBMonitor == null)
             try {
                 mUSBMonitor = ((CameraDialogParent) activity).getUSBMonitor();
-            } catch (final ClassCastException e) {
-            } catch (final NullPointerException e) {
+            } catch (final ClassCastException | NullPointerException e) {
             }
         if (mUSBMonitor == null) {
             throw new ClassCastException(activity.toString() + " must implement CameraDialogParent#getUSBController");

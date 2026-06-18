@@ -24,7 +24,7 @@ class CameraKey @JvmOverloads constructor(
 
     companion object {
         @JvmStatic
-        fun from(device: android.hardware.usb.UsbDevice): CameraKey =
+        fun from(device: UsbDevice): CameraKey =
             CameraKey(device.vendorId, device.productId)
 
         /** @deprecated 仅 productId 匹配已废弃，请使用完整 CameraKey(vendorId, productId) */

@@ -76,6 +76,9 @@ class Assembly {
     @JvmField
     var viewCallback: CameraViewInterface.Callback? = null
 
+    /** USB 音频实时播放器（仅当摄像头带麦克风且 previewAudioEnabled 时创建） */
+    var audioPlayer: UsbAudioPlayer? = null
+
     /** Surface 恢复 debounce 代数 */
     internal var surfaceResumeGeneration: Int = 0
 

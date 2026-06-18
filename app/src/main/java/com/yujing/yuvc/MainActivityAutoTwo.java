@@ -106,6 +106,7 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
 
     private void showRecordStartDialog(CameraKey key) {
         RecordDialogHelper.INSTANCE.show(this, YUVC.defaultVideoFileName(), result -> {
+            yuvc.setRecordAudioEnabled(result.getRecordAudio());
             startSegmentedRecording(key, result.getDirectory(), result.getFileName(), result.getSegmentMinutes());
             return Unit.INSTANCE;
         });
@@ -228,20 +229,20 @@ public class MainActivityAutoTwo extends YBaseActivity<ActivityMain2Binding> {
     }
 
     private Button getRecordButton(CameraKey key) {
-        if (key1 != null && key.equals(key1)) {
+        if (key.equals(key1)) {
             return binding.btRecord1;
         }
-        if (key2 != null && key.equals(key2)) {
+        if (key.equals(key2)) {
             return binding.btRecord2;
         }
         return null;
     }
 
     private TextView getRecordDurationView(CameraKey key) {
-        if (key1 != null && key.equals(key1)) {
+        if (key.equals(key1)) {
             return binding.tvRecordTime1;
         }
-        if (key2 != null && key.equals(key2)) {
+        if (key.equals(key2)) {
             return binding.tvRecordTime2;
         }
         return null;

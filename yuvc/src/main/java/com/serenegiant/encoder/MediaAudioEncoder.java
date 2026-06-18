@@ -225,9 +225,9 @@ public class MediaAudioEncoder extends MediaEncoder {
                 continue;
             }
             final String[] types = codecInfo.getSupportedTypes();
-            for (int j = 0; j < types.length; j++) {
-                if (DEBUG) Log.i(TAG, "supportedType:" + codecInfo.getName() + ",MIME=" + types[j]);
-                if (types[j].equalsIgnoreCase(mimeType)) {
+            for (String type : types) {
+                if (DEBUG) Log.i(TAG, "supportedType:" + codecInfo.getName() + ",MIME=" + type);
+                if (type.equalsIgnoreCase(mimeType)) {
                     if (result == null) {
                         result = codecInfo;
                         break LOOP;

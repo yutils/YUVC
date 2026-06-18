@@ -23,8 +23,6 @@
 
 package com.serenegiant.usbcameracommon;
 
-import com.yujing.uvc.R;
-
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -52,6 +50,7 @@ import com.serenegiant.usb.IFrameCallback;
 import com.serenegiant.usb.USBMonitor;
 import com.serenegiant.usb.UVCCamera;
 import com.serenegiant.widget.CameraViewInterface;
+import com.yujing.uvc.R;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
@@ -99,7 +98,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
     private volatile boolean mReleased;
 
     protected AbstractUVCCameraHandler(final CameraThread thread) {
-        mWeakThread = new WeakReference<CameraThread>(thread);
+        mWeakThread = new WeakReference<>(thread);
     }
 
     public int getWidth() {
@@ -319,7 +318,9 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         throw new IllegalStateException();
     }
 
-    /** 摄像头已 open 后可查询；未连接时返回 null */
+    /**
+     * 摄像头已 open 后可查询；未连接时返回 null
+     */
     public String getSupportedSize() {
         checkReleased();
         final CameraThread thread = mWeakThread.get();
@@ -329,7 +330,9 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         }
     }
 
-    /** 摄像头已 open 后可查询；未连接时返回 null */
+    /**
+     * 摄像头已 open 后可查询；未连接时返回 null
+     */
     public java.util.List<com.serenegiant.usb.Size> getSupportedSizeList() {
         checkReleased();
         final CameraThread thread = mWeakThread.get();
@@ -383,7 +386,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
         private final WeakReference<Activity> mWeakParent;
         private final WeakReference<CameraViewInterface> mWeakCameraView;
         private final int mEncoderType;
-        private final Set<CameraCallback> mCallbacks = new CopyOnWriteArraySet<CameraCallback>();
+        private final Set<CameraCallback> mCallbacks = new CopyOnWriteArraySet<>();
         private int mWidth, mHeight, mPreviewMode;
         private float mBandwidthFactor;
         private boolean mIsPreviewing;
@@ -431,8 +434,8 @@ public abstract class AbstractUVCCameraHandler extends Handler {
             mHeight = height;
             mPreviewMode = format;
             mBandwidthFactor = bandwidthFactor;
-            mWeakParent = new WeakReference<Activity>(parent);
-            mWeakCameraView = new WeakReference<CameraViewInterface>(cameraView);
+            mWeakParent = new WeakReference<>(parent);
+            mWeakCameraView = new WeakReference<>(cameraView);
             loadShutterSound(parent);
         }
 
@@ -596,16 +599,13 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                 final File outputFile = TextUtils.isEmpty(path)
                         ? MediaMuxerWrapper.getCaptureFile(Environment.DIRECTORY_DCIM, ".png")
                         : new File(path);
-                final BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(outputFile));
-                try {
+                try (BufferedOutputStream os = new BufferedOutputStream(new FileOutputStream(outputFile))) {
                     try {
                         bitmap.compress(Bitmap.CompressFormat.PNG, 100, os);
                         os.flush();
                         mHandler.sendMessage(mHandler.obtainMessage(MSG_MEDIA_UPDATE, outputFile.getPath()));
                     } catch (final IOException e) {
                     }
-                } finally {
-                    os.close();
                 }
             } catch (final Exception e) {
                 callOnError(e);
@@ -624,12 +624,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
                 } else {
                     muxer = new MediaMuxerWrapper(".mp4");    // if you record audio only, ".m4a" is also OK.
                 }
-                muxer.setOnStopped(new Runnable() {
-                    @Override
-                    public void run() {
-                        handleRecordingStopped(muxer.getOutputPath());
-                    }
-                });
+                muxer.setOnStopped(() -> handleRecordingStopped(muxer.getOutputPath()));
                 MediaVideoBufferEncoder videoEncoder = null;
                 switch (mEncoderType) {
                     case 1:    // for video capturing using MediaVideoEncoder
@@ -824,13 +819,7 @@ public abstract class AbstractUVCCameraHandler extends Handler {
             try {
                 final Constructor<? extends AbstractUVCCameraHandler> constructor = mHandlerClass.getDeclaredConstructor(CameraThread.class);
                 handler = constructor.newInstance(this);
-            } catch (final NoSuchMethodException e) {
-                Log.w(TAG, e);
-            } catch (final IllegalAccessException e) {
-                Log.w(TAG, e);
-            } catch (final InstantiationException e) {
-                Log.w(TAG, e);
-            } catch (final InvocationTargetException e) {
+            } catch (final NoSuchMethodException | InvocationTargetException | InstantiationException | IllegalAccessException e) {
                 Log.w(TAG, e);
             }
             if (handler != null) {

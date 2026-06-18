@@ -28,7 +28,6 @@ import com.yujing.uvc.CameraKey
 import com.yujing.uvc.SegmentedRecordListener
 import com.yujing.uvc.SegmentedRecordSession
 import com.yujing.uvc.YUVC
-import com.yujing.uvc.YUVC.Companion.defaultVideoFileName
 import com.yujing.uvc.YUVCCameraConfig.Companion.defaults
 import com.yujing.uvc.YUVCConfig
 import com.yujing.uvc.YUVCDeviceListenerAdapter
@@ -549,6 +548,9 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         popup.menu.findItem(R.id.menu_adjust)?.isEnabled = enabled
         popup.menu.findItem(R.id.menu_capture)?.isEnabled = enabled
         popup.menu.findItem(R.id.menu_record)?.isEnabled = enabled
+        val audioItem = popup.menu.findItem(R.id.menu_audio)
+        audioItem?.isEnabled = enabled
+        audioItem?.isChecked = yuvc?.previewAudioEnabled == true
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.menu_resolution -> {
@@ -573,6 +575,17 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
 
                 R.id.menu_record -> {
                     toggleRecording(); true
+                }
+
+                R.id.menu_audio -> {
+                    val current = yuvc?.previewAudioEnabled == true
+                    yuvc?.previewAudioEnabled = !current
+                    Toast.makeText(
+                        this@UsbCameraActivity,
+                        if (!current) "已开启声音播放" else "已关闭声音播放",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    true
                 }
 
                 else -> false
@@ -797,6 +810,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
         }
         if (dialog != null && dialog!!.isShowing) return
         dialog = RecordDialogHelper.show(this) { result ->
+            yuvc?.recordAudioEnabled = result.recordAudio
             startSegmentedRecording(result.directory.directory, result.fileName, result.segmentMinutes)
         }
     }

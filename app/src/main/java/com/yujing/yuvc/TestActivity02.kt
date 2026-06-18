@@ -50,32 +50,32 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         cameraKey = keyFrom(usbDevice)
         if (cameraKey == null) {
             Toast.makeText(this, "未检测到 UVC 摄像头", Toast.LENGTH_LONG).show()
-            binding.tvResult.setText("无设备")
+            binding.tvResult.text = "无设备"
             return
         }
         currentSlotIndex = cameraSlots.indexOfFirst { it.key == cameraKey }.coerceAtLeast(0)
         updateDeviceLabel()
         bindCameraForCurrentSlot()
 
-        binding.btBack.setOnClickListener({ v -> finish() })
-        binding.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
-        binding.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
-        binding.btPreviewFrame.setOnClickListener({
+        binding.btBack.setOnClickListener { v -> finish() }
+        binding.btSwitchCamera.setOnClickListener { switchToNextCamera() }
+        binding.btSwitchResolution.setOnClickListener { showResolutionPicker() }
+        binding.btPreviewFrame.setOnClickListener {
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
             TestUvcFramePreview.captureAndShow(this, y, key)
-        })
+        }
         updateSwitchButton()
 
-        binding.btMirrorNormal.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_NORMAL) })
-        binding.btMirrorH.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_HORIZONTAL) })
-        binding.btMirrorV.setOnClickListener({ v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_VERTICAL) })
+        binding.btMirrorNormal.setOnClickListener { v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_NORMAL) }
+        binding.btMirrorH.setOnClickListener { v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_HORIZONTAL) }
+        binding.btMirrorV.setOnClickListener { v -> yuvc!!.setMirror(cameraKey!!, IRendererCommon.MIRROR_VERTICAL) }
 
         binding.sbBrightness.setOnSeekBarChangeListener(object : OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && brightnessSupported) {
                     val v = yuvc!!.setBrightness(cameraKey!!, progress)
-                    binding.tvBrightness.setText("亮度：" + v)
+                    binding.tvBrightness.text = "亮度：$v"
                 }
             }
 
@@ -90,7 +90,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 if (fromUser && contrastSupported) {
                     val v = yuvc!!.setContrast(cameraKey!!, progress)
-                    binding.tvContrast.setText("对比度：" + v)
+                    binding.tvContrast.text = "对比度：$v"
                 }
             }
 
@@ -101,25 +101,25 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
             }
         })
 
-        binding.btCapture.setOnClickListener({ v ->
+        binding.btCapture.setOnClickListener { v ->
             val dirs: List<RecordDirOption?> = getRecordDirectoryOptions(this)
-            val dir = if (dirs.isEmpty()) getExternalFilesDir(Environment.DIRECTORY_PICTURES) else dirs.get(0)!!.directory
+            val dir = if (dirs.isEmpty()) getExternalFilesDir(Environment.DIRECTORY_PICTURES) else dirs[0]!!.directory
             val out = buildPhotoFile(dir, defaultPhotoFileName())
             if (out == null) {
                 Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            binding.tvResult.setText("拍照中…")
-            yuvc!!.captureStill(cameraKey!!, out.getAbsolutePath(), object : YUVCPhotoListener {
+            binding.tvResult.text = "拍照中…"
+            yuvc!!.captureStill(cameraKey!!, out.absolutePath, object : YUVCPhotoListener {
                 override fun onCaptureSuccess(outputPath: String) {
-                    runOnUiThread(Runnable { binding.tvResult.setText("已保存：\n" + outputPath) })
+                    runOnUiThread(Runnable { binding.tvResult.text = "已保存：\n$outputPath" })
                 }
 
                 override fun onCaptureError(error: Exception) {
-                    runOnUiThread(Runnable { binding.tvResult.setText("失败：" + error.message) })
+                    runOnUiThread(Runnable { binding.tvResult.text = "失败：" + error.message })
                 }
             })
-        })
+        }
 
         yuvc!!.autoRestart()
     }
@@ -188,24 +188,24 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         if (brightnessSupported) {
             try {
                 val b = yuvc!!.getBrightness(cameraKey!!)
-                binding.sbBrightness.setProgress(min(255, max(0, b)))
-                binding.tvBrightness.setText("亮度：" + b)
+                binding.sbBrightness.progress = min(255, max(0, b))
+                binding.tvBrightness.text = "亮度：$b"
             } catch (ignored: Exception) {
-                binding.tvBrightness.setText("亮度：不支持")
+                binding.tvBrightness.text = "亮度：不支持"
             }
         } else {
-            binding.tvBrightness.setText("亮度：设备不支持")
+            binding.tvBrightness.text = "亮度：设备不支持"
         }
         if (contrastSupported) {
             try {
                 val c = yuvc!!.getContrast(cameraKey!!)
-                binding.sbContrast.setProgress(min(255, max(0, c)))
-                binding.tvContrast.setText("对比度：" + c)
+                binding.sbContrast.progress = min(255, max(0, c))
+                binding.tvContrast.text = "对比度：$c"
             } catch (ignored: Exception) {
-                binding.tvContrast.setText("对比度：不支持")
+                binding.tvContrast.text = "对比度：不支持"
             }
         } else {
-            binding.tvContrast.setText("对比度：设备不支持")
+            binding.tvContrast.text = "对比度：设备不支持"
         }
     }
 

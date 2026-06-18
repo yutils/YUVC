@@ -1,18 +1,25 @@
 package com.yujing.uvc
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.SurfaceTexture
 import android.hardware.usb.UsbDevice
 import android.media.MediaScannerConnection
+import android.os.Build
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.view.Surface
 import android.widget.Toast
+import androidx.annotation.RequiresApi
+import androidx.annotation.RequiresPermission
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
 import com.serenegiant.glutils.IRendererCommon
 import com.serenegiant.usb.DeviceFilter
 import com.serenegiant.usb.Size
@@ -41,6 +48,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * UVC 多路 USB 摄像头统一封装（基于 serenegiant/libuvc）。
@@ -142,6 +150,19 @@ class YUVC {
         set(value) {
             field = value
             assemblies.forEach { it.mHandler?.setRecordAudioEnabled(value) }
+        }
+
+    /**
+     * 是否在预览时实时播放 USB 摄像头麦克风声音，默认 false。
+     * 需要摄像头带麦克风（UAC 设备）才有效果。
+     */
+    var previewAudioEnabled: Boolean = false
+        set(value) {
+            field = value
+            if (!value) {
+                // 关闭时停止所有正在播放的音频
+                assemblies.forEach { stopAudioForAssembly(it) }
+            }
         }
 
     /**
@@ -444,7 +465,9 @@ class YUVC {
     fun onStop(key: CameraKey) {
         try {
             stopRecording(key)
-            findAssembly(key)?.mHandler?.close()
+            val assembly = findAssembly(key)
+            stopAudioForAssembly(assembly ?: return)
+            assembly.mHandler?.close()
         } catch (t: Throwable) {
             Log.e(TAG, "onStop 失败", t)
         }
@@ -455,7 +478,9 @@ class YUVC {
         try {
             val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
             stopRecording(key)
-            findAssembly(key)?.mHandler?.close()
+            val assembly = findAssembly(key)
+            if (assembly != null) stopAudioForAssembly(assembly)
+            assembly?.mHandler?.close()
         } catch (t: Throwable) {
             Log.e(TAG, "停止摄像头失败${t.message}")
         }
@@ -470,6 +495,7 @@ class YUVC {
         try {
             stopAllRecording()
             for (item in assemblies) {
+                stopAudioForAssembly(item)
                 item.mHandler?.close()
                 val view = item.mUVCCameraView
                 if (view != null && !item.isOnPause) {
@@ -491,6 +517,7 @@ class YUVC {
             stopAllFrameWorkers()
             frameScope.cancel()
             for (item in assemblies) {
+                stopAudioForAssembly(item)
                 releaseOffscreen(item)
                 item.mHandler?.close()
                 item.mHandler?.release()
@@ -690,12 +717,15 @@ class YUVC {
 
         /** 重启保护期：防止短时间内重复触发 reStart */
         private const val RESTART_GUARD_MS = 10_000L
+
         /** close 后轮询等待 USB 释放的间隔 */
         private const val RESTART_CONNECT_POLL_MS = 100L
         private const val RESTART_CONNECT_INITIAL_DELAY_MS = 200L
         private const val RESTART_CONNECT_MAX_ATTEMPTS = 30
+
         /** close 后 mUVCCamera 会先置 null，但 libusb release 可能仍在进行 */
         private const val RESTART_USB_SETTLE_MS = 500L
+
         /** 分段切段后等待编码器/EGL 完全释放再开下一段 */
         private const val RECORDING_SEGMENT_SETTLE_MS = 1500L
     }
@@ -734,7 +764,7 @@ class YUVC {
         handler.captureStill(path)
         pendingPhotoJobs[assemblyKeyOf(assembly)] = frameScope.launch {
             repeat(30) {
-                delay(100)
+                delay(100.milliseconds)
                 val f = File(path)
                 if (f.exists() && f.length() > 0) {
                     if (config.notifyMediaScanner) scanMedia(path)
@@ -1054,13 +1084,13 @@ class YUVC {
     fun autoRestart(millisecond: Int = config.autoRestartIntervalMs, maxAttempts: Int = config.autoRestartMaxAttempts) {
         frameScope.launch {
             repeat(maxAttempts.coerceAtLeast(1)) { attempt ->
-                delay(millisecond.toLong())
+                delay(millisecond.toLong().milliseconds)
                 if (config.autoRestartOnlyWhenResumed && !activityResumed.get()) return@launch
                 for (item in assemblies) {
                     if (!item.runSuccess) {
                         config.errorListener?.onAutoRestart(item.getCameraKey(), attempt + 1)
                         reStart(item.getCameraKey())
-                        delay(millisecond.toLong())
+                        delay(millisecond.toLong().milliseconds)
                     }
                 }
             }
@@ -1186,7 +1216,7 @@ class YUVC {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (findAssembly(key)?.runSuccess == true) return true
-            delay(pollMs)
+            delay(pollMs.milliseconds)
         }
         return findAssembly(key)?.runSuccess == true
     }
@@ -1277,6 +1307,8 @@ class YUVC {
         startFrameWorker(assembly)
     }
 
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
+    @RequiresApi(Build.VERSION_CODES.M)
     private fun startPreviewForAssembly(item: Assembly, ctrlBlock: USBMonitor.UsbControlBlock?) {
         var handler = item.mHandler
         if (handler == null || handler.isReleased) {
@@ -1300,6 +1332,36 @@ class YUVC {
                 handler.startPreview(Surface(st))
             }
         }
+        // 预览启动后尝试开启音频播放
+        startAudioForAssembly(item)
+    }
+
+    @RequiresApi(Build.VERSION_CODES.M)
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
+    private fun startAudioForAssembly(assembly: Assembly) {
+        if (!previewAudioEnabled) return
+        if (assembly.audioPlayer?.isPlaying == true) return
+        val device = findUsbDeviceForAssembly(assembly) ?: return
+        val player = UsbAudioPlayer()
+        if (player.hasUsbAudio(device)) {
+            try {
+                player.start(requireContext())
+                assembly.audioPlayer = player
+                Log.i(TAG, "启动 USB 音频播放 key=${assembly.getCameraKey()}")
+            } catch (e: Exception) {
+                Log.e(TAG, "启动 USB 音频播放失败: ${e.message}")
+            }
+        }
+    }
+
+    private fun stopAudioForAssembly(assembly: Assembly) {
+        val player = assembly.audioPlayer ?: return
+        try {
+            player.stop()
+        } catch (e: Exception) {
+            Log.e(TAG, "停止 USB 音频播放失败: ${e.message}")
+        }
+        assembly.audioPlayer = null
     }
 
     /** 热插拔重连时 TextureView 的 Surface 可能尚未就绪，短暂轮询后再 startPreview */
@@ -1416,7 +1478,7 @@ class YUVC {
         pendingRecordJobs[k]?.cancel()
         pendingRecordJobs[k] = frameScope.launch {
             repeat(40) {
-                delay(500)
+                delay(500.milliseconds)
                 if (!isActive) return@launch
                 if (tryStartPendingRecording(key)) return@launch
             }
@@ -1634,6 +1696,8 @@ class YUVC {
                 }
             }
 
+            @SuppressLint("MissingPermission")
+            @RequiresApi(Build.VERSION_CODES.M)
             override fun onConnect(device: UsbDevice, ctrlBlock: USBMonitor.UsbControlBlock?, createNew: Boolean) {
                 if (showLog) Log.v(TAG, "设备onConnect:$device")
                 runOnUi {

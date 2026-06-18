@@ -65,10 +65,10 @@ public abstract class MessageTask implements Runnable {
         public boolean equals(final Object o) {
             return (o instanceof Request)
                     ? (request == ((Request) o).request)
-                    && (request_for_result == ((Request) o).request_for_result)
-                    && (arg1 == ((Request) o).arg1)
-                    && (arg2 == ((Request) o).arg2)
-                    && (obj == ((Request) o).obj)
+                      && (request_for_result == ((Request) o).request_for_result)
+                      && (arg1 == ((Request) o).arg1)
+                      && (arg2 == ((Request) o).arg2)
+                      && (obj == ((Request) o).obj)
                     : super.equals(o);
         }
     }

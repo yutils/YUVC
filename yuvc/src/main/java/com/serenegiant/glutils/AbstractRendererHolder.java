@@ -1046,7 +1046,7 @@ public abstract class AbstractRendererHolder implements IRendererHolder {
         protected void handleSetMvp(final int id,
                                     final int offset, final Object mvp) {
 
-            if ((mvp instanceof float[] array) && (((float[]) mvp).length >= 16 + offset)) {
+            if ((mvp instanceof float[] array) && (array.length >= 16 + offset)) {
                 synchronized (mClients) {
                     final RendererSurfaceRec client = mClients.get(id);
                     if ((client != null) && client.isValid()) {

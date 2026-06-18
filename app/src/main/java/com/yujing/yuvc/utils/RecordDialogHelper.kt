@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -23,6 +24,7 @@ object RecordDialogHelper {
         val directory: RecordDirOption,
         val fileName: String,
         val segmentMinutes: Int,
+        val recordAudio: Boolean,
     )
 
     /**
@@ -43,6 +45,7 @@ object RecordDialogHelper {
         val spDir = view.findViewById<Spinner>(R.id.sp_dir)
         val etName = view.findViewById<EditText>(R.id.et_file_name)
         val spSegment = view.findViewById<Spinner>(R.id.sp_segment_minutes)
+        val rgAudio = view.findViewById<RadioGroup>(R.id.rg_audio)
 
         val labels = dirs.map { it.label }.toTypedArray()
         spDir.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, labels)
@@ -62,8 +65,9 @@ object RecordDialogHelper {
             val dirOpt = dirs.getOrNull(spDir.selectedItemPosition) ?: dirs[0]
             val fileName = etName.text.toString()
             val segmentMinutes = SegmentedRecordSession.readSegmentMinutes(spSegment)
+            val recordAudio = rgAudio.checkedRadioButtonId == R.id.rb_record_audio
             dialog.dismiss()
-            onConfirmed(Result(dirOpt, fileName, segmentMinutes))
+            onConfirmed(Result(dirOpt, fileName, segmentMinutes, recordAudio))
         }
         dialog.show()
         return dialog

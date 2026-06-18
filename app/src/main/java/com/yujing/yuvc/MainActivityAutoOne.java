@@ -1,6 +1,5 @@
 package com.yujing.yuvc;
 
-import android.graphics.Bitmap;
 import android.hardware.usb.UsbDevice;
 import android.view.ViewTreeObserver;
 import android.widget.Button;
@@ -15,9 +14,7 @@ import com.yujing.utils.YToast;
 import com.yujing.utils.YUtils;
 import com.yujing.uvc.Assembly;
 import com.yujing.uvc.BitmapListener;
-import com.yujing.uvc.Utils;
 import com.yujing.uvc.YUVC;
-import com.yujing.uvc.YUVCListener;
 import com.yujing.yuvc.databinding.ActivityMain1Binding;
 
 import java.util.ArrayList;

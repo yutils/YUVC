@@ -24,9 +24,10 @@ public class HandlerThread extends Thread {
 
     /**
      * Constructs a HandlerThread.
+     *
      * @param name
      * @param priority The priority to run the thread at. The value supplied must be from
-     * {@link android.os.Process} and not from java.lang.Thread.
+     *                 {@link android.os.Process} and not from java.lang.Thread.
      */
     public HandlerThread(String name, int priority) {
         super(name);
@@ -58,6 +59,7 @@ public class HandlerThread extends Thread {
      * This method returns the Looper associated with this thread. If this thread not been 已启动
      * or for any reason isAlive() returns false, this method will return null. If this thread
      * has been 已启动, this method will block until the looper has been initialized.
+     *
      * @return The looper.
      */
     public Looper getLooper() {
@@ -116,7 +118,6 @@ public class HandlerThread extends Thread {
      *
      * @return True if the looper looper has been asked to quit or false if the
      * thread had not yet 已启动 running.
-     *
      * @see #quitSafely
      */
     public boolean quit() {

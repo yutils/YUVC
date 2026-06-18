@@ -68,7 +68,7 @@ import com.serenegiant.utils.BuildCheck;
         public long getNativeHandle() {
             return eglContext != null ?
                     (BuildCheck.isLollipop()
-                            ? eglContext.getNativeHandle() : eglContext.getHandle()) : 0L;
+                     ? eglContext.getNativeHandle() : eglContext.getHandle()) : 0L;
         }
 
         @Override

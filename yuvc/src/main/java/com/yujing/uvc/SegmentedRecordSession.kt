@@ -29,6 +29,7 @@ class SegmentedRecordSession private constructor(
     private var rotating = false
     private var startedNotified = false
     private var segmentIndex = 1
+
     /** 原始录制起点（首次 onStartRecording 时设定，不再重置） */
     private var recordingStartMs = 0L
     private var currentPath: String? = null

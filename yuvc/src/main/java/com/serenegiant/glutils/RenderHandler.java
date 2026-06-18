@@ -174,7 +174,7 @@ public final class RenderHandler extends Handler {
             synchronized (mSync) {
                 mSurface = surface instanceof Surface ? (Surface) surface
                         : (surface instanceof SurfaceTexture
-                        ? new Surface((SurfaceTexture) surface) : null);
+                           ? new Surface((SurfaceTexture) surface) : null);
             }
             mEgl = EGLBase.createFrom(3, shardContext, false, 0, isRecordable);
             try {

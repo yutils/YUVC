@@ -92,17 +92,17 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
         updateDeviceLabel()
         bindCameraForCurrentSlot()
 
-        binding.btBack.setOnClickListener({ v -> finish() })
-        binding.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
-        binding.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
-        binding.btPreviewFrame.setOnClickListener({
+        binding.btBack.setOnClickListener { v -> finish() }
+        binding.btSwitchCamera.setOnClickListener { switchToNextCamera() }
+        binding.btSwitchResolution.setOnClickListener { showResolutionPicker() }
+        binding.btPreviewFrame.setOnClickListener {
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
             TestUvcFramePreview.captureAndShow(this, y, key)
-        })
+        }
         updateSwitchButton()
 
-        binding.btPermission.setOnClickListener({ v ->
+        binding.btPermission.setOnClickListener { v ->
             if (usbDevice == null || yuvc == null) return@setOnClickListener
             yuvc!!.ensureUsbMonitorRegistered()
             if (yuvc!!.hasPermission(usbDevice!!)) {
@@ -111,27 +111,27 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
                 return@setOnClickListener
             }
             appendLog("弹出系统 USB 授权…")
-            binding.btPermission.post({
+            binding.btPermission.post {
                 val ok = yuvc!!.requestPermission(usbDevice!!)
-                appendLog("requestPermission -> " + ok)
-            })
-        })
+                appendLog("requestPermission -> $ok")
+            }
+        }
 
-        binding.btSupportedSize.setOnClickListener({ v ->
+        binding.btSupportedSize.setOnClickListener { v ->
             val sizes: List<Size>? = yuvc!!.getSupportedSizeList(cameraKey!!)
-            if (sizes == null || sizes.isEmpty()) {
+            if (sizes.isNullOrEmpty()) {
                 val json = yuvc!!.getSupportedSizeJson(cameraKey!!)
-                Toast.makeText(this, if (json == null) "请先连接摄像头" else json, Toast.LENGTH_LONG).show()
+                Toast.makeText(this, json ?: "请先连接摄像头", Toast.LENGTH_LONG).show()
             } else {
                 val sb = StringBuilder("共 " + sizes.size + " 项\n")
                 val n = min(sizes.size, 8)
                 for (i in 0..<n) {
-                    val s = sizes.get(i)
+                    val s = sizes[i]
                     sb.append(s.width).append('x').append(s.height).append('\n')
                 }
                 Toast.makeText(this, sb.toString(), Toast.LENGTH_LONG).show()
             }
-        })
+        }
 
         yuvc!!.autoRestart()
     }
@@ -200,14 +200,14 @@ class TestActivity01 : YBaseActivity<ActivityTest01Binding>(R.layout.activity_te
     private fun appendLog(line: String?) {
         logBuf.insert(0, line + "\n")
         if (logBuf.length > 2000) logBuf.setLength(2000)
-        runOnUiThread(Runnable { binding.tvLog.setText(logBuf.toString()) })
+        runOnUiThread(Runnable { binding.tvLog.text = logBuf.toString() })
     }
 
     private fun refreshStatus() {
         if (cameraKey == null || yuvc == null) return
         val st = yuvc!!.getAssemblyState(cameraKey!!)
         if (st == null) {
-            binding.tvStatus.setText("状态：未注册")
+            binding.tvStatus.text = "状态：未注册"
             return
         }
         binding.tvStatus.setText(

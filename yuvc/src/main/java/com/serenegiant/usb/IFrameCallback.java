@@ -24,22 +24,24 @@
 package com.serenegiant.usb;
 
 import java.nio.ByteBuffer;
+
 /**
  * UVC摄像头 类的回调接口
  * 若需要 ByteBuffer 帧数据，可通过 UVCCamera#setFrameCallback 使用此回调
  */
 public interface IFrameCallback {
-	/**
-	 * 此方法由 native 库通过 JNI 在 UVCCamera#startCapture 同一线程中调用。
-	 * 可同时使用 UVCCamera#startCapture 与 #setFrameCallback
-	 * 但为获得更好性能，建议二选一。
-	 * 也可向 UVCCamera#setFrameCallback 传入像素格式类型。
-	 * 若此方法耗时过长，可能会丢帧。
-	 * 使用 NV21 等颜色格式时，本库不会执行色彩空间转换，
-	 * 仅执行像素格式转换。若需与屏幕显示一致，建议
-	 * 通过 SurfaceTexture 读取像素，并用 OpenGL ES 2/3 获取图像，
-	 * 通常比 IFrameCallback 更高效。
-	 * @param frame this is direct ByteBuffer from JNI layer and you should handle it's byte order and limitation.
-	 */
-	public void onFrame(ByteBuffer frame);
+    /**
+     * 此方法由 native 库通过 JNI 在 UVCCamera#startCapture 同一线程中调用。
+     * 可同时使用 UVCCamera#startCapture 与 #setFrameCallback
+     * 但为获得更好性能，建议二选一。
+     * 也可向 UVCCamera#setFrameCallback 传入像素格式类型。
+     * 若此方法耗时过长，可能会丢帧。
+     * 使用 NV21 等颜色格式时，本库不会执行色彩空间转换，
+     * 仅执行像素格式转换。若需与屏幕显示一致，建议
+     * 通过 SurfaceTexture 读取像素，并用 OpenGL ES 2/3 获取图像，
+     * 通常比 IFrameCallback 更高效。
+     *
+     * @param frame this is direct ByteBuffer from JNI layer and you should handle it's byte order and limitation.
+     */
+    public void onFrame(ByteBuffer frame);
 }

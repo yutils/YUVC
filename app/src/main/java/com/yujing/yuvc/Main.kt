@@ -12,7 +12,7 @@ class Main : YBaseActivity<MainBinding>(R.layout.main) {
     override fun init() {
         //申请权限
         requestAll(this)
-        binding.llLogo.setOnClickListener { Toast.makeText(this, "版本：1.0.6   作者：yujing  邮箱：3373217@qq.com  时间：2026年06月02日", Toast.LENGTH_SHORT).show() }
+        binding.llLogo.setOnClickListener { Toast.makeText(this, "版本：${AppUpdate.localVersionName(this@Main)}    作者：yujing  邮箱：3373217@qq.com  时间：2026年06月02日", Toast.LENGTH_SHORT).show() }
         binding.btUsb.setOnClickListener { launch(this@Main) }
         binding.btMore.setOnClickListener { startActivity(Intent(this@Main, MainActivityAutoOne::class.java)) }
         binding.btTest.setOnClickListener { startActivity(Intent(this@Main, TestMenuActivity::class.java)) }

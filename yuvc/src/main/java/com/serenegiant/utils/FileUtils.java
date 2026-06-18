@@ -205,7 +205,7 @@ public class FileUtils {
         return checkFreeSpace(context, FREE_RATIO,
                 max_duration > 0    // 最大録画時間設定已時
                         ? (max_duration - (System.currentTimeMillis() - start_time)) / 60000.f
-                        * FREE_SIZE_MINUTE + FREE_SIZE_OFFSET
+                          * FREE_SIZE_MINUTE + FREE_SIZE_OFFSET
                         : FREE_SIZE, save_tree_id);
     }
 

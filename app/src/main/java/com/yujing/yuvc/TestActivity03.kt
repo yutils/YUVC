@@ -44,13 +44,13 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
 
     private val frameUiTick: Runnable = object : Runnable {
         override fun run() {
-            binding.tvFrames.setText("帧数：" + frameCount.get())
+            binding.tvFrames.text = "帧数：" + frameCount.get()
             val st = if (cameraKey != null && yuvc != null)
                 yuvc!!.getAssemblyState(cameraKey!!)
             else
                 null
             if (st != null) {
-                binding.tvStatus.setText("runSuccess=" + st.runSuccess + " opened=" + st.opened + " previewing=" + st.previewing)
+                binding.tvStatus.text = "runSuccess=" + st.runSuccess + " opened=" + st.opened + " previewing=" + st.previewing
             }
             handler.postDelayed(this, 500)
         }
@@ -63,7 +63,7 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
         config.autoRestartIntervalMs = 4000
         config.errorListener = object : YUVCErrorListenerAdapter() {
             override fun onAutoRestart(key: CameraKey, attempt: Int) {
-                appendLog("autoRestart 第 " + attempt + " 次")
+                appendLog("autoRestart 第 $attempt 次")
             }
         }
         yuvc = YUVC(config)
@@ -90,19 +90,19 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
         updateDeviceLabel()
         bindFrameOnlyForCurrentSlot()
 
-        binding.btBack.setOnClickListener({ v -> finish() })
-        binding.btSwitchCamera.setOnClickListener({ switchToNextCamera() })
-        binding.btSwitchResolution.setOnClickListener({ showResolutionPicker() })
-        binding.btPreviewFrame.setOnClickListener({
+        binding.btBack.setOnClickListener { v -> finish() }
+        binding.btSwitchCamera.setOnClickListener { switchToNextCamera() }
+        binding.btSwitchResolution.setOnClickListener { showResolutionPicker() }
+        binding.btPreviewFrame.setOnClickListener {
             val key = cameraKey ?: return@setOnClickListener
             val y = yuvc ?: return@setOnClickListener
             TestUvcFramePreview.captureAndShow(this, y, key)
-        })
+        }
         updateSwitchButton()
 
-        binding.btAwaitReady.setOnClickListener({ v -> pollAwaitReady(10000) })
+        binding.btAwaitReady.setOnClickListener { v -> pollAwaitReady(10000) }
 
-        binding.btCaptureNv21.setOnClickListener({ v ->
+        binding.btCaptureNv21.setOnClickListener { v ->
             val out = buildPhotoFile(
                 getExternalFilesDir(Environment.DIRECTORY_PICTURES),
                 defaultPhotoFileName()
@@ -111,7 +111,7 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
                 Toast.makeText(this, "无法创建文件", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            yuvc!!.captureStill(cameraKey!!, out.getAbsolutePath(), object : YUVCPhotoListener {
+            yuvc!!.captureStill(cameraKey!!, out.absolutePath, object : YUVCPhotoListener {
                 override fun onCaptureSuccess(outputPath: String) {
                     runOnUiThread(Runnable {
                         appendLog("拍照成功")
@@ -123,12 +123,12 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
                     runOnUiThread(Runnable { appendLog("拍照失败: " + error.message) })
                 }
             })
-        })
+        }
 
-        binding.btAutoRestart.setOnClickListener({ v ->
+        binding.btAutoRestart.setOnClickListener { v ->
             appendLog("启动 autoRestart")
             yuvc!!.autoRestart()
-        })
+        }
     }
 
     private fun updateDeviceLabel() {
@@ -216,7 +216,7 @@ class TestActivity03 : YBaseActivity<ActivityTest03Binding>(R.layout.activity_te
     private fun appendLog(line: String?) {
         runOnUiThread(Runnable {
             val old = binding.tvLog.getText()
-            binding.tvLog.setText(line + "\n" + (if (old == null) "" else old))
+            binding.tvLog.text = line + "\n" + (old ?: "")
         })
     }
 
