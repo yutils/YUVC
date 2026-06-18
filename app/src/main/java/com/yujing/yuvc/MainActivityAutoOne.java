@@ -100,11 +100,11 @@ public class MainActivityAutoOne extends YBaseActivity<ActivityMain1Binding> {
                 btTakePictures[finalI].setOnClickListener(v -> btTakePictures[finalI].setTag(true));
                 //设置重启按键
                 btStarts[finalI].setOnClickListener(v -> {
-                    yuvc.reStart(item.getProductId(), item.getVendorId());
+                    yuvc.reStart(item.getVendorId(), item.getProductId());
                     binding.tvTips.setText("设备ID：" + item.getProductId());
                 });
                 //设置退出按键
-                btStops[finalI].setOnClickListener(v -> yuvc.onStop(item.getProductId()));
+                btStops[finalI].setOnClickListener(v -> yuvc.onStop(item.getVendorId(), item.getProductId()));
             }
         }
 

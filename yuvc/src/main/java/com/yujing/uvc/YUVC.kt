@@ -460,8 +460,6 @@ class YUVC {
     }
 
     /** 停止单路预览并 [close] Handler，不 remove 注册信息 */
-    fun onStop(pId: Int) = onStop(pId, -1)
-
     fun onStop(key: CameraKey) {
         try {
             stopRecording(key)
@@ -473,17 +471,8 @@ class YUVC {
         }
     }
 
-    /** vendorId 小于 0 时按 legacy productId 匹配 */
-    fun onStop(pId: Int, vendorId: Int) {
-        try {
-            val key = if (vendorId < 0) CameraKey.legacy(pId) else CameraKey(vendorId, pId)
-            stopRecording(key)
-            val assembly = findAssembly(key)
-            if (assembly != null) stopAudioForAssembly(assembly)
-            assembly?.mHandler?.close()
-        } catch (t: Throwable) {
-            Log.e(TAG, "停止摄像头失败${t.message}")
-        }
+    fun onStop(vendorId: Int, pId: Int) {
+        onStop(CameraKey(vendorId, pId))
     }
 
     /**
@@ -1097,9 +1086,8 @@ class YUVC {
         }
     }
 
-    fun reStart(pId: Int, vendorId: Int) {
-        val key = CameraKey(vendorId, pId)
-        reStart(key)
+    fun reStart(vendorId: Int, pId: Int) {
+        reStart(CameraKey(vendorId, pId))
     }
 
     fun reStartAll() {
@@ -1182,7 +1170,7 @@ class YUVC {
     fun reStart(key: CameraKey) {
         val item = findAssembly(key) ?: return
         if (!tryBeginRestart(key)) {
-            if (showLog) Log.v(TAG, "reStart ignored, already restarting: $key")
+            if (showLog) Log.v(TAG, "重启指令已忽略，设备正在重启中: $key")
             return
         }
         scheduleRestartUnlock(key)
