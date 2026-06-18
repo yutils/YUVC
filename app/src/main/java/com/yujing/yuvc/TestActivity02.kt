@@ -22,6 +22,7 @@ import com.yujing.yuvc.utils.TestUvcFramePreview
 import com.yujing.yuvc.utils.TestUvcHelper
 import com.yujing.yuvc.utils.TestUvcHelper.CameraSlot
 import com.yujing.yuvc.utils.TestUvcHelper.deviceInfo
+import com.yujing.yuvc.utils.TestUvcHelper.findSlotForDevice
 import com.yujing.yuvc.utils.TestUvcHelper.firstDevice
 import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
 import com.yujing.yuvc.utils.TestUvcHelper.listSlots
@@ -53,7 +54,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
             binding.tvResult.text = "无设备"
             return
         }
-        currentSlotIndex = cameraSlots.indexOfFirst { it.key == cameraKey }.coerceAtLeast(0)
+        currentSlotIndex = findSlotForDevice(cameraSlots, usbDevice!!)?.index ?: 0
         updateDeviceLabel()
         bindCameraForCurrentSlot()
 
