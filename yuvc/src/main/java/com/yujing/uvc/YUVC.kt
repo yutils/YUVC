@@ -59,7 +59,8 @@ import kotlin.time.Duration.Companion.milliseconds
  * ## 最简用法（与历史版本兼容）
  * ```kotlin
  * val yuvc = YUVC(activity)
- * yuvc.add(CameraKey.from(yuvc.getUsbDevice().get(0)), textureView)
+ * val device = yuvc!!.usbDevice[0]!!
+ * yuvc!!.add(device.vendorId,device.productId, uvcTextureView1)
  * // 生命周期必须与 Activity 同步：
  * yuvc.onStart()   // onStart
  * yuvc.onStop()    // onStop
