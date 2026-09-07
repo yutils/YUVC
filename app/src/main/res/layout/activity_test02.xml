@@ -155,20 +155,22 @@
                     android:id="@+id/sb_brightness"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:max="255" />
+                    android:max="100"
+                    android:progress="50" />
 
                 <TextView
                     android:id="@+id/tv_contrast"
                     style="@style/InfoText"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="对比度" />
+                    android:text="对比度：50" />
 
                 <SeekBar
                     android:id="@+id/sb_contrast"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:max="255" />
+                    android:max="100"
+                    android:progress="50" />
 
                 <Button
                     android:id="@+id/bt_capture"

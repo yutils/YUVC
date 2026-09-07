@@ -715,7 +715,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
                 try {
                     val v0 = y.getBrightness(key)
                     b.tvBrightness.text = "亮度：$v0"
-                    b.sbBrightness.progress = v0.coerceIn(0, 255)
+                    b.sbBrightness.progress = v0.coerceIn(0, 100)
                 } catch (_: Exception) {
                     b.tvBrightness.text = "亮度：不支持"
                     b.sbBrightness.isEnabled = false
@@ -728,7 +728,7 @@ class UsbCameraActivity : YBaseActivity<ActivityUsbCameraBinding>(R.layout.activ
                 try {
                     val v0 = y.getContrast(key)
                     b.tvContrast.text = "对比度：$v0"
-                    b.sbContrast.progress = v0.coerceIn(0, 255)
+                    b.sbContrast.progress = v0.coerceIn(0, 100)
                 } catch (_: Exception) {
                     b.tvContrast.text = "对比度：不支持"
                     b.sbContrast.isEnabled = false

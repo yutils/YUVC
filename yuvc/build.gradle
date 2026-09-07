@@ -42,7 +42,7 @@ android {
     androidResources {
         noCompress 'so'
     }
-// 禁用单元测试
+    // 禁用单元测试
     tasks.withType(Test).configureEach {
         if (name.contains("UnitTest")) {
             enabled = false

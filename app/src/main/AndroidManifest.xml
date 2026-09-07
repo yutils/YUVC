@@ -54,14 +54,21 @@
             android:exported="false"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/AppTheme">
+            android:theme="@style/AppTheme" />
+
+        <!-- 插入USB摄像头时是否弹窗打开本APP：由首页设置的开关动态启停该别名组件（默认关闭） -->
+        <activity-alias
+            android:name=".UsbCameraAttachLauncher"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".UsbCameraActivity">
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/device_filter" />
-        </activity>
+        </activity-alias>
     </application>
 
 </manifest>

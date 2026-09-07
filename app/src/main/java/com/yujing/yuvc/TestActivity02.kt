@@ -28,8 +28,6 @@ import com.yujing.yuvc.utils.TestUvcHelper.keyFrom
 import com.yujing.yuvc.utils.TestUvcHelper.listSlots
 import com.yujing.yuvc.utils.TestUvcHelper.slotLabel
 import com.yujing.yuvc.utils.TestUvcHelper.switchButtonLabel
-import kotlin.math.max
-import kotlin.math.min
 
 /**
  * 测试：镜像、亮度/对比度、captureStill 拍照。
@@ -189,7 +187,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         if (brightnessSupported) {
             try {
                 val b = yuvc!!.getBrightness(cameraKey!!)
-                binding.sbBrightness.progress = min(255, max(0, b))
+                binding.sbBrightness.progress = b.coerceIn(0, 100)
                 binding.tvBrightness.text = "亮度：$b"
             } catch (ignored: Exception) {
                 binding.tvBrightness.text = "亮度：不支持"
@@ -200,7 +198,7 @@ class TestActivity02 : YBaseActivity<ActivityTest02Binding>(R.layout.activity_te
         if (contrastSupported) {
             try {
                 val c = yuvc!!.getContrast(cameraKey!!)
-                binding.sbContrast.progress = min(255, max(0, c))
+                binding.sbContrast.progress = c.coerceIn(0, 100)
                 binding.tvContrast.text = "对比度：$c"
             } catch (ignored: Exception) {
                 binding.tvContrast.text = "对比度：不支持"

@@ -55,7 +55,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="亮度：—"
+            android:text="亮度：50"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
 
@@ -63,7 +63,8 @@
             android:id="@+id/sb_brightness"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:max="255" />
+            android:max="100"
+            android:progress="50" />
 
         <TextView
             android:id="@+id/tv_contrast"
@@ -78,6 +79,7 @@
             android:id="@+id/sb_contrast"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:max="255" />
+            android:max="100"
+            android:progress="50" />
     </LinearLayout>
 </layout>
