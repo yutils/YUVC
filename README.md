@@ -13,7 +13,7 @@ Android 平台上的 **USB UVC 摄像头** 解决方案：底层基于 [serenegi
 
 ```
 //引用
-implementation 'com.kotlinx:yuvc:1.1.1'
+implementation 'com.kotlinx:yuvc:1.1.2'
 ```
 ## 效果
 
