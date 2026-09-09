@@ -608,7 +608,13 @@ public final class USBMonitor {
             final boolean createNew;
             ctrlBlock = mCtrlBlocks.get(device);
             if (ctrlBlock == null) {
-                ctrlBlock = new UsbControlBlock(USBMonitor.this, device);
+                try {
+                    ctrlBlock = new UsbControlBlock(USBMonitor.this, device);
+                } catch (final IllegalStateException e) {
+                    //设备打开失败（可能刚被拔出或被占用），跳过onConnect，等待下次attach重连
+                    Log.w(TAG, "processConnect: " + e.getMessage() + " device=" + device.getDeviceName());
+                    return;
+                }
                 mCtrlBlocks.put(device, ctrlBlock);
                 createNew = true;
             } else {
@@ -949,43 +955,50 @@ public final class USBMonitor {
 //                info.usb_version = device.getVersion();
 //            }
             if ((manager != null) && manager.hasPermission(device)) {
-                final UsbDeviceConnection connection = manager.openDevice(device);
-                final byte[] desc = connection.getRawDescriptors();
-
-                if (TextUtils.isEmpty(info.usb_version)) {
-                    info.usb_version = String.format("%x.%02x", ((int) desc[3] & 0xff), ((int) desc[2] & 0xff));
-                }
-                if (TextUtils.isEmpty(info.version)) {
-                    info.version = String.format("%x.%02x", ((int) desc[13] & 0xff), ((int) desc[12] & 0xff));
-                }
-                if (TextUtils.isEmpty(info.serial)) {
-                    info.serial = connection.getSerial();
-                }
-
-                final byte[] languages = new byte[256];
-                int languageCount = 0;
-                // controlTransfer(int requestType, int request, int value, int index, byte[] buffer, int length, int 超时)
+                UsbDeviceConnection connection = null;
                 try {
-                    int result = connection.controlTransfer(
-                            USB_REQ_STANDARD_DEVICE_GET, // USB_DIR_IN | USB_TYPE_STANDARD | USB_RECIP_DEVICE
-                            USB_REQ_GET_DESCRIPTOR,
-                            (USB_DT_STRING << 8) | 0, 0, languages, 256, 0);
-                    if (result > 0) {
-                        languageCount = (result - 2) / 2;
-                    }
-                    if (languageCount > 0) {
-                        if (TextUtils.isEmpty(info.manufacturer)) {
-                            info.manufacturer = getString(connection, desc[14], languageCount, languages);
-                        }
-                        if (TextUtils.isEmpty(info.product)) {
-                            info.product = getString(connection, desc[15], languageCount, languages);
+                    connection = manager.openDevice(device);
+                    //openDevice可能返回null（设备刚被拔出或被占用），直接使用会崩溃
+                    if (connection == null) {
+                        Log.w(TAG, "updateDeviceInfo: could not open device (may be removed): " + device.getDeviceName());
+                    } else {
+                        final byte[] desc = connection.getRawDescriptors();
+                        if (desc != null && desc.length > 16) {
+                            if (TextUtils.isEmpty(info.usb_version)) {
+                                info.usb_version = String.format("%x.%02x", ((int) desc[3] & 0xff), ((int) desc[2] & 0xff));
+                            }
+                            if (TextUtils.isEmpty(info.version)) {
+                                info.version = String.format("%x.%02x", ((int) desc[13] & 0xff), ((int) desc[12] & 0xff));
+                            }
+
+                            final byte[] languages = new byte[256];
+                            int languageCount = 0;
+                            // controlTransfer(int requestType, int request, int value, int index, byte[] buffer, int length, int 超时)
+                            int result = connection.controlTransfer(
+                                    USB_REQ_STANDARD_DEVICE_GET, // USB_DIR_IN | USB_TYPE_STANDARD | USB_RECIP_DEVICE
+                                    USB_REQ_GET_DESCRIPTOR,
+                                    (USB_DT_STRING << 8) | 0, 0, languages, 256, 0);
+                            if (result > 0) {
+                                languageCount = (result - 2) / 2;
+                            }
+                            if (languageCount > 0) {
+                                if (TextUtils.isEmpty(info.manufacturer)) {
+                                    info.manufacturer = getString(connection, desc[14], languageCount, languages);
+                                }
+                                if (TextUtils.isEmpty(info.product)) {
+                                    info.product = getString(connection, desc[15], languageCount, languages);
+                                }
+                                if (TextUtils.isEmpty(info.serial)) {
+                                    info.serial = getString(connection, desc[16], languageCount, languages);
+                                }
+                            }
                         }
                         if (TextUtils.isEmpty(info.serial)) {
-                            info.serial = getString(connection, desc[16], languageCount, languages);
+                            info.serial = connection.getSerial();
                         }
                     }
                 } finally {
-                    connection.close();
+                    if (connection != null) connection.close();
                 }
             }
             if (TextUtils.isEmpty(info.manufacturer)) {
@@ -1025,6 +1038,10 @@ public final class USBMonitor {
             mWeakMonitor = new WeakReference<>(monitor);
             mWeakDevice = new WeakReference<>(device);
             mConnection = monitor.mUsbManager.openDevice(device);
+            if (mConnection == null) {
+                //设备可能已被拔出或无权限，与拷贝构造器保持一致的异常语义
+                throw new IllegalStateException("device may already be removed or have no permission");
+            }
             mInfo = updateDeviceInfo(monitor.mUsbManager, device, null);
             final String name = device.getDeviceName();
             final String[] v = !TextUtils.isEmpty(name) ? name.split("/") : null;

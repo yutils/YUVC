@@ -87,7 +87,7 @@ dependencies {
     androidTestImplementation 'androidx.test.espresso:espresso-core:3.7.0'
     implementation project(':yuvc')
     //my yutils
-    implementation 'com.kotlinx:yutils:2.3.8'
+    implementation 'com.kotlinx:yutils:2.4.0'
     //gson <!-- https://mvnrepository.com/artifact/com.google.code.gson/gson -->
     implementation 'com.google.code.gson:gson:2.14.0'
     // 局域网 RTSP 服务（VLC 播放）
