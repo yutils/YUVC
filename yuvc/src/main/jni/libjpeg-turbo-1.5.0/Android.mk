@@ -208,6 +208,11 @@ LOCAL_SRC_FILES += \
 LOCAL_CFLAGS += \
 	-DSIZEOF_SIZE_T=4 \
 
+# x86(32bit) 汇编默认生成非 PIC 代码，链接进 .so 会报
+# "relocation R_386_32 cannot be used against local symbol; recompile with -fPIC"，
+# 需显式追加 -DPIC 让 yasm 生成位置无关代码。
+LOCAL_ASMFLAGS += -DPIC
+
 else ifeq ($(TARGET_ARCH_ABI),mips)
 
 # Unfortunately it seems Clang in NDK(at least until r14)

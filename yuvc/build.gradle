@@ -1,8 +1,7 @@
 
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
-    id 'com.vanniktech.maven.publish' version "0.36.0" apply true //maven上传插件
+    id 'com.vanniktech.maven.publish' version "0.37.0" apply true //maven上传插件
 }
 android {
     compileSdk 34
@@ -31,9 +30,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     ndkVersion "25.2.9519653"
     lint {
         abortOnError false
@@ -54,7 +50,7 @@ android {
 }
 
 def ndkBuildExecutable = {
-    def ndkDir = android.ndkDirectory
+    def ndkDir = androidComponents.sdkComponents.ndkDirectory.get().asFile
     def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
     return isWindows ? new File(ndkDir, "ndk-build.cmd") : new File(ndkDir, "ndk-build")
 }()
@@ -73,9 +69,9 @@ tasks.named("preBuild").configure {
 }
 dependencies {
     //implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
-    implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.appcompat:appcompat:1.8.0'
     implementation 'androidx.documentfile:documentfile:1.1.0'
-    implementation 'androidx.annotation:annotation:1.10.0'
+    implementation 'androidx.annotation:annotation:1.11.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
     testImplementation 'junit:junit:4.13.2'
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
